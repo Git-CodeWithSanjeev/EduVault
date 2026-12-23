@@ -1,3 +1,5 @@
+'use client';
+import '../styles/auth.css';
 import React, { useState } from 'react';
 
 /**
@@ -30,11 +32,10 @@ export function PasswordInput({
       />
       <button
         type="button"
-        className="password-toggle-btn"
+        className="password-toggle-btn u-7e3123f"
         onClick={() => setShowPassword(!showPassword)}
         aria-label={showPassword ? 'Hide password' : 'Show password'}
         aria-pressed={showPassword}
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
       >
         {toggleVariant === 'emoji' ? (
           showPassword ? (

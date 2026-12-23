@@ -1,8 +1,10 @@
-'use client';
+import { StaticInfoPage } from '@/views/InfoPage';
 
-import React from 'react';
-import { StaticInfoPage } from '@/views/StaticInfo';
+export const metadata = {
+  title: 'About',
+  description: 'Learn about EduVault, a free open educational resource library.',
+};
 
 export default function AboutPage() {
-  return <StaticInfoPage />;
+  return <StaticInfoPage page="/about" />;
 }

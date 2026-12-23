@@ -1,7 +1,8 @@
 'use client';
 
+import '../styles/auth.css';
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from '../utils/routerCompat';
+import { useNavigate, Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { PasswordInput, AuthAlert } from '../components/FormElements';
 import { OtpInput } from '../components/OtpInput';
@@ -208,15 +209,14 @@ export function ResetPassword() {
         {/* STEP 2: Enter Verification Code */}
         {step === 'otp' && (
           <>
-            <div className="auth-header" style={{ textAlign: 'center' }}>
+            <div className="auth-header u-91a8701">
               <h2>Verify Recovery Code</h2>
               <p>
                 We sent a 6-digit code to{' '}
-                <strong style={{ color: 'var(--ink)' }}>{email}</strong>
+                <strong className="u-7891572">{email}</strong>
                 <button
                   type="button"
-                  className="auth-link-btn"
-                  style={{ display: 'inline', marginLeft: '8px', padding: '0 4px', fontSize: '13px' }}
+                  className="auth-link-btn u-ab880b8"
                   onClick={() => {
                     setError('');
                     setSuccess('');
@@ -232,7 +232,7 @@ export function ResetPassword() {
             <AuthAlert type="success" message={success} />
 
             <form onSubmit={(e) => { e.preventDefault(); handleOtpSubmit(otp); }} className="auth-form" noValidate>
-              <div className="auth-field" style={{ alignItems: 'center' }}>
+              <div className="auth-field u-7c61974">
                 <OtpInput
                   value={otp}
                   onChange={(val) => {
@@ -256,8 +256,8 @@ export function ResetPassword() {
               </button>
             </form>
 
-            <div className="otp-resend-box" style={{ marginTop: '20px', textAlign: 'center' }}>
-              <p style={{ fontSize: '13px', color: 'var(--muted)', margin: '0 0 6px 0' }}>
+            <div className="otp-resend-box u-c9c7094">
+              <p className="u-6c180a7">
                 Didn't receive the code?
               </p>
               <button
@@ -274,7 +274,7 @@ export function ResetPassword() {
               </button>
             </div>
 
-            <div className="auth-page-footer" style={{ marginTop: '16px' }}>
+            <div className="auth-page-footer u-1b0f499">
               <Link to="/login">← Return to Sign In</Link>
             </div>
           </>
@@ -325,11 +325,11 @@ export function ResetPassword() {
               </div>
 
               {/* Password Requirement Checklist */}
-              <div className="password-checklist" style={{ fontSize: '12px', margin: '4px 0 12px 0', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <span style={{ color: password.length >= 8 ? 'var(--success)' : 'var(--muted)' }}>
+              <div className="password-checklist u-8dae12d">
+                <span className={(password.length >= 8) ? 'u-5a45298' : 'u-57f9e31'}>
                   {password.length >= 8 ? '✓' : '○'} At least 8 characters
                 </span>
-                <span style={{ color: password && confirmPassword && password === confirmPassword ? 'var(--success)' : 'var(--muted)' }}>
+                <span className={(password && confirmPassword && password === confirmPassword) ? 'u-5a45298' : 'u-57f9e31'}>
                   {password && confirmPassword && password === confirmPassword ? '✓' : '○'} Passwords match
                 </span>
               </div>
@@ -351,14 +351,14 @@ export function ResetPassword() {
 
         {/* STEP 4: Success Message */}
         {step === 'success' && (
-          <div className="auth-success-view" style={{ textAlign: 'center', padding: '16px 0' }}>
-            <div style={{ fontSize: '48px', marginBottom: '16px', animation: 'bounce 0.5s' }}>
+          <div className="auth-success-view u-984e9f8">
+            <div className="u-00fdb7c">
               ✅
             </div>
-            <h2 style={{ fontSize: '22px', fontWeight: '700', marginBottom: '8px', color: 'var(--ink)' }}>
+            <h2 className="u-d51d790">
               Password Reset Complete!
             </h2>
-            <p style={{ color: 'var(--muted)', fontSize: '14px', marginBottom: '24px' }}>
+            <p className="u-6247f47">
               Your password has been updated successfully. Redirecting you to sign in...
             </p>
             <button

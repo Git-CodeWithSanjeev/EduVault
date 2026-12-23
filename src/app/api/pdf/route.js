@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { validateUrlForSsrf, fetchPdfStream } from '@/lib/pdfProxy';
+import { validateUrlForSsrf, fetchPdfStream } from '@/lib/pdf-proxy';
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);

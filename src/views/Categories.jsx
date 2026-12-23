@@ -1,9 +1,9 @@
-'use client';
-
 import React from 'react';
-import { Link } from '../utils/routerCompat';
-import { cats, getCategorySlug, getResourcesForCategory } from '../data/openItems';
-import { educationalGalleryData } from '../data/educationalGalleryData';
+import NextLink from 'next/link';
+
+function Link({ to, ...props }) {
+  return <NextLink href={to} {...props} />;
+}
 
 function CategoryIcon({ name }) {
   const lower = (name || '').toLowerCase();
@@ -64,53 +64,36 @@ function CategoryIcon({ name }) {
   );
 }
 
-export function Categories() {
+export function Categories({ categories = [] }) {
   return (
     <section className="page">
       <p className="eyebrow">EDUCATION TAXONOMY</p>
-      <h1 style={{ fontSize: 'clamp(24px, 3vw, 34px)', marginBottom: '8px' }}>Browse every learning path</h1>
-      <p className="intro" style={{ maxWidth: '620px' }}>
+      <h1 className="u-2ad5e89">Browse every learning path</h1>
+      <p className="intro u-7fc16fa">
         Explore curated open textbooks, NCERT school books, and structured video courses organized by discipline.
       </p>
-      <div className="tree" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))' }}>
-        {cats.map((x) => {
-          const slug = getCategorySlug(x);
-          const bookCount = getResourcesForCategory(slug).length;
-          const videoCount = educationalGalleryData.filter((v) => {
-            const tSlug = v.tier ? getCategorySlug(v.tier) : '';
-            const cSlug = v.category ? getCategorySlug(v.category) : '';
-            const sSlug = v.subject ? getCategorySlug(v.subject) : '';
-            return tSlug === slug || cSlug === slug || sSlug === slug;
-          }).length;
+      <div className="tree tree-wide">
+        {categories.map(({ name: x, slug, books: bookCount, videos: videoCount }) => {
           const totalCount = bookCount + videoCount;
 
           return (
             <Link key={x} to={'/category/' + slug} className="cat-bento-card">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0 }}>
+              <div className="u-3cdf4c1">
                 <span className="cat-bento-icon">
                   <CategoryIcon name={x} />
                 </span>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 800, fontSize: '14.5px', color: 'var(--ink)', marginBottom: '3px' }}>
+                <div className="u-3922d32">
+                  <div className="u-a7b1b07">
                     {x}
                   </div>
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)' }}>
+                  <div className="u-8a700a7">
                     {totalCount > 0
                       ? `${bookCount} book${bookCount === 1 ? '' : 's'} · ${videoCount} course${videoCount === 1 ? '' : 's'}`
                       : 'Coming Soon'}
                   </div>
                 </div>
               </div>
-              <span
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: 'var(--radius-sm)',
-                  fontSize: '11.5px',
-                  fontWeight: 700,
-                  background: totalCount > 0 ? 'var(--badge-bg)' : 'var(--tonal)',
-                  color: totalCount > 0 ? 'var(--badge-ink)' : 'var(--muted)',
-                  flexShrink: 0,
-                }}
+              <span className={`u-276440e ${(totalCount > 0) ? 'u-9922351' : 'u-eedabfc'}`}
               >
                 {totalCount > 0 ? `${totalCount} →` : 'Soon'}
               </span>

@@ -1,8 +1,10 @@
-'use client';
+import { StaticInfoPage } from '@/views/InfoPage';
 
-import React from 'react';
-import { StaticInfoPage } from '@/views/StaticInfo';
+export const metadata = {
+  title: 'Disclaimer',
+  description: 'EduVault disclaimer for open educational resources.',
+};
 
 export default function DisclaimerPage() {
-  return <StaticInfoPage />;
+  return <StaticInfoPage page="/disclaimer" />;
 }

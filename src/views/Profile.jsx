@@ -1,9 +1,11 @@
 'use client';
 
+import '../styles/auth.css';
 import React, { useState, useEffect } from 'react';
-import { Link } from '../utils/routerCompat';
+import { Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { AuthAlert } from '../components/FormElements';
+import { AvatarImage } from '../components/AvatarImage';
 
 export function Profile() {
   const { user, logout, updatePassword, updateProfile, resendVerificationEmail } = useAuth();
@@ -89,10 +91,10 @@ export function Profile() {
 
   if (!user) {
     return (
-      <div className="profile-container" style={{ padding: '60px 20px', textAlign: 'center' }}>
+      <div className="profile-container u-6ede5da">
         <h2>Not Authenticated</h2>
         <p>Please log in to view your profile and account settings.</p>
-        <Link to="/login" className="auth-submit-btn" style={{ display: 'inline-block', width: 'auto', padding: '10px 24px', marginTop: '16px' }}>
+        <Link to="/login" className="auth-submit-btn u-9031cb4">
           Log In Now →
         </Link>
       </div>
@@ -147,7 +149,7 @@ export function Profile() {
   });
 
   return (
-    <div className="profile-container" style={{ maxWidth: '780px', margin: '0 auto' }}>
+    <div className="profile-container u-4b48525">
       <div className="profile-header-card">
         {/* Profile Avatar Circle with Edit Badge & Click Event */}
         <div
@@ -165,12 +167,11 @@ export function Profile() {
           tabIndex={0}
         >
           {avatar && typeof avatar === 'string' && avatar.startsWith('http') ? (
-            <img
+            <AvatarImage
               src={avatar}
               alt={user.name}
-              className="profile-avatar-img"
-              style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
-              referrerPolicy="no-referrer"
+              size={72}
+              className="profile-avatar-img u-61be7c9"
             />
           ) : (
             <span>{avatar || '🎓'}</span>
@@ -222,10 +223,10 @@ export function Profile() {
       <AuthAlert type="error" message={error} />
       <AuthAlert type="success" message={success} />
 
-      <div className="profile-grid" style={{ gridTemplateColumns: '1fr' }}>
+      <div className="profile-grid u-6384e36">
         {/* Edit Profile Options */}
         <div className="profile-card">
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <h3 className="u-015a5e7">
             <span>✏️</span> Edit Profile Details
           </h3>
           <form onSubmit={handleProfileSave} className="auth-form" noValidate>
@@ -243,17 +244,10 @@ export function Profile() {
 
             <div className="auth-field">
               <label htmlFor="edit-grade">Education Level / Grade</label>
-              <select
+              <select className="u-2989e19"
                 id="edit-grade"
                 value={grade}
                 onChange={(e) => setGrade(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--line)',
-                  fontSize: '14px',
-                }}
               >
                 <option value="Class 9 Student">Class 9 Student</option>
                 <option value="Class 10 Student">Class 10 Student</option>
@@ -268,25 +262,16 @@ export function Profile() {
 
             <div className="auth-field">
               <label htmlFor="edit-bio">Learning Goal / Bio</label>
-              <textarea
+              <textarea className="u-85e94fb"
                 id="edit-bio"
                 rows="3"
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Share your study goals or subjects of interest..."
-                style={{
-                  width: '100%',
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--line)',
-                  fontSize: '14px',
-                  fontFamily: 'inherit',
-                  resize: 'vertical',
-                }}
               />
             </div>
 
-            <button type="submit" className="auth-submit-btn" disabled={profileLoading} style={{ marginTop: '10px' }}>
+            <button type="submit" className="auth-submit-btn u-d2c171b" disabled={profileLoading}>
               {profileLoading ? 'Saving Profile…' : '💾 Save Profile Changes'}
             </button>
           </form>
@@ -358,23 +343,16 @@ export function Profile() {
                         }
                       }}
                       title={opt.label}
-                      className={`avatar-option-btn ${isSelected ? 'selected' : ''}`}
-                      style={{ borderRadius: '50%' }}
+                      className={`avatar-option-btn ${isSelected ? 'selected' : ''} u-9eaa9c4`}
                     >
                       {opt.type === 'img' ? (
-                        <img
+                        <AvatarImage className="u-aeca449"
                           src={opt.url}
                           alt={opt.label}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            borderRadius: '50%',
-                            objectFit: 'cover',
-                            display: 'block',
-                          }}
+                          size={40}
                         />
                       ) : (
-                        <span style={{ fontSize: '26px' }}>{opt.value}</span>
+                        <span className="u-7afcb61">{opt.value}</span>
                       )}
                       {isSelected && <span className="avatar-selected-check">✓</span>}
                     </button>
@@ -386,8 +364,7 @@ export function Profile() {
             <div className="avatar-modal-footer">
               <button
                 type="button"
-                className="auth-submit-btn"
-                style={{ width: 'auto', padding: '8px 22px', margin: 0 }}
+                className="auth-submit-btn u-ad513a2"
                 onClick={() => setShowAvatarModal(false)}
               >
                 Done

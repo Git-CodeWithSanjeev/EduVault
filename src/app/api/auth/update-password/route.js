@@ -1,20 +1,26 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { connectToDatabase, User } from '@/lib/mongodb';
+import { verifyAuthToken } from '@/lib/security';
 
 export async function POST(request) {
   try {
+    const authHeader = request.headers.get('authorization') || '';
+    const session = verifyAuthToken(authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '');
+    if (!session?.email) {
+      return NextResponse.json({ error: 'You must be logged in to update your password.' }, { status: 401 });
+    }
     const body = await request.json();
-    const { email, currentPassword, newPassword } = body || {};
+    const { currentPassword, newPassword } = body || {};
 
-    if (!email || !newPassword) {
-      return NextResponse.json({ error: 'Email and new password are required' }, { status: 400 });
+    if (!newPassword) {
+      return NextResponse.json({ error: 'New password is required' }, { status: 400 });
     }
     if (newPassword.length < 8) {
       return NextResponse.json({ error: 'New password must be at least 8 characters long' }, { status: 400 });
     }
 
-    const cleanEmail = email.toLowerCase().trim();
+    const cleanEmail = String(session.email).toLowerCase().trim();
     await connectToDatabase();
 
     const user = await User.findOne({ email: cleanEmail });

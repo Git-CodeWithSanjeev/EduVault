@@ -23,8 +23,8 @@ import { execFile } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { NCERT_FULL_CHAPTER_COUNTS, ncertCatalogByClassAndSubject } from '../src/data/ncertCatalogData.js';
-import { items as allOpenItems } from '../src/data/openItems.js';
+import { NCERT_FULL_CHAPTER_COUNTS, ncertCatalogByClassAndSubject } from '../src/data/ncert-catalog.js';
+import { items as allOpenItems } from '../src/data/catalog.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

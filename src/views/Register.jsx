@@ -1,11 +1,13 @@
 'use client';
 
+import '../styles/auth.css';
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from '../utils/routerCompat';
+import { useNavigate, Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { PasswordInput, AuthAlert, GoogleAuthButton, AuthDivider } from '../components/FormElements';
 import { isValidEmail, isValidName, getPasswordRequirements } from '../utils/validation';
-import { triggerDirectGoogleLogin, loadGoogleScript } from '../utils/googleAuth';
+import { triggerDirectGoogleLogin, loadGoogleScript } from '../utils/google-auth';
+import { BrandLogo } from '../components/BrandLogo';
 
 export function Register() {
   const { register, loginWithGoogle, isLoggedIn } = useAuth();
@@ -97,9 +99,10 @@ export function Register() {
   return (
     <div className="auth-page-container">
       <div className="auth-page-card">
-        <div className="auth-header" style={{ textAlign: 'center' }}>
-          <Link to="/" style={{ display: 'inline-block', marginBottom: '12px' }}>
-            <img src="/logo.png" alt="EduVault" style={{ height: '42px', width: 'auto', objectFit: 'contain' }} />
+        <div className="auth-header u-91a8701">
+          <Link className="u-2f6566a" to="/">
+            <link rel="preconnect" href="https://accounts.google.com" />
+            <BrandLogo height={42} />
           </Link>
           <h2>Create Account</h2>
           <p>Join EduVault to access legal education, textbooks, and open resources.</p>
@@ -120,7 +123,7 @@ export function Register() {
 
         <form onSubmit={handleSubmit} className="auth-form" noValidate>
           {/* Invisible Anti-Bot Honeypot Field */}
-          <div style={{ display: 'none', opacity: 0, position: 'absolute', left: '-9999px' }} aria-hidden="true">
+          <div className="u-2d09a39" aria-hidden="true">
             <input
               type="text"
               name="website_url_hp"

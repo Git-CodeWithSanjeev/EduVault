@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { items, cats } from '../data/openItems';
+import '../styles/library.css';
+import React, { useState, useEffect, useMemo, useCallback, useDeferredValue } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { cats, rankSearch, buildSearchIndex } from '../lib/catalog';
 import { Cards } from '../components/ResourceGrid';
-import { NCERT_CLASSES, subjectIcon, groupByClass } from '../utils/subjectHelpers';
-import { searchOpenLibrary, fetchOpenLibrarySubject } from '../services/openLibraryService';
+import { NCERT_CLASSES, subjectIcon, groupByClass } from '../utils/subjects';
+import { searchOpenLibrary, fetchOpenLibrarySubject } from '../services/open-library';
 
 export { NCERT_CLASSES, subjectIcon, groupByClass };
 
@@ -19,7 +21,7 @@ function LibIcon({ name, size = 15 }) {
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
     'aria-hidden': 'true',
-    style: { flexShrink: 0 },
+    className: 'lib-icon',
   };
   if (name === 'openstax' || name === 'grad') {
     return (
@@ -93,74 +95,73 @@ function LibIcon({ name, size = 15 }) {
   );
 }
 
-const getSession = (key, fallback) => {
-  if (typeof window === 'undefined') return fallback;
-  try {
-    return sessionStorage.getItem(key) || fallback;
-  } catch {
-    return fallback;
-  }
-};
-
 /* ── Component ──────────────────────────────────────────────────── */
-export function Library({ saved = [], toggle = () => {} }) {
-  const [tab, setTab] = useState(() => getSession('eduvault_lib_tab', 'class'));
-  const [q, setQ] = useState(() => getSession('eduvault_lib_q', ''));
-  const [activeClass, setActiveClass] = useState(() => getSession('eduvault_lib_class', NCERT_CLASSES[11]));
-  const [activeCat, setActiveCat] = useState(() => getSession('eduvault_lib_cat', cats[0]));
-  const [activeSub, setActiveSub] = useState(() => getSession('eduvault_lib_sub', 'All'));
-  const [openstaxSub, setOpenstaxSub] = useState(() => getSession('eduvault_lib_openstax_sub', 'All'));
-  const [openlibSub, setOpenlibSub] = useState(() => getSession('eduvault_lib_openlib_sub', 'All'));
+const LIB_TABS = ['class', 'openstax', 'openlib', 'category'];
+
+export function Library({ items = [], saved = [], toggle = () => {} }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [tab, setTab] = useState(() => {
+    const t = searchParams?.get('tab');
+    if (LIB_TABS.includes(t)) return t;
+    return searchParams?.get('q') ? 'search' : 'class';
+  });
+  const [q, setQ] = useState(() => searchParams?.get('q') || '');
+  const [activeClass, setActiveClass] = useState(() => {
+    const c = searchParams?.get('class');
+    return NCERT_CLASSES.includes(c) ? c : NCERT_CLASSES[11];
+  });
+  const [activeCat, setActiveCat] = useState(() => {
+    const c = searchParams?.get('category');
+    return cats.includes(c) ? c : cats[0];
+  });
+  const [activeSub, setActiveSub] = useState(() => searchParams?.get('subject') || 'All');
+  const [activeMedium, setActiveMedium] = useState(() => searchParams?.get('medium') || 'All');
+  const [openstaxSub, setOpenstaxSub] = useState(() => searchParams?.get('subject') || 'All');
+  const [openlibSub, setOpenlibSub] = useState(() => searchParams?.get('subject') || 'All');
   const [openlibLiveQ, setOpenlibLiveQ] = useState('');
   const [openlibLiveResults, setOpenlibLiveResults] = useState([]);
   const [openlibLoading, setOpenlibLoading] = useState(false);
   const [openlibSearchActive, setOpenlibSearchActive] = useState(false);
   const [visibleCount, setVisibleCount] = useState(16);
-  const [tabDropdownOpen, setTabDropdownOpen] = useState(false);
 
-  const TAB_OPTIONS = [
-    { id: 'class', label: 'By Class (NCERT)', icon: 'class' },
-    { id: 'openstax', label: 'OpenStax College', icon: 'openstax' },
-    { id: 'openlib', label: 'Open Library', icon: 'openlib' },
-    { id: 'category', label: 'By Category', icon: 'category' },
-  ];
-
-  const currentTabObj = TAB_OPTIONS.find((t) => t.id === tab) || TAB_OPTIONS[0];
-
+  // Keep filters in the URL so a filtered library view can be shared or bookmarked.
   useEffect(() => {
-    sessionStorage.setItem('eduvault_lib_tab', tab);
-  }, [tab]);
+    const params = new URLSearchParams();
+    if (tab !== 'class' && tab !== 'search') params.set('tab', tab);
+    if (q.trim()) params.set('q', q.trim());
+    if (tab === 'class' && activeClass !== NCERT_CLASSES[11]) params.set('class', activeClass);
+    if (tab === 'category' && activeCat !== cats[0]) params.set('category', activeCat);
+    const subject = tab === 'openlib' ? openlibSub : tab === 'openstax' ? openstaxSub : tab === 'class' ? activeSub : 'All';
+    if (subject && subject !== 'All') params.set('subject', subject);
+    if (activeMedium !== 'All') params.set('medium', activeMedium);
+    const next = params.toString();
+    const current = typeof window !== 'undefined' ? window.location.search.replace(/^\?/, '') : '';
+    if (next !== current) {
+      router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
+    }
+  }, [tab, q, activeClass, activeCat, activeSub, openstaxSub, openlibSub, activeMedium, pathname, router]);
 
-  useEffect(() => {
-    sessionStorage.setItem('eduvault_lib_q', q);
-  }, [q]);
+  const mediumOptions = useMemo(() => {
+    const set = new Set(items.map((b) => b.medium || 'English'));
+    return ['All', ...Array.from(set).sort()];
+  }, [items]);
 
-  useEffect(() => {
-    sessionStorage.setItem('eduvault_lib_class', activeClass);
-  }, [activeClass]);
+  const matchesMedium = useCallback(
+    (b) => activeMedium === 'All' || (b.medium || 'English') === activeMedium,
+    [activeMedium]
+  );
 
-  useEffect(() => {
-    sessionStorage.setItem('eduvault_lib_cat', activeCat);
-  }, [activeCat]);
-
-  useEffect(() => {
-    sessionStorage.setItem('eduvault_lib_sub', activeSub);
-  }, [activeSub]);
-
-  useEffect(() => {
-    sessionStorage.setItem('eduvault_lib_openstax_sub', openstaxSub);
-  }, [openstaxSub]);
-
-  useEffect(() => {
-    sessionStorage.setItem('eduvault_lib_openlib_sub', openlibSub);
-  }, [openlibSub]);
+  const libraryIndex = useMemo(() => buildSearchIndex(items.map((b) => ({
+    ...b,
+    searchText: [b.title, b.subject, b.author, b.authors, b.level, b.source, b.category, b.medium, b.description].filter(Boolean).join(' '),
+  }))), [items]);
+  const deferredQ = useDeferredValue(q);
 
   /* ─── OPEN LIBRARY tab data ─── */
-  const openlibBooksList = useMemo(() => items.filter(x => x.source === 'Open Library'), []);
-  const openlibSubjects = useMemo(() => {
-    const set = new Set(openlibBooksList.map(b => b.subject).filter(Boolean));
-    return ['All', ...Array.from(set).sort()];
-  }, [openlibBooksList]);
+  const openlibBooksList = useMemo(() => items.filter(x => x.source === 'Open Library' && matchesMedium(x)), [items, matchesMedium]);
   const filteredOpenlibBooks = useMemo(() => {
     if (openlibSub === 'All') return openlibBooksList;
     return openlibBooksList.filter(b => b.subject === openlibSub);
@@ -201,11 +202,7 @@ export function Library({ saved = [], toggle = () => {} }) {
   }, []);
 
   /* ─── OPENSTAX tab data ─── */
-  const openstaxBooksList = useMemo(() => items.filter(x => x.source === 'OpenStax'), []);
-  const openstaxSubjects = useMemo(() => {
-    const set = new Set(openstaxBooksList.map(b => b.subject).filter(Boolean));
-    return ['All', ...Array.from(set).sort()];
-  }, [openstaxBooksList]);
+  const openstaxBooksList = useMemo(() => items.filter(x => x.source === 'OpenStax' && matchesMedium(x)), [items, matchesMedium]);
   const filteredOpenstaxBooks = useMemo(() => {
     if (openstaxSub === 'All') return openstaxBooksList;
     return openstaxBooksList.filter(b => b.subject === openstaxSub);
@@ -213,30 +210,23 @@ export function Library({ saved = [], toggle = () => {} }) {
 
   /* ─── SEARCH tab filter ─── */
   const searchResults = useMemo(() => {
-    if (!q.trim()) return [];
-    const lq = q.toLowerCase();
-    return items.filter((x) =>
-      Object.values(x).join(' ').toLowerCase().includes(lq)
-    );
-  }, [q]);
+    if (!deferredQ.trim()) return [];
+    return rankSearch(libraryIndex, deferredQ, items.length).filter(matchesMedium);
+  }, [deferredQ, libraryIndex, items.length, matchesMedium]);
 
   /* ─── CLASS tab data ─── */
-  const ncertOnly  = useMemo(() => items.filter(x => x.source === 'NCERT'), []);
+  const ncertOnly  = useMemo(() => items.filter(x => x.source === 'NCERT' && matchesMedium(x)), [items, matchesMedium]);
   const classGroup = useMemo(() => groupByClass(ncertOnly), [ncertOnly]);
   const classBooks = useMemo(() => {
     const subjectMap = classGroup[activeClass] || {};
     if (activeSub === 'All') return Object.values(subjectMap).flat();
     return subjectMap[activeSub] || [];
   }, [classGroup, activeClass, activeSub]);
-  const classSubjects = useMemo(() => {
-    const subjectMap = classGroup[activeClass] || {};
-    return ['All', ...Object.keys(subjectMap).sort()];
-  }, [classGroup, activeClass]);
-
   /* ─── CATEGORY tab data ─── */
   const catResults = useMemo(() => {
     const slug = activeCat.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
     return items.filter(x => {
+      if (!matchesMedium(x)) return false;
       const xSlug = (x.category || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
       if (xSlug === slug) return true;
       // fallback subject-based match
@@ -247,37 +237,8 @@ export function Library({ saved = [], toggle = () => {} }) {
       if (slug === 'undergraduate-ug') return x.level === 'Undergraduate' || x.source === 'OpenStax' || x.source === 'Open Library';
       return false;
     }).slice(0, visibleCount);
-  }, [activeCat, visibleCount]);
+  }, [items, activeCat, visibleCount, matchesMedium]);
 
-
-  const [libFilterOpen, setLibFilterOpen] = useState(false);
-
-  // Active filter subject depending on current tab
-  const currentActiveSub = tab === 'openlib' ? openlibSub : (tab === 'openstax' ? openstaxSub : (tab === 'class' ? activeSub : 'All'));
-  const currentSubjectList = tab === 'openlib' ? openlibSubjects : (tab === 'openstax' ? openstaxSubjects : (tab === 'class' ? classSubjects : []));
-
-  const handleSelectSubject = (sub) => {
-    if (tab === 'openlib') {
-      setOpenlibSub(sub);
-      setOpenlibSearchActive(false);
-    } else if (tab === 'openstax') {
-      setOpenstaxSub(sub);
-    } else if (tab === 'class') {
-      setActiveSub(sub);
-    }
-    setLibFilterOpen(false);
-  };
-
-  const handleClearSubject = () => {
-    if (tab === 'openlib') {
-      setOpenlibSub('All');
-      setOpenlibSearchActive(false);
-    } else if (tab === 'openstax') {
-      setOpenstaxSub('All');
-    } else if (tab === 'class') {
-      setActiveSub('All');
-    }
-  };
 
   return (
     <section className="lib-page">
@@ -286,264 +247,59 @@ export function Library({ saved = [], toggle = () => {} }) {
         <p className="eyebrow">RESOURCE LIBRARY</p>
         <h1 className="lib-hero-title">Free Books &amp; Study Material</h1>
         <p className="lib-hero-sub">
-          {items.length}+ verified free textbooks · NCERT · OpenStax · Open License
+          {items.length} verified free textbooks · NCERT · OpenStax · Open License
         </p>
 
-        {/* Integrated Toolbar: Filter Button on Left, Circled Source Tabs to the Right */}
-        <div className="lib-toolbar-strip">
-          {/* 1. Filter Button & Clear Button */}
-          {(currentSubjectList.length > 1 || tab === 'class') && (
-            <div className="lib-filter-btn-group">
-              <button
-                type="button"
-                onClick={() => setLibFilterOpen(!libFilterOpen)}
-                className={`lib-filter-pill-btn ${currentActiveSub !== 'All' ? 'active' : ''}`}
-                aria-expanded={libFilterOpen}
-                aria-label="Filter options dropdown"
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                </svg>
-                <span>
-                  {currentActiveSub === 'All' ? 'All Subjects' : currentActiveSub}
-                </span>
-                <LibIcon name={libFilterOpen ? 'chevron-up' : 'chevron-down'} />
-              </button>
+        <div className="lib-discovery-bar">
+          <label className="lib-search-field">
+            <LibIcon name="search" size={16} />
+            <span className="sr-only">Search the library</span>
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => {
+                const value = e.target.value;
+                setQ(value);
+                if (value.trim()) setTab('search');
+                else if (tab === 'search') setTab('class');
+              }}
+              placeholder="Search titles, subjects, or authors"
+              aria-label="Search the library"
+            />
+          </label>
 
-              {/* Clear Filter button if a subject is active */}
-              {currentActiveSub !== 'All' && (
-                <button
-                  type="button"
-                  onClick={handleClearSubject}
-                  className="lib-filter-clear-btn"
-                  title="Reset active subject"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                >
-                  <LibIcon name="close" />
-                  <span>Clear</span>
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* 2. Circled Options: Combined into One Sleek Dropdown */}
-          {!q && (
-            <div className="lib-tab-dropdown-wrap">
-              <button
-                type="button"
-                onClick={() => {
-                  setTabDropdownOpen(!tabDropdownOpen);
-                  setLibFilterOpen(false);
-                }}
-                className={`lib-tab-dropdown-btn ${tabDropdownOpen ? 'active' : ''}`}
-                aria-expanded={tabDropdownOpen}
-                aria-label="Select source curriculum"
-              >
-                <LibIcon name={currentTabObj.icon} size={14} />
-                <span>{currentTabObj.label}</span>
-                <LibIcon name={tabDropdownOpen ? 'chevron-up' : 'chevron-down'} />
-              </button>
-
-              {/* Tab Dropdown Menu Popover */}
-              {tabDropdownOpen && (
-                <>
-                  <div
-                    onClick={() => setTabDropdownOpen(false)}
-                    style={{ position: 'fixed', inset: 0, zIndex: 190 }}
-                  />
-                  <div className="lib-tab-dropdown-menu">
-                    <div style={{ padding: '8px 12px 6px', fontSize: '11px', fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                      Curriculum / Source
-                    </div>
-                    {TAB_OPTIONS.map((opt) => {
-                      const isSelected = tab === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            setTab(opt.id);
-                            setTabDropdownOpen(false);
-                          }}
-                          className={`lib-tab-dropdown-item ${isSelected ? 'selected' : ''}`}
-                        >
-                          <LibIcon name={opt.icon} size={15} />
-                          <span style={{ flex: 1, textAlign: 'left', fontWeight: isSelected ? 700 : 500 }}>
-                            {opt.label}
-                          </span>
-                          {isSelected && <span style={{ color: 'var(--accent)', display: 'inline-flex' }}><LibIcon name="check" /></span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
+          <label className="lib-medium-field">
+            <span>Medium</span>
+            <select
+              value={activeMedium}
+              onChange={(e) => setActiveMedium(e.target.value)}
+              aria-label="Filter by medium"
+            >
+              {mediumOptions.map((m) => (
+                <option key={m} value={m}>{m === 'All' ? 'All mediums' : m}</option>
+              ))}
+            </select>
+          </label>
         </div>
 
-        {/* Floating Dropdown Filter Options Popover */}
-        {!q && libFilterOpen && (
-          <div className="lib-filter-popover-wrapper">
-            <div
-              onClick={() => setLibFilterOpen(false)}
-              style={{ position: 'fixed', inset: 0, zIndex: 190 }}
-            />
-            <div className="lib-filter-popover-panel">
-                {/* 0. CURRICULUM / SOURCE SWITCHER */}
-                <div style={{ marginBottom: '14px', paddingBottom: '12px', borderBottom: '1px solid rgba(13, 148, 136, 0.12)' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--muted)', letterSpacing: '0.4px', textTransform: 'uppercase', marginBottom: '8px' }}>
-                    Curriculum / Source
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    {TAB_OPTIONS.map((opt) => {
-                      const isSelected = tab === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            setTab(opt.id);
-                          }}
-                          style={{
-                            padding: '6px 12px',
-                            borderRadius: '16px',
-                            fontSize: '12px',
-                            fontWeight: isSelected ? 800 : 600,
-                            cursor: 'pointer',
-                            background: isSelected ? 'var(--p)' : 'var(--tonal)',
-                            color: isSelected ? 'var(--on-primary)' : 'var(--ink)',
-                            border: isSelected ? '1px solid var(--p)' : '1px solid var(--line)',
-                            transition: 'all 0.15s ease',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                          }}
-                        >
-                          <LibIcon name={isSelected ? 'check' : opt.icon} size={13} />
-                          <span>{opt.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 1. FILTER BY CLASS SECTION (NCERT) */}
-                {tab === 'class' && (
-                  <div style={{ marginBottom: '14px', paddingBottom: '12px', borderBottom: '1px solid rgba(13, 148, 136, 0.12)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--muted)', letterSpacing: '0.4px', textTransform: 'uppercase' }}>
-                        Filter By Class ({activeClass})
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '6px',
-                        maxHeight: '220px',
-                        overflowY: 'auto',
-                        padding: '2px',
-                      }}
-                    >
-                      {NCERT_CLASSES.map((cls) => {
-                        const isClsActive = activeClass === cls;
-                        return (
-                          <button
-                            key={cls}
-                            type="button"
-                            onClick={() => {
-                              setActiveClass(cls);
-                              setActiveSub('All');
-                            }}
-                            style={{
-                              padding: '6px 12px',
-                              borderRadius: '16px',
-                              fontSize: '12px',
-                              fontWeight: isClsActive ? 800 : 600,
-                              cursor: 'pointer',
-                              background: isClsActive ? 'var(--p)' : 'var(--tonal)',
-                              color: isClsActive ? 'var(--on-primary)' : 'var(--ink)',
-                              border: isClsActive ? '1px solid var(--p)' : '1px solid var(--line)',
-                              transition: 'all 0.15s ease',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                            }}
-                          >
-                            {isClsActive && <LibIcon name="check" />}
-                            <span>{cls}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* 2. FILTER BY SUBJECT SECTION */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--muted)', letterSpacing: '0.4px', textTransform: 'uppercase' }}>
-                    Select Subject ({currentSubjectList.length})
-                  </span>
-                  {currentActiveSub !== 'All' && (
-                    <button
-                      type="button"
-                      onClick={handleClearSubject}
-                      style={{
-                        background: 'none',
-                        border: 0,
-                        color: 'var(--p)',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Reset to All
-                    </button>
-                  )}
-                </div>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '6px',
-                    maxHeight: '320px',
-                    overflowY: 'auto',
-                    padding: '2px',
-                  }}
-                >
-                  {currentSubjectList.map((s) => {
-                    const isActive = currentActiveSub === s;
-                    return (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => handleSelectSubject(s)}
-                        style={{
-                          padding: '7px 13px',
-                          borderRadius: '20px',
-                          fontSize: '12px',
-                          fontWeight: isActive ? 700 : 600,
-                          cursor: 'pointer',
-                          background: isActive ? 'var(--p)' : 'var(--surface-subtle)',
-                          color: isActive ? 'var(--on-primary)' : 'var(--ink)',
-                          border: isActive ? '1px solid var(--p)' : '1px solid var(--line)',
-                          transition: 'all 0.15s ease',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                        }}
-                      >
-                        {isActive && <LibIcon name="check" />}
-                        <span>{s}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
+        {tab === 'class' && (
+          <div className="lib-class-chips" role="group" aria-label="Filter by class">
+            {NCERT_CLASSES.map((cls) => (
+              <button
+                key={cls}
+                type="button"
+                aria-pressed={activeClass === cls}
+                onClick={() => {
+                  setActiveClass(cls);
+                  setActiveSub('All');
+                }}
+                className={`lib-class-chip ${activeClass === cls ? 'active' : ''}`}
+              >
+                {cls}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* ════════════════════════════════════════════
@@ -552,7 +308,7 @@ export function Library({ saved = [], toggle = () => {} }) {
       {tab === 'search' && (
         <div className="lib-content">
           <div className="lib-section-header">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <span className="u-48a19c8">
               <LibIcon name="search" size={16} />
               <span>Search results for &ldquo;<strong>{q}</strong>&rdquo;</span>
             </span>
@@ -572,25 +328,14 @@ export function Library({ saved = [], toggle = () => {} }) {
         <div className="lib-content">
           {/* Active Subject Filter Badge */}
           {activeSub !== 'All' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-              <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Active Subject Filter:</span>
-              <span style={{
-                padding: '6px 14px',
-                background: 'var(--p)',
-                color: 'var(--on-primary)',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '12px',
-                fontWeight: 700,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}>
+            <div className="u-ba2b4d3">
+              <span className="u-2551a01">Active Subject Filter:</span>
+              <span className="u-a464b9f">
                 <LibIcon name="class" size={13} />
                 <span>{activeSub}</span>
-                <button
+                <button className="u-c69a244"
                   type="button"
                   onClick={() => setActiveSub('All')}
-                  style={{ background: 'none', border: 0, color: 'var(--on-primary)', cursor: 'pointer', padding: '2px', display: 'inline-flex', alignItems: 'center', marginLeft: '2px' }}
                   aria-label="Remove active subject filter"
                   title="Remove filter"
                 >
@@ -601,7 +346,7 @@ export function Library({ saved = [], toggle = () => {} }) {
           )}
 
           <div className="lib-section-header">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <span className="u-48a19c8">
               <LibIcon name="class" size={16} />
               <span>
                 <strong>{activeClass}</strong>
@@ -624,25 +369,14 @@ export function Library({ saved = [], toggle = () => {} }) {
       {tab === 'openstax' && (
         <div className="lib-content">
           {openstaxSub !== 'All' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-              <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Active Subject Filter:</span>
-              <span style={{
-                padding: '6px 14px',
-                background: 'var(--p)',
-                color: 'var(--on-primary)',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '12px',
-                fontWeight: 700,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}>
+            <div className="u-ba2b4d3">
+              <span className="u-2551a01">Active Subject Filter:</span>
+              <span className="u-a464b9f">
                 <LibIcon name="openstax" size={13} />
                 <span>{openstaxSub}</span>
-                <button
+                <button className="u-c69a244"
                   type="button"
                   onClick={() => setOpenstaxSub('All')}
-                  style={{ background: 'none', border: 0, color: 'var(--on-primary)', cursor: 'pointer', padding: '2px', display: 'inline-flex', alignItems: 'center', marginLeft: '2px' }}
                   aria-label="Remove OpenStax subject filter"
                   title="Remove filter"
                 >
@@ -653,7 +387,7 @@ export function Library({ saved = [], toggle = () => {} }) {
           )}
 
           <div className="lib-section-header">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <span className="u-48a19c8">
               <LibIcon name="openstax" size={16} />
               <span>
                 <strong>OpenStax College &amp; AP Textbooks</strong>
@@ -677,52 +411,33 @@ export function Library({ saved = [], toggle = () => {} }) {
       {tab === 'openlib' && (
         <div className="lib-content">
           {/* Open Library Banner & Live Search Bar */}
-          <div style={{
-            background: 'var(--surface-subtle)',
-            border: '1px solid var(--line)',
-            borderRadius: 'var(--radius-xl)',
-            padding: '20px 24px',
-            marginBottom: '24px',
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+          <div className="u-a331c89">
+            <div className="u-735aa0c">
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                  <span style={{ color: 'var(--accent)', display: 'inline-flex' }}>
+                <div className="u-143e030">
+                  <span className="u-9ad3cb0">
                     <LibIcon name="openlib" size={20} />
                   </span>
-                  <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--ink)' }}>
+                  <h3 className="u-c5b37e2">
                     Open Library Digital Catalog
                   </h3>
                   <span className="home-bento-track-badge">
                     Internet Archive
                   </span>
                 </div>
-                <p style={{ margin: 0, fontSize: '13px', color: 'var(--muted)', maxWidth: '650px' }}>
+                <p className="u-0322cfe">
                   Explore iconic textbooks, public domain masterpieces, scientific treatises, and millions of digitized editions with full cover artwork and digital reader integration.
                 </p>
               </div>
 
               {/* Reset to Curated Masterpieces */}
               {openlibSearchActive && (
-                <button
+                <button className="u-2fe1f19"
                   type="button"
                   onClick={() => {
                     setOpenlibSearchActive(false);
                     setOpenlibLiveQ('');
                     setOpenlibLiveResults([]);
-                  }}
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    background: 'var(--card)',
-                    color: 'var(--ink)',
-                    border: '1px solid var(--line)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
                   }}
                 >
                   ← Back to Curated Masterpieces
@@ -731,51 +446,29 @@ export function Library({ saved = [], toggle = () => {} }) {
             </div>
 
             {/* Live Search Form */}
-            <form
+            <form className="u-4473c24"
               onSubmit={(e) => {
                 e.preventDefault();
                 handleOpenlibLiveSearch();
               }}
-              style={{ display: 'flex', gap: '10px', maxWidth: '640px' }}
             >
-              <input
+              <input className="u-4f06c0b"
                 type="text"
                 value={openlibLiveQ}
                 onChange={(e) => setOpenlibLiveQ(e.target.value)}
                 placeholder="Live search millions of books on Open Library (e.g., Deep Learning, Plato, Einstein)..."
-                style={{
-                  flex: 1,
-                  padding: '11px 16px',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--line)',
-                  fontSize: '13.5px',
-                  background: 'var(--card)',
-                  color: 'var(--ink)',
-                  outline: 'none',
-                }}
               />
-              <button
+              <button className="u-233539e"
                 type="submit"
                 disabled={openlibLoading}
-                style={{
-                  padding: '11px 20px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--p)',
-                  color: 'var(--on-primary)',
-                  fontWeight: 700,
-                  fontSize: '13.5px',
-                  border: 0,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
               >
                 {openlibLoading ? 'Searching…' : 'Search API ↗'}
               </button>
             </form>
 
             {/* Quick Topic Chips */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '14px', alignItems: 'center' }}>
-              <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase' }}>
+            <div className="u-6b0cdcb">
+              <span className="u-b18015f">
                 Quick Topics:
               </span>
               {[
@@ -788,21 +481,10 @@ export function Library({ saved = [], toggle = () => {} }) {
                 { label: 'Psychology', slug: 'psychology' },
                 { label: 'Economics', slug: 'economics' },
               ].map(topic => (
-                <button
+                <button className="u-3e8683a"
                   key={topic.slug}
                   type="button"
                   onClick={() => handleOpenlibLiveSubject(topic.slug)}
-                  style={{
-                    padding: '5px 12px',
-                    borderRadius: 'var(--radius-md)',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    background: 'var(--card)',
-                    border: '1px solid var(--line)',
-                    color: 'var(--ink)',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                  }}
                 >
                   {topic.label}
                 </button>
@@ -812,7 +494,7 @@ export function Library({ saved = [], toggle = () => {} }) {
 
           {/* Section Header */}
           <div className="lib-section-header">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <span className="u-48a19c8">
               <LibIcon name={openlibSearchActive ? 'search' : 'openlib'} size={16} />
               <span>
                 {openlibSearchActive
@@ -831,12 +513,12 @@ export function Library({ saved = [], toggle = () => {} }) {
             <div className="resource-grid" aria-label="Loading books from Open Library" role="status">
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div key={idx} className="shimmer-card-skeleton">
-                  <div className="shimmer-block" style={{ width: '100%', aspectRatio: '3 / 4' }} />
-                  <div className="shimmer-block" style={{ width: '82%', height: '14px' }} />
-                  <div className="shimmer-block" style={{ width: '58%', height: '11px' }} />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginTop: '4px' }}>
-                    <div className="shimmer-block" style={{ height: '30px' }} />
-                    <div className="shimmer-block" style={{ height: '30px' }} />
+                  <div className="shimmer-block u-8628574" />
+                  <div className="shimmer-block u-5534056" />
+                  <div className="shimmer-block u-27f2a6b" />
+                  <div className="u-5875c30">
+                    <div className="shimmer-block u-5a59099" />
+                    <div className="shimmer-block u-5a59099" />
                   </div>
                 </div>
               ))}
@@ -887,7 +569,7 @@ export function Library({ saved = [], toggle = () => {} }) {
           {/* Category Panel */}
           <div className="lib-books-panel">
             <div className="lib-section-header">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <span className="u-48a19c8">
                 <LibIcon name="category" size={16} />
                 <strong>{activeCat}</strong>
               </span>

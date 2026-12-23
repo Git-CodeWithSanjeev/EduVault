@@ -1,7 +1,8 @@
 'use client';
 
+import '../styles/auth.css';
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation, Link } from '../utils/routerCompat';
+import { useNavigate, useLocation, Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { OtpInput } from '../components/OtpInput';
 import { AuthAlert } from '../components/FormElements';
@@ -81,7 +82,7 @@ export function VerifyEmailPage() {
   return (
     <div className="auth-page-container">
       <div className="auth-page-card">
-        <div className="auth-header" style={{ textAlign: 'center' }}>
+        <div className="auth-header u-91a8701">
           <h2>Verify your email</h2>
           <p>
             We sent a 6-digit verification code to
@@ -94,7 +95,7 @@ export function VerifyEmailPage() {
         <AuthAlert type="success" message={success} />
 
         <form onSubmit={(e) => { e.preventDefault(); handleVerify(otpToken); }} className="auth-form" noValidate>
-          <div className="auth-field" style={{ alignItems: 'center' }}>
+          <div className="auth-field u-7c61974">
             <OtpInput
               value={otpToken}
               onChange={(val) => {
@@ -118,8 +119,8 @@ export function VerifyEmailPage() {
           </button>
         </form>
 
-        <div className="otp-resend-box" style={{ marginTop: '24px', textAlign: 'center' }}>
-          <p style={{ fontSize: '13px', color: 'var(--muted)', margin: '0 0 8px 0' }}>
+        <div className="otp-resend-box u-1d0566d">
+          <p className="u-fed4509">
             Didn't receive the code?
           </p>
           <button
@@ -136,7 +137,7 @@ export function VerifyEmailPage() {
           </button>
         </div>
 
-        <div className="auth-page-footer" style={{ marginTop: '16px' }}>
+        <div className="auth-page-footer u-1b0f499">
           <Link to="/register" onClick={() => setPendingEmail('')}>
             ← Change email or sign up again
           </Link>

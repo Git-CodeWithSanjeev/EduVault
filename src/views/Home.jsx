@@ -1,16 +1,28 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { Link } from '../utils/routerCompat';
-import { items } from '../data/openItems';
-import { ncertBooks } from '../data/ncertBooksData';
-import { educationalGalleryData } from '../data/educationalGalleryData';
+import { Link } from '../utils/router';
 import { VideoCard } from '../components/VideoCard';
 import { BookCard } from '../components/BookCard';
 import { useAuth } from '../context/AuthContext';
-import { triggerAuthPrompt } from '../utils/authPrompt';
+import { useSaved } from '../hooks/useSavedItems';
+import { displayBookTitle } from '../lib/catalog';
+import { triggerAuthPrompt } from '../utils/auth-prompt';
 
-export function Home({ saved = [], toggle = () => { } }) {
+const FEATURED_VIDEO_IDS = ['class-12-physics', 'class-12-chemistry', 'fcc-computer-science'];
+const FEATURED_BOOK_IDS = ['ncert-leph1', 'ncert-kech1', 'python-openstax'];
+
+function readStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function Home({ books: items = [], videos: educationalGalleryData = [], stats = {} }) {
+  const { saved, toggle } = useSaved();
   const { isLoggedIn, user } = useAuth();
   const [selectedSubject, setSelectedSubject] = useState('All');
   const [selectedGrade, setSelectedGrade] = useState('All');
@@ -35,13 +47,9 @@ export function Home({ saved = [], toggle = () => { } }) {
   ];
 
   // Live Reading Progress State backed by localStorage + /api/pdf/progress
-  const [recentBook, setRecentBook] = useState({
-    id: 'ncert-leph1',
-    title: 'Physics Part 1',
-    source: 'NCERT',
-    chapter: 'Ch. 1: Electric Charges & Fields',
-    progress: 0,
-  });
+  const [recentBook, setRecentBook] = useState(null);
+  const [recentVideo, setRecentVideo] = useState(null);
+  const [hydrated, setHydrated] = useState(false);
 
   // Live 7-Day Study Streak State backed by localStorage('eduvault-study-log')
   const [studyStats, setStudyStats] = useState({
@@ -64,31 +72,37 @@ export function Home({ saved = [], toggle = () => { } }) {
   };
 
   useEffect(() => {
-    let activeBookId = 'ncert-leph1';
+    let activeBookId = null;
+    setHydrated(true);
     try {
-      const storedRecent = JSON.parse(localStorage.getItem('eduvault-recent') || '[]');
-      const progressMap = JSON.parse(localStorage.getItem('eduvault-progress') || '{}');
+      const storedRecent = readStorage('eduvault-recent', []);
+      const progressMap = readStorage('eduvault-progress', {}) || {};
+      const recentVideoId = readStorage('eduvault-recent-video', null);
+      const foundVideo = recentVideoId
+        ? educationalGalleryData.find((v) => v.id === recentVideoId || v.videoId === recentVideoId)
+        : null;
+      setRecentVideo(foundVideo || null);
 
-      if (Array.isArray(storedRecent) && storedRecent.length > 0) {
-        activeBookId = storedRecent[0];
-        const found = [...items, ...ncertBooks].find((x) => x.id === activeBookId);
+      const recentId = Array.isArray(storedRecent)
+        ? storedRecent.find((rid) => items.some((x) => x.id === rid))
+        : null;
+      if (recentId) {
+        activeBookId = recentId;
+        const found = items.find((x) => x.id === activeBookId);
         const savedProg = progressMap[activeBookId];
         if (found) {
           setRecentBook({
             id: found.id,
-            title: found.title,
+            title: displayBookTitle(found),
             source: found.source || 'NCERT',
+            level: found.level || (found.classNum ? `Class ${found.classNum}` : ''),
+            subject: found.subject || '',
             chapter: savedProg?.chapterName || (found.subject ? `${found.subject} · Continue Reading` : 'Continue Reading'),
             progress: Number.isFinite(savedProg?.percentage) ? savedProg.percentage : 0,
           });
         }
-      } else if (progressMap['ncert-leph1']) {
-        const savedProg = progressMap['ncert-leph1'];
-        setRecentBook((prev) => ({
-          ...prev,
-          chapter: savedProg.chapterName || prev.chapter,
-          progress: Number.isFinite(savedProg.percentage) ? savedProg.percentage : prev.progress,
-        }));
+      } else {
+        setRecentBook(null);
       }
 
       // Compute 7-day study streak & bars from localStorage('eduvault-study-log')
@@ -99,7 +113,7 @@ export function Home({ saved = [], toggle = () => { } }) {
       for (let i = 6; i >= 0; i--) {
         const d = new Date(today);
         d.setDate(today.getDate() - i);
-        const key = d.toISOString().slice(0, 10);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         const mins = Number(log[key]?.minutes || 0);
         totalMins += mins;
         dayBars.push(mins);
@@ -113,8 +127,10 @@ export function Home({ saved = [], toggle = () => { } }) {
     } catch (_) { }
 
     // Hydrate cloud PDF progress for signed-in users
-    if (isLoggedIn && user?.email && activeBookId) {
-      fetch(`/api/pdf/progress?email=${encodeURIComponent(user.email)}&bookId=${encodeURIComponent(activeBookId)}`)
+    if (isLoggedIn && user?.token && activeBookId) {
+      fetch(`/api/pdf/progress?bookId=${encodeURIComponent(activeBookId)}`, {
+        headers: { Authorization: `Bearer ${user.token}` },
+      })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (!data?.progress) return;
@@ -135,48 +151,15 @@ export function Home({ saved = [], toggle = () => { } }) {
     }
   }, [isLoggedIn, user?.email]);
 
-  // Canonical 3 video playlists from the target design
-  const canonicalVideos = useMemo(() => [
-    {
-      id: 'class-12-quantum-mechanics',
-      videoId: 'lZ3bPUKo5zc',
-      playlistId: 'PLUl4u3cNGP61-9PEhRognw5vryrSEVLPr',
-      title: 'Introduction to Quantum Mechanics',
-      description: 'Introduction to quantum science, video courses... and quantum mechanics.',
-      channel: 'Samantha Ray',
-      tier: 'Class 12',
-      level: 'Class 12',
-      duration: '12 Hours · 24 Videos',
-      theme: 'quantum',
-      badgePosition: 'left',
-    },
-    {
-      id: 'ug-organic-chemistry',
-      videoId: 'ZgccHLOj3W4',
-      playlistId: 'PLgqhGKMp0Djaj_Tmch5c0zjqHEEHAGivd',
-      title: 'Organic Chemistry Masterclass',
-      description: 'Organic chemistry masterclass chemistry and lots few more.',
-      channel: 'James Miller',
-      tier: 'Undergraduate (UG)',
-      level: 'UG',
-      duration: '12 Hours · 24 Videos',
-      theme: 'organic-chem',
-      badgePosition: 'right',
-    },
-    {
-      id: 'cs-masterclass',
-      videoId: 'F0WoVEr0-44',
-      playlistId: 'PLWKjhJtqVAbmGw5fN5BQlwuug-8bDmabi',
-      title: 'Computer Science Masterclass',
-      description: 'Learn programming with molecular and computer.',
-      channel: 'Soran Jenkins',
-      tier: 'Class 12',
-      level: 'Class 12',
-      duration: '12 Hours · 24 Videos',
-      theme: 'cs-tech',
-      badgePosition: 'left',
-    },
-  ], []);
+  // Featured playlists drawn from the real catalog
+  const canonicalVideos = useMemo(() => {
+    const picked = FEATURED_VIDEO_IDS
+      .map((vid) => educationalGalleryData.find((v) => v.id === vid))
+      .filter(Boolean);
+    return picked.length > 0 ? picked : educationalGalleryData.slice(0, 3);
+  }, [educationalGalleryData]);
+
+  const heroVideo = recentVideo || canonicalVideos[0] || null;
 
   // Filtered Video Playlists (Curated 3 cards by default, real dynamic filtering when subject/grade chosen)
   const filteredVideos = useMemo(() => {
@@ -211,52 +194,16 @@ export function Home({ saved = [], toggle = () => { } }) {
       return String(v.classNum || '') === gradeNum || vLevel === gLower || vLevel.includes(gLower);
     };
 
-    const exactMatches = educationalGalleryData.filter((v) => checkSubject(v) && checkGrade(v));
-    if (exactMatches.length >= 3) return exactMatches.slice(0, 3);
+    return educationalGalleryData.filter((v) => checkSubject(v) && checkGrade(v)).slice(0, 3);
+  }, [selectedSubject, selectedGrade, educationalGalleryData]);
 
-    // Fill remaining slots with subject matches first, then grade matches
-    const subjectMatches = educationalGalleryData.filter((v) => checkSubject(v) && !exactMatches.includes(v));
-    const gradeMatches = educationalGalleryData.filter((v) => checkGrade(v) && !exactMatches.includes(v) && !subjectMatches.includes(v));
-    const combined = [...exactMatches, ...subjectMatches, ...gradeMatches];
-
-    return combined.length > 0 ? combined.slice(0, 3) : canonicalVideos;
-  }, [selectedSubject, selectedGrade, canonicalVideos]);
-
-  // Canonical textbooks matching the target design, enriched from catalog data
+  // Featured textbooks drawn from the real catalog
   const canonicalBooks = useMemo(() => {
-    const seeds = [
-      {
-        id: 'ncert-leph1',
-        title: 'Physics Part 1',
-        author: 'NCERT',
-        source: 'NCERT',
-        level: 'Class 12',
-        coverBadge: 'Indigo Cover',
-        subject: 'Physics',
-      },
-      {
-        id: 'ncert-kech1',
-        title: 'Comprehensive Chemistry',
-        author: 'NCERT',
-        source: 'NCERT',
-        level: 'Class 11',
-        coverBadge: 'Amber Cover',
-        subject: 'Chemistry',
-      },
-      {
-        id: 'python-openstax',
-        title: 'Intro to Python Programming',
-        author: 'OpenStax',
-        source: 'OpenStax',
-        level: 'Undergraduate',
-        subject: 'Computer Science',
-      },
-    ];
-    return seeds.map((seed) => {
-      const catalogItem = items.find((x) => x.id === seed.id);
-      return catalogItem ? { ...catalogItem, ...seed } : seed;
-    });
-  }, []);
+    const picked = FEATURED_BOOK_IDS
+      .map((bid) => items.find((x) => x.id === bid))
+      .filter(Boolean);
+    return picked.length > 0 ? picked : items.slice(0, 3);
+  }, [items]);
 
   // Featured Textbooks (3 items, filtered by Subject, Grade, and Source tab)
   const featuredBooks = useMemo(() => {
@@ -264,7 +211,7 @@ export function Home({ saved = [], toggle = () => { } }) {
       return canonicalBooks;
     }
 
-    const allBooks = [...items];
+    const allBooks = items;
     const sLower = selectedSubject.toLowerCase();
     const gLower = selectedGrade.toLowerCase();
     const gradeNum = selectedGrade.replace(/\D/g, '');
@@ -305,18 +252,8 @@ export function Home({ saved = [], toggle = () => { } }) {
     const sortEnglishFirst = (arr) =>
       [...arr].sort((a, b) => Number(isEnglishFirst(b)) - Number(isEnglishFirst(a)));
 
-    const sourcePool = allBooks.filter(checkSource);
-    const exact = sortEnglishFirst(sourcePool.filter((b) => checkSubject(b) && checkGrade(b)));
-    if (exact.length >= 3) return exact.slice(0, 3);
-
-    const subjOnly = sortEnglishFirst(sourcePool.filter((b) => checkSubject(b) && !exact.includes(b)));
-    const gradeOnly = sortEnglishFirst(sourcePool.filter((b) => checkGrade(b) && !exact.includes(b) && !subjOnly.includes(b)));
-    const combined = [...exact, ...subjOnly, ...gradeOnly];
-
-    if (combined.length >= 3) return combined.slice(0, 3);
-    const fallbackPool = sortEnglishFirst(sourcePool);
-    return fallbackPool.length > 0 ? fallbackPool.slice(0, 3) : canonicalBooks;
-  }, [selectedSubject, selectedGrade, featuredSource, canonicalBooks]);
+    return sortEnglishFirst(allBooks.filter((b) => checkSource(b) && checkSubject(b) && checkGrade(b))).slice(0, 3);
+  }, [items, selectedSubject, selectedGrade, featuredSource, canonicalBooks]);
 
   // Horizontal pill scroll chevrons
   const pillsRef = useRef(null);
@@ -365,7 +302,7 @@ export function Home({ saved = [], toggle = () => { } }) {
               className="hero-search-pill"
               aria-label="Open quick search modal"
             >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+              <svg className="u-6ee0661" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
@@ -376,6 +313,17 @@ export function Home({ saved = [], toggle = () => { } }) {
                 Ctrl K
               </kbd>
             </button>
+
+            {hydrated && !recentBook && (
+              <nav className="home-start-path" aria-label="Start by class">
+                {[6, 7, 8, 9, 10, 11, 12].map((level) => (
+                  <Link key={level} to={`/library?class=${encodeURIComponent(`Class ${level}`)}`}>
+                    Class {level}
+                  </Link>
+                ))}
+                <Link to="/library?tab=openstax">College</Link>
+              </nav>
+            )}
 
             {/* CTA Buttons */}
             <div className="hero-cta-row">
@@ -403,14 +351,14 @@ export function Home({ saved = [], toggle = () => { } }) {
                   <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
                   <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
                 </svg>
-                <span><strong>200+</strong> Open Books</span>
+                <span><strong>{stats.books || items.length}</strong> Open Books</span>
               </span>
               <span className="hero-stat-item">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect x="2" y="6" width="14" height="12" rx="2" />
                   <polygon points="22 8 16 12 22 16 22 8" />
                 </svg>
-                <span><strong>50+</strong> Video Courses</span>
+                <span><strong>{stats.playlists || educationalGalleryData.length}</strong> Video Courses</span>
               </span>
               <span className="hero-stat-item">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -434,30 +382,31 @@ export function Home({ saved = [], toggle = () => { } }) {
             <div className="hero-bento-grid">
               {/* Card 1: Now Reading */}
               <Link
-                to={'/read/' + recentBook.id}
-                className="hero-bento-card hero-card-reading hero-float-card"
-              >
+                to={recentBook ? '/read/' + recentBook.id : '/library'}
+                className="hero-bento-card hero-card-reading hero-float-card">
                 <div className="hero-bento-card-top">
                   <span className="hero-now-reading-pill">
                     <span className="hero-now-reading-dot" aria-hidden="true" />
-                    <span>Now Reading</span>
+                    <span>{recentBook ? 'Now Reading' : 'Start Reading'}</span>
                   </span>
-                  <span className="hero-reading-pct">{recentBook.progress}%</span>
+                  {recentBook && <span className="hero-reading-pct">{recentBook.progress}%</span>}
                 </div>
 
                 <div className="hero-reading-body">
                   <div className="hero-mini-book-cover" aria-hidden="true">
-                    <span className="hero-mini-book-source">{recentBook.source || 'NCERT'}</span>
-                    <span className="hero-mini-book-label">
-                      {recentBook.title.split(' ').slice(0, 2).join(' ')}
-                    </span>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z" />
+                      <path d="M4 5.5V21.5" />
+                      <path d="M8 7h8M8 11h6" />
+                    </svg>
+                    <span className="hero-mini-book-source">{recentBook ? (recentBook.source || 'NCERT') : 'Library'}</span>
                   </div>
                   <div className="hero-reading-meta">
-                    <p className="hero-reading-title" title={recentBook.title}>
-                      {recentBook.title}
+                    <p className="hero-reading-title" title={recentBook ? recentBook.title : undefined}>
+                      {recentBook ? recentBook.title : (hydrated ? 'Choose your first textbook' : 'Your reading')}
                     </p>
-                    <p className="hero-reading-chapter" title={recentBook.chapter}>
-                      {recentBook.chapter}
+                    <p className="hero-reading-chapter" title={recentBook ? [recentBook.level, recentBook.chapter].filter(Boolean).join(' · ') : undefined}>
+                      {recentBook ? [recentBook.level, recentBook.chapter].filter(Boolean).join(' · ') : 'Open a textbook and your progress will appear here.'}
                     </p>
                   </div>
                 </div>
@@ -466,11 +415,11 @@ export function Home({ saved = [], toggle = () => { } }) {
                   className="hero-progress-track"
                   role="progressbar"
                   aria-label="Current book progress"
-                  aria-valuenow={recentBook.progress}
+                  aria-valuenow={recentBook ? recentBook.progress : 0}
                   aria-valuemin={0}
                   aria-valuemax={100}
                 >
-                  <div className="hero-progress-fill" style={{ width: `${recentBook.progress}%` }} />
+                  <div className="hero-progress-fill u-fill-width" style={{ '--fill': `${recentBook ? recentBook.progress : 0}%` }} />
                 </div>
               </Link>
 
@@ -500,12 +449,12 @@ export function Home({ saved = [], toggle = () => { } }) {
                       return (
                         <span
                           key={idx}
-                          className="hero-streak-bar"
-                          title={mins > 0 ? `${mins} min studied` : 'No activity yet'}
+                          className="hero-streak-bar u-streak-bar"
+                          title={mins > 0 ? `${Math.round(mins * 10) / 10} min studied` : 'No activity yet'}
                           style={{
-                            height: `${pct}%`,
-                            background: mins > 0 ? palette[idx] : 'var(--tonal)',
-                            animationDelay: `${idx * 50}ms`,
+                            '--bar-height': `${pct}%`,
+                            '--bar-color': mins > 0 ? palette[idx] : 'var(--tonal)',
+                            '--bar-delay': `${idx * 50}ms`,
                           }}
                         />
                       );
@@ -519,7 +468,7 @@ export function Home({ saved = [], toggle = () => { } }) {
                       <strong>
                         {studyStats.totalMinutes >= 60
                           ? `${(studyStats.totalMinutes / 60).toFixed(1)} hrs`
-                          : `${studyStats.totalMinutes} min`}
+                          : `${Math.round(studyStats.totalMinutes * 10) / 10} min`}
                       </strong>{' '}
                       studied this week
                     </>
@@ -531,12 +480,13 @@ export function Home({ saved = [], toggle = () => { } }) {
 
               {/* Card 3: Video Masterclass */}
               <Link
-                to="/video/class-12-quantum-mechanics"
-                className="hero-bento-card hero-card-video"
-              >
+                to={heroVideo ? `/video/${heroVideo.id}` : '/videos'}
+                className="hero-bento-card hero-card-video">
                 <div className="hero-bento-card-top">
-                  <span className="hero-video-pill">Video Masterclass</span>
-                  <span className="hero-video-time">12:40 / 18:15</span>
+                  <span className="hero-video-pill">{recentVideo ? 'Continue Watching' : 'Video Masterclass'}</span>
+                  <span className="hero-video-time">
+                    {heroVideo?.videoCount ? `${heroVideo.videoCount} lessons` : 'Video course'}
+                  </span>
                 </div>
 
                 <div className="hero-video-body">
@@ -545,33 +495,34 @@ export function Home({ saved = [], toggle = () => { } }) {
                       <polygon points="7 4 20 12 7 20 7 4" />
                     </svg>
                   </span>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <p className="hero-video-title">Quantum Mechanics — Ep. 04</p>
-                    <p className="hero-video-subtitle">Wave-Particle Duality • Samantha Ray</p>
+                  <div className="u-19fb48c">
+                    <p className="hero-video-title">{heroVideo?.title || 'Browse video courses'}</p>
+                    <p className="hero-video-subtitle">
+                      {heroVideo ? `${heroVideo.subject || 'Course'} • ${heroVideo.channel || 'EduVault'}` : 'Structured lessons for every class'}
+                    </p>
                   </div>
                 </div>
 
                 <div className="hero-video-track" aria-hidden="true">
-                  <div className="hero-video-track-fill" />
+                  <div className={recentVideo ? 'hero-video-track-fill' : 'hero-video-track-fill u-fill-empty'} />
                 </div>
               </Link>
 
               {/* Card 4: Peer-Reviewed Trust */}
               <Link
                 to="/library"
-                className="hero-bento-card hero-card-verified hero-float-card-delayed"
-              >
+                className="hero-bento-card hero-card-verified hero-float-card-delayed">
                 <span className="hero-verified-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                    <polyline points="9 12 11 14 15 10" />
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 21.2s7.5-3.7 7.5-9.4V5.4L12 2.6 4.5 5.4v6.4c0 5.7 7.5 9.4 7.5 9.4z" fill="currentColor" fillOpacity="0.16" />
+                    <path d="m8.8 12.1 2.2 2.2 4.3-4.4" />
                   </svg>
                 </span>
 
                 <div>
                   <p className="hero-verified-title">Peer-Reviewed</p>
                   <p className="hero-verified-desc">
-                    Official OpenStax &amp; NCERT curricula verified under CC BY 4.0 open license.
+                    Official NCERT textbooks and openly licensed OpenStax curricula.
                   </p>
                 </div>
               </Link>
@@ -658,8 +609,8 @@ export function Home({ saved = [], toggle = () => { } }) {
       {/* Active Filter Status Bar */}
       {(selectedSubject !== 'All' || selectedGrade !== 'All' || featuredSource !== 'all') && (
         <div className="home-active-filter-bar" role="status" aria-live="polite">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 700, color: 'var(--ink)' }}>Active filters:</span>
+          <div className="u-36764d1">
+            <span className="u-7e7454e">Active filters:</span>
             {selectedSubject !== 'All' && (
               <span className="home-bento-track-badge">
                 {selectedSubject}
@@ -712,7 +663,11 @@ export function Home({ saved = [], toggle = () => { } }) {
           </div>
 
           <div className="cards-grid-3 videos-grid-responsive">
-            {filteredVideos.slice(0, 2).map((vid, idx) => (
+            {filteredVideos.length === 0 ? (
+              <p className="home-empty-filter" role="status">
+                No video courses match these filters. Try another subject or level.
+              </p>
+            ) : filteredVideos.slice(0, 2).map((vid, idx) => (
               <VideoCard key={(vid.id || vid.videoId || 'vid') + '-' + idx} video={vid} />
             ))}
           </div>
@@ -738,7 +693,7 @@ export function Home({ saved = [], toggle = () => { } }) {
           </div>
 
           {/* Interactive Source Filter Tabs: All, NCERT, OpenStax */}
-          <div className="featured-books-filter-tabs" role="tablist" aria-label="Filter featured textbooks by source" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
+          <div className="featured-books-filter-tabs featured-books-filter-tabs-home" role="tablist" aria-label="Filter featured textbooks by source">
             {[
               { id: 'all', label: 'All Sources' },
               { id: 'ncert', label: 'NCERT' },
@@ -761,6 +716,11 @@ export function Home({ saved = [], toggle = () => { } }) {
           </div>
 
           <div className="cards-grid-3 textbooks-grid-responsive">
+            {featuredBooks.length === 0 && (
+              <p className="home-empty-filter" role="status">
+                No textbooks match these filters. Try another subject or level.
+              </p>
+            )}
             {featuredBooks.slice(0, 2).map((b) => (
               <BookCard
                 key={b.id}
@@ -778,7 +738,7 @@ export function Home({ saved = [], toggle = () => { } }) {
         <div className="home-bento-tracks-header">
           <div>
             <h2 className="home-panel-title">Explore by Learning Track</h2>
-            <p style={{ fontSize: '13px', color: 'var(--muted)', margin: '2px 0 0' }}>
+            <p className="u-4b56d0e">
               Jump straight into school curricula, university textbooks, and video bootcamps.
             </p>
           </div>
@@ -791,10 +751,12 @@ export function Home({ saved = [], toggle = () => { } }) {
         <div className="home-bento-tracks-grid">
           <Link to="/library" className="home-bento-track-card">
             <div className="home-bento-track-top">
-              <span className="home-bento-track-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              <span className="home-bento-track-icon tone-teal" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5z" fill="currentColor" fillOpacity="0.16" />
+                  <path d="M5 21.5V4.5" />
+                  <path d="M5 21.5A2.5 2.5 0 0 1 7.5 19H19" />
+                  <path d="M9 7h6M9 11h4" />
                 </svg>
               </span>
               <span className="home-bento-track-badge">Classes 1–12</span>
@@ -810,10 +772,11 @@ export function Home({ saved = [], toggle = () => { } }) {
 
           <Link to="/category/undergraduate-ug" className="home-bento-track-card">
             <div className="home-bento-track-top">
-              <span className="home-bento-track-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                  <path d="M6 12v5c3 3 9 3 12 0v-5" />
+              <span className="home-bento-track-icon tone-indigo" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M2.5 9.2 12 4.5l9.5 4.7L12 14z" fill="currentColor" fillOpacity="0.16" />
+                  <path d="M6.5 11.6V16c1.6 2.2 3.4 3.2 5.5 3.2s3.9-1 5.5-3.2v-4.4" />
+                  <path d="M21.5 9.2V15" />
                 </svg>
               </span>
               <span className="home-bento-track-badge">Peer-Reviewed</span>
@@ -829,10 +792,10 @@ export function Home({ saved = [], toggle = () => { } }) {
 
           <Link to="/videos" className="home-bento-track-card">
             <div className="home-bento-track-top">
-              <span className="home-bento-track-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="4" width="20" height="16" rx="3" />
-                  <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none" />
+              <span className="home-bento-track-icon tone-amber" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2.5" y="4.5" width="19" height="15" rx="3.5" fill="currentColor" fillOpacity="0.16" />
+                  <path d="M10.2 9.1v5.8l4.8-2.9z" fill="currentColor" />
                 </svg>
               </span>
               <span className="home-bento-track-badge">{educationalGalleryData.length}+ Playlists</span>
@@ -846,11 +809,12 @@ export function Home({ saved = [], toggle = () => { } }) {
             </span>
           </Link>
 
-          <Link to="/saved" className="home-bento-track-card">
+          <Link to="/my-library" className="home-bento-track-card">
             <div className="home-bento-track-top">
-              <span className="home-bento-track-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+              <span className="home-bento-track-icon tone-rose" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6.5 3.5h11A1.5 1.5 0 0 1 19 5v15.2l-7-4.4-7 4.4V5a1.5 1.5 0 0 1 1.5-1.5z" fill="currentColor" fillOpacity="0.16" />
+                  <path d="M9.2 8.2h5.6" />
                 </svg>
               </span>
               <span className="home-bento-track-badge">{saved.length} Saved</span>

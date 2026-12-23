@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireAdmin } from '@/lib/admin-auth';
 
 export async function POST(request) {
   const unauthorized = requireAdmin(request);

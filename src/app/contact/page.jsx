@@ -1,6 +1,10 @@
-'use client';
-import { StaticInfoPage } from '@/views/StaticInfo';
+import { StaticInfoPage } from '@/views/InfoPage';
 
-export default function ContactRoute() {
-  return <StaticInfoPage />;
+export const metadata = {
+  title: 'Contact',
+  description: 'Contact the EduVault team with questions, feedback, or open resource suggestions.',
+};
+
+export default function ContactPage() {
+  return <StaticInfoPage page="/contact" />;
 }

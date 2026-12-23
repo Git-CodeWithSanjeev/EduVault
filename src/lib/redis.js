@@ -52,7 +52,7 @@ export function getRedisClient() {
 
     if (REDIS_URL.startsWith('rediss://') || REDIS_URL.includes('upstash.io')) {
       options.tls = {
-        rejectUnauthorized: false,
+        rejectUnauthorized: true,
       };
     }
 

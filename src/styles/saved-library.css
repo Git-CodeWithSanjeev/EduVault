@@ -1,0 +1,215 @@
+@layer base, utilities, overrides;
+
+@layer base {/* ══════════════════════════════════════════════════════════════
+   12. MY PERSONAL LIBRARY (SAVED) PAGE STYLES
+   ══════════════════════════════════════════════════════════════ */
+.saved-library-page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 16px 20px 48px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+@media (min-width: 1024px) {
+    .saved-library-page {
+        padding: 24px 32px 64px;
+    }
+}
+
+.saved-header {
+    margin-bottom: 24px;
+}
+
+.saved-title {
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 800;
+    color: var(--ink);
+    margin: 4px 0 6px;
+    letter-spacing: -0.02em;
+}
+
+.saved-subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* Guest Hero Card */
+.saved-guest-hero {
+    background: var(--surface-subtle);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-2xl);
+    padding: 36px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 32px;
+}
+
+.saved-guest-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 16px;
+}
+
+.saved-guest-hero h3 {
+    font-size: clamp(20px, 2.5vw, 26px);
+    font-weight: 800;
+    color: var(--ink);
+    margin: 0 0 10px;
+    letter-spacing: -0.02em;
+}
+
+.saved-guest-hero p {
+    font-size: 14px;
+    color: var(--muted);
+    max-width: 520px;
+    line-height: 1.55;
+    margin: 0 0 24px;
+}
+
+.saved-guest-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 28px;
+    max-width: 640px;
+}
+
+.saved-feature-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-full);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.saved-guest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+/* Tabs */
+.saved-tabs-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 28px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.saved-tab-pill {
+    padding: 8px 18px;
+    border-radius: var(--radius-md);
+    font-size: 13.5px;
+    font-weight: 700;
+    border: 1px solid var(--line);
+    cursor: pointer;
+    background: var(--tonal);
+    color: var(--muted);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.saved-tab-pill:hover {
+    background: var(--tonal-hover);
+    color: var(--ink);
+}
+
+.saved-tab-pill.active {
+    background: var(--p);
+    color: var(--on-primary);
+    border-color: var(--p);
+}
+
+/* Beautiful Empty State Cards */
+.saved-empty-card {
+    background: var(--card);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-2xl);
+    padding: 40px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.saved-empty-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--tonal);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin-bottom: 14px;
+}
+
+.saved-empty-card h4 {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--ink);
+    margin: 0 0 6px;
+}
+
+.saved-empty-card p {
+    font-size: 13.5px;
+    color: var(--muted);
+    max-width: 440px;
+    margin: 0 0 20px;
+    line-height: 1.5;
+}
+
+.saved-empty-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 20px;
+    border-radius: var(--radius-md);
+    background: var(--p);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.saved-empty-btn:hover {
+    background: var(--p-light);
+    transform: translateY(-1px);
+}
+
+
+}
+
+@layer overrides {
+.saved-empty-btn {
+    color: var(--on-primary);}
+}
