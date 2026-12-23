@@ -1,0 +1,102 @@
+@layer base, utilities, overrides;
+
+@layer base {/* ─── 10. VIDEO THEATER & PLAYLISTS ─── */
+.video-theater-page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.theater-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.learning-container {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 24px;
+}
+
+.player-wrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #0f172a;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-sizing: border-box;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.player-wrapper iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+.player-speed-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.player-speed-group,
+.player-nav-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ─── Video Theater Action Buttons Bar ─── */
+.learning-actions-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 20px;
+}
+
+.action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.action-btn:hover {
+    background: var(--tonal);
+    border-color: var(--accent);
+}
+
+.action-btn.active,
+.action-btn.completed {
+    background: var(--p);
+    border-color: var(--p);
+    color: var(--on-primary);
+    font-weight: 700;
+}
+
+
+}
+
+@layer overrides {
+}

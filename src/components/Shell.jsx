@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from '../utils/routerCompat';
+import React, { useState, useMemo, useEffect, useRef, useDeferredValue } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
-import { items, hasAccessiblePdf } from '../data/openItems';
-import { educationalVideos } from '../data/educationalVideos';
-import { educationalGalleryData } from '../data/educationalGalleryData';
+import { useSearchIndex } from '../hooks/useSearchIndex';
+import { rankSearch } from '../lib/catalog';
+import { BrandLogo } from './BrandLogo';
+import { AvatarImage } from './AvatarImage';
 
 export function Shell({ children, welcomeMsg }) {
   const { user, isLoggedIn, loading, isAuthLoading, logout } = useAuth();
@@ -115,14 +116,13 @@ export function Shell({ children, welcomeMsg }) {
     };
   }, [menuOpen]);
 
-  const [recentSearches, setRecentSearches] = useState(() => {
+  const [recentSearches, setRecentSearches] = useState([]);
+  useEffect(() => {
     try {
       const saved = localStorage.getItem('eduvault_recent_searches');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+      if (saved) setRecentSearches(JSON.parse(saved));
+    } catch {}
+  }, []);
 
   const saveRecentSearch = (term) => {
     if (!term || !term.trim()) return;
@@ -177,73 +177,16 @@ export function Shell({ children, welcomeMsg }) {
     };
   }, []);
 
+  const { index: searchIndex, status: searchIndexStatus } = useSearchIndex(searchModalOpen);
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+
   const rawSearchResults = useMemo(() => {
-    if (!searchQuery.trim()) return [];
-    const q = searchQuery.toLowerCase().trim();
-
-    // 1. Textbooks & open reading resources
-    const books = items
-      .filter((b) => {
-        const fullText = [
-          b.title,
-          b.subject,
-          b.author,
-          b.authors,
-          b.level,
-          b.grade ? `class ${b.grade}` : '',
-          b.classNum ? `class ${b.classNum}` : '',
-          b.source,
-          b.category,
-          b.description,
-          b.chapters ? b.chapters.join(' ') : ''
-        ].filter(Boolean).join(' ').toLowerCase();
-        return fullText.includes(q);
-      })
-      .map((b) => ({
-        type: b.source === 'NCERT' ? 'ncert' : 'book',
-        id: b.id,
-        title: b.title,
-        meta: `${b.subject || 'Textbook'} · ${b.level || (b.grade ? `Class ${b.grade}` : 'Open Resource')} ${b.source ? `· ${b.source}` : ''}`,
-        url: hasAccessiblePdf(b) ? `/read/${b.id}` : `/resource/${b.id}`,
-        iconType: b.source === 'NCERT' ? 'ncert' : 'book',
-        badge: b.source === 'NCERT' ? 'NCERT' : (b.source || 'Book'),
-      }));
-
-    // 2. Video courses and masterclasses
-    const allVideos = [...educationalVideos, ...(educationalGalleryData || [])];
-    const uniqueVideos = [];
-    const seenVideoIds = new Set();
-    for (const v of allVideos) {
-      const vidKey = v.id || v.videoId || v.playlistId;
-      if (vidKey && !seenVideoIds.has(vidKey)) {
-        seenVideoIds.add(vidKey);
-        uniqueVideos.push(v);
-      }
-    }
-
-    const videos = uniqueVideos
-      .filter((v) => {
-        const fullText = [
-          v.title,
-          v.channel,
-          v.category,
-          v.subject,
-          v.description
-        ].filter(Boolean).join(' ').toLowerCase();
-        return fullText.includes(q);
-      })
-      .map((v) => ({
-        type: 'video',
-        id: v.id || v.videoId,
-        title: v.title,
-        meta: `Video Course · ${v.channel || 'EduVault'} · ${v.category || v.subject || 'Educational'}`,
-        url: `/video/${v.id || v.videoId}`,
-        iconType: 'video',
-        badge: 'Video',
-      }));
-
-    return [...books, ...videos];
-  }, [searchQuery]);
+    if (!deferredSearchQuery.trim() || searchIndex.length === 0) return [];
+    const pool = searchTab === 'all'
+      ? searchIndex
+      : searchIndex.filter((r) => (searchTab === 'books' ? r.type !== 'video' : r.type === searchTab));
+    return rankSearch(pool, deferredSearchQuery, 20);
+  }, [deferredSearchQuery, searchIndex, searchTab]);
 
   const searchResults = useMemo(() => {
     if (searchTab === 'books') return rawSearchResults.filter((r) => r.type === 'book' || r.type === 'ncert').slice(0, 16);
@@ -282,7 +225,7 @@ export function Shell({ children, welcomeMsg }) {
         Skip to main content
       </a>
       {isReaderRoute ? (
-        <main id="main-content" className="reader-page-main" style={{ height: '100dvh', overflow: 'hidden' }}>
+        <main id="main-content" className="reader-page-main u-3ecd543">
           {children}
         </main>
       ) : (
@@ -291,13 +234,13 @@ export function Shell({ children, welcomeMsg }) {
             {/* ─── 1. MAIN WEBSITE HEADER ─── */}
             <header>
               <Link className="logo" to="/" aria-label="EduVault Home">
-                <img src="/logo.png" alt="EduVault" className="brand-logo-img" />
+                <BrandLogo />
               </Link>
 
               {/* Desktop Navigation in soft floating pill container */}
               <nav className="nav-pill-group" aria-label="Primary navigation">
                 <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}>
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: '6px' }}>
+                  <svg className="u-db2f629" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                     <polyline points="9 22 9 12 15 12 15 22" />
                   </svg>
@@ -306,14 +249,15 @@ export function Shell({ children, welcomeMsg }) {
                 <NavLink to="/library">Library</NavLink>
                 <NavLink to="/categories">Categories</NavLink>
                 <NavLink to="/videos">Videos</NavLink>
-                <NavLink to="/saved">My Library</NavLink>
+                <NavLink to="/my-library">My Library</NavLink>
               </nav>
 
-              <div className="head-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginLeft: 'auto' }}>
+              <div className="head-actions u-79499fc">
+                <div className="head-icon-group" role="group" aria-label="Appearance and search">
                 {/* Theme Toggle Button (Light / Dark) */}
                 <button
                   type="button"
-                  className="nav-search-circle-btn"
+                  className="nav-search-circle-btn nav-theme-btn"
                   onClick={toggleTheme}
                   title={themeMode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
                   aria-label={themeMode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
@@ -341,16 +285,19 @@ export function Shell({ children, welcomeMsg }) {
                 {/* Circular Search Icon Button */}
                 <button
                   type="button"
-                  className="nav-search-circle-btn"
+                  className="nav-search-circle-btn nav-search-btn"
                   onClick={() => setSearchModalOpen(true)}
-                  title="Search resources... (Ctrl+K)"
+                  title="Search resources (Ctrl+K)"
                   aria-label="Search resources"
+                  aria-keyshortcuts="Control+K Meta+K"
                 >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="11" cy="11" r="8" />
-                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <line x1="20" y1="20" x2="16.2" y2="16.2" />
                   </svg>
+                  <kbd className="nav-search-kbd" aria-hidden="true">Ctrl K</kbd>
                 </button>
+                </div>
 
                 {/* Desktop & Tablet Auth Actions */}
                 <div className="desktop-auth-group">
@@ -359,7 +306,7 @@ export function Shell({ children, welcomeMsg }) {
                       <div className="nav-skeleton-spinner" />
                     </div>
                   ) : isLoggedIn && user ? (
-                    <div className="user-menu-wrap" ref={userMenuRef} style={{ position: 'relative' }}>
+                    <div className="user-menu-wrap u-d461c96" ref={userMenuRef}>
                       <button
                         type="button"
                         className="user-profile-btn"
@@ -369,11 +316,11 @@ export function Shell({ children, welcomeMsg }) {
                         aria-haspopup="menu"
                       >
                         {user.avatar && typeof user.avatar === 'string' && user.avatar.startsWith('http') ? (
-                          <img
+                          <AvatarImage
                             src={user.avatar}
                             alt={user.name}
+                            size={32}
                             className="user-avatar-img"
-                            referrerPolicy="no-referrer"
                           />
                         ) : (
                           <span className="user-avatar-icon" aria-hidden="true">
@@ -392,48 +339,37 @@ export function Shell({ children, welcomeMsg }) {
                       {menuOpen && (
                         <>
                           <div
-                            className="user-dropdown-backdrop"
+                            className="user-dropdown-backdrop u-8b4d7eb"
                             onClick={() => setMenuOpen(false)}
-                            style={{
-                              position: 'fixed',
-                              top: 0,
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              zIndex: 290,
-                              cursor: 'default',
-                              background: 'transparent',
-                            }}
                           />
-                          <div className="user-dropdown" onClick={() => setMenuOpen(false)} style={{ zIndex: 300 }}>
-                            <div className="user-dropdown-header" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '14px 16px 10px' }}>
+                          <div className="user-dropdown u-de54f12" onClick={() => setMenuOpen(false)}>
+                            <div className="user-dropdown-header u-4f24043">
                               {user.avatar && typeof user.avatar === 'string' && user.avatar.startsWith('http') ? (
-                                <img
+                                <AvatarImage
                                   src={user.avatar}
                                   alt={user.name}
-                                  className="user-avatar-img"
-                                  style={{ width: '42px', height: '42px', borderRadius: '50%', marginBottom: '8px', objectFit: 'cover', border: '1.5px solid var(--p)' }}
-                                  referrerPolicy="no-referrer"
+                                  size={42}
+                                  className="user-avatar-img u-88cb9cc"
                                 />
                               ) : (
-                                <span style={{ fontSize: '30px', marginBottom: '6px' }}>{user.avatar || '🎓'}</span>
+                                <span className="u-cf3fdb9">{user.avatar || '🎓'}</span>
                               )}
-                              <div style={{ textAlign: 'center', width: '100%' }}>
-                                <p style={{ margin: '0 0 2px', fontSize: '14px', fontWeight: 800, color: 'var(--ink)' }}>{user.name}</p>
-                                <small style={{ fontSize: '11px', color: 'var(--muted)', wordBreak: 'break-all' }}>{user.email}</small>
+                              <div className="u-3433e91">
+                                <p className="u-afafd5b">{user.name}</p>
+                                <small className="u-17ea0ad">{user.email}</small>
                               </div>
                             </div>
-                            <div className="user-dropdown-body" style={{ display: 'flex', flexDirection: 'column', gap: '4px', padding: '6px 0', alignItems: 'center', textAlign: 'center' }}>
-                              <Link to="/profile" className="user-dropdown-item" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', textAlign: 'center', width: '100%' }}>
+                            <div className="user-dropdown-body u-4d818db">
+                              <Link to="/profile" className="user-dropdown-item u-d134655">
                                 Account &amp; Profile
                               </Link>
-                              <Link to="/saved" className="user-dropdown-item" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', textAlign: 'center', width: '100%' }}>
+                              <Link to="/my-library" className="user-dropdown-item u-d134655">
                                 Saved Wishlist
                               </Link>
-                              <Link to="/upload" className="user-dropdown-item" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', textAlign: 'center', width: '100%' }}>
+                              <Link to="/contribute" className="user-dropdown-item u-d134655">
                                 Contribute Books
                               </Link>
-                              <button className="user-dropdown-item logout" onClick={logout} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', textAlign: 'center', width: '100%' }}>
+                              <button className="user-dropdown-item logout u-d134655" onClick={logout}>
                                 Sign Out
                               </button>
                             </div>
@@ -442,7 +378,7 @@ export function Shell({ children, welcomeMsg }) {
                       )}
                     </div>
                   ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                    <div className="u-c6fbc5a">
                       <Link to="/login" className="nav-login-link">
                         Log in
                       </Link>
@@ -471,7 +407,7 @@ export function Shell({ children, welcomeMsg }) {
 
             {welcomeMsg && <div className="welcome-back">{welcomeMsg}</div>}
             
-            <main id="main-content" style={{ minHeight: 'calc(100vh - 160px)', height: 'auto', overflow: 'visible' }}>
+            <main className="u-2475f28" id="main-content">
               {children}
             </main>
 
@@ -486,7 +422,7 @@ export function Shell({ children, welcomeMsg }) {
               <div className="footer-links-group">
                 <Link to="/library" className="footer-link">Library</Link>
                 <Link to="/videos" className="footer-link">Videos</Link>
-                <Link to="/upload" className="footer-link">Contribute</Link>
+                <Link to="/contribute" className="footer-link">Contribute</Link>
                 <Link to="/about" className="footer-link">About</Link>
                 <Link to="/privacy" className="footer-link">Privacy</Link>
                 <Link to="/terms" className="footer-link">Terms</Link>
@@ -496,8 +432,9 @@ export function Shell({ children, welcomeMsg }) {
                   className="footer-admin-btn"
                   title="EduVault Admin Console"
                 >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 21.2s7.5-3.7 7.5-9.4V5.4L12 2.6 4.5 5.4v6.4c0 5.7 7.5 9.4 7.5 9.4z" fill="currentColor" fillOpacity="0.18" />
+                    <path d="m8.8 12.1 2.2 2.2 4.3-4.4" />
                   </svg>
                   <span>Admin</span>
                 </Link>
@@ -550,7 +487,7 @@ export function Shell({ children, welcomeMsg }) {
             <NavLink to={isLoggedIn ? "/profile" : "/login"} className={`bottom-nav-item ${location.pathname === '/profile' || location.pathname === '/login' ? 'active' : ''}`}>
               <span className="nav-icon">
                 {authBusy ? (
-                  <div className="nav-skeleton-spinner" style={{ width: '15px', height: '15px', margin: '2px' }} />
+                  <div className="nav-skeleton-spinner u-e68a8ee" />
                 ) : (
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -571,23 +508,11 @@ export function Shell({ children, welcomeMsg }) {
           <aside ref={drawerRef} className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobile Navigation Menu">
             <div className="mobile-drawer-header">
               <Link className="logo" to="/" onClick={closeDrawer} aria-label="EduVault Home">
-                <img src="/logo.png" alt="EduVault" className="brand-logo-img" />
+                <BrandLogo />
               </Link>
-              <button
+              <button className="u-b8dd398"
                 type="button"
                 onClick={closeDrawer}
-                style={{
-                  background: 'transparent',
-                  border: 0,
-                  fontSize: '18px',
-                  cursor: 'pointer',
-                  color: 'var(--ink)',
-                  minHeight: '44px',
-                  minWidth: '44px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
                 aria-label="Close Mobile Navigation Menu"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -630,34 +555,18 @@ export function Shell({ children, welcomeMsg }) {
                 </svg>
                 <span>Categories</span>
               </NavLink>
-              <NavLink to="/saved" onClick={closeDrawer}>
+              <NavLink to="/my-library" onClick={closeDrawer}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
                 </svg>
                 <span>My Library</span>
               </NavLink>
 
-              <button
+              <button className="u-d0e179a"
                 type="button"
                 onClick={() => {
                   closeDrawer();
                   setSearchModalOpen(true);
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '12px 16px',
-                  borderRadius: 'var(--radius-md)',
-                  fontWeight: 600,
-                  fontSize: '14px',
-                  color: 'var(--ink2)',
-                  background: 'var(--tonal)',
-                  border: '1px solid var(--line)',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  width: '100%',
-                  marginTop: '4px',
                 }}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -666,26 +575,10 @@ export function Shell({ children, welcomeMsg }) {
                 </svg>
                 <span>Search Books &amp; Videos</span>
               </button>
-              <button
+              <button className="u-330f830"
                 type="button"
                 onClick={toggleTheme}
                 aria-label={themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '12px 16px',
-                  borderRadius: 'var(--radius-md)',
-                  fontWeight: 600,
-                  fontSize: '14px',
-                  color: 'var(--ink2)',
-                  background: 'var(--surface)',
-                  border: '1px solid var(--line)',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  width: '100%',
-                  marginTop: '4px',
-                }}
               >
                 {themeMode === 'dark' ? (
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -708,20 +601,19 @@ export function Shell({ children, welcomeMsg }) {
               </button>
 
               {authBusy ? (
-                <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--tonal)', display: 'flex', alignItems: 'center', gap: '10px', marginTop: '6px' }}>
-                  <div className="nav-skeleton-spinner" style={{ width: '16px', height: '16px' }} />
-                  <span style={{ fontSize: '13px', color: 'var(--ink)', fontWeight: 600 }}>Verifying session…</span>
+                <div className="u-3e64b04">
+                  <div className="nav-skeleton-spinner u-a1c8eab" />
+                  <span className="u-1ad7545">Verifying session…</span>
                 </div>
               ) : isLoggedIn && user ? (
                 <>
-                  <NavLink to="/profile" onClick={closeDrawer} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <NavLink className="u-b87ca32" to="/profile" onClick={closeDrawer}>
                     {user.avatar && typeof user.avatar === 'string' && user.avatar.startsWith('http') ? (
-                      <img
+                      <AvatarImage
                         src={user.avatar}
                         alt={user.name}
+                        size={22}
                         className="user-avatar-img"
-                        style={{ width: '22px', height: '22px' }}
-                        referrerPolicy="no-referrer"
                       />
                     ) : (
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -731,28 +623,17 @@ export function Shell({ children, welcomeMsg }) {
                     )}
                     <span>Account &amp; Profile ({user.name})</span>
                   </NavLink>
-                  <button
+                  <button className="u-26e82ee"
                     onClick={() => {
                       logout();
                       closeDrawer();
-                    }}
-                    style={{
-                      background: 'rgba(220, 38, 38, 0.1)',
-                      color: 'var(--error, #ef4444)',
-                      border: '1px solid rgba(220, 38, 38, 0.2)',
-                      padding: '12px',
-                      borderRadius: '8px',
-                      fontWeight: '700',
-                      marginTop: '12px',
-                      cursor: 'pointer',
-                      width: '100%',
                     }}
                   >
                     Sign Out
                   </button>
                 </>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '16px' }}>
+                <div className="u-314c528">
                   <Link
                     className="drawer-auth-btn primary"
                     to="/login"
@@ -846,9 +727,8 @@ export function Shell({ children, welcomeMsg }) {
                 type="button"
                 role="tab"
                 aria-selected={searchTab === 'books'}
-                className={`global-search-tab-btn ${searchTab === 'books' ? 'active' : ''}`}
+                className={`global-search-tab-btn ${searchTab === 'books' ? 'active' : ''} u-9152757`}
                 onClick={() => setSearchTab('books')}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
@@ -860,9 +740,8 @@ export function Shell({ children, welcomeMsg }) {
                 type="button"
                 role="tab"
                 aria-selected={searchTab === 'videos'}
-                className={`global-search-tab-btn ${searchTab === 'videos' ? 'active' : ''}`}
+                className={`global-search-tab-btn ${searchTab === 'videos' ? 'active' : ''} u-9152757`}
                 onClick={() => setSearchTab('videos')}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect x="2" y="4" width="20" height="16" rx="3" />
@@ -874,9 +753,8 @@ export function Shell({ children, welcomeMsg }) {
                 type="button"
                 role="tab"
                 aria-selected={searchTab === 'ncert'}
-                className={`global-search-tab-btn ${searchTab === 'ncert' ? 'active' : ''}`}
+                className={`global-search-tab-btn ${searchTab === 'ncert' ? 'active' : ''} u-9152757`}
                 onClick={() => setSearchTab('ncert')}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
@@ -890,27 +768,25 @@ export function Shell({ children, welcomeMsg }) {
               {!searchQuery && (
                 <div>
                   {recentSearches.length > 0 && (
-                    <div style={{ marginBottom: '16px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--muted)', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                    <div className="u-87c136d">
+                      <div className="u-5c9f90e">
+                        <span className="u-ef80ea0">
                           RECENT SEARCHES
                         </span>
-                        <button
+                        <button className="u-ccd253b"
                           type="button"
                           onClick={clearRecentSearches}
-                          style={{ background: 'none', border: 'none', color: 'var(--muted)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
                         >
                           Clear History
                         </button>
                       </div>
-                      <div className="global-search-chip-group" style={{ marginBottom: '12px' }}>
+                      <div className="global-search-chip-group u-da12f28">
                         {recentSearches.map((term) => (
                           <button
                             key={term}
                             type="button"
-                            className="global-search-chip"
+                            className="global-search-chip u-f2f12e0"
                             onClick={() => setSearchQuery(term)}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                           >
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                               <circle cx="12" cy="12" r="10" />
@@ -923,7 +799,7 @@ export function Shell({ children, welcomeMsg }) {
                     </div>
                   )}
 
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--muted)', letterSpacing: '0.5px', textTransform: 'uppercase', marginBottom: '8px' }}>
+                  <div className="u-7293358">
                     POPULAR TRENDING SEARCHES
                   </div>
                   <div className="global-search-chip-group">
@@ -931,9 +807,8 @@ export function Shell({ children, welcomeMsg }) {
                       <button
                         key={term}
                         type="button"
-                        className="global-search-chip"
+                        className="global-search-chip u-f2f12e0"
                         onClick={() => setSearchQuery(term)}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                       >
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
@@ -947,21 +822,31 @@ export function Shell({ children, welcomeMsg }) {
               )}
 
               {searchQuery && searchResults.length === 0 && (
-                <div style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--muted)' }}>
-                  <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--tonal)', color: 'var(--p)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: '10px' }}>
+                <div className="u-5f1c38a">
+                  <div className="u-01ea2c6">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <circle cx="11" cy="11" r="8" />
                       <line x1="21" y1="21" x2="16.65" y2="16.65" />
                     </svg>
                   </div>
-                  <div style={{ fontWeight: 700, color: 'var(--ink)', fontSize: '15px' }}>No matching resources found</div>
-                  <small style={{ fontSize: '13px', marginTop: '4px', display: 'block' }}>Try searching for &ldquo;Physics&rdquo;, &ldquo;Class 12&rdquo;, &ldquo;NCERT&rdquo;, or &ldquo;Python&rdquo;</small>
+                  <div className="u-a18b13b">
+                    {searchIndexStatus === 'loading' || searchIndexStatus === 'idle'
+                      ? 'Loading catalog…'
+                      : searchIndexStatus === 'error'
+                        ? 'Search is unavailable right now'
+                        : 'No matching resources found'}
+                  </div>
+                  <small className="u-53caf1f">
+                    {searchIndexStatus === 'error'
+                      ? 'Check your connection and try again.'
+                      : 'Try searching for “Physics”, “Class 12”, “NCERT”, or “Python”'}
+                  </small>
                 </div>
               )}
 
               {searchResults.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--muted)', letterSpacing: '0.5px', textTransform: 'uppercase', marginBottom: '6px' }}>
+                <div className="u-28e216c">
+                  <div className="u-748985e">
                     SEARCH RESULTS ({searchResults.length})
                   </div>
                   {searchResults.map((item, idx) => (
@@ -976,18 +861,8 @@ export function Shell({ children, welcomeMsg }) {
                       onMouseEnter={() => setActiveIndex(idx)}
                     >
                       <span
-                        className="global-search-result-badge"
+                        className={`global-search-result-badge u-bfe2093 ${(item.iconType === 'video') ? 'u-9922351' : 'u-9c01ada'}`}
                         aria-hidden="true"
-                        style={{
-                          width: '34px',
-                          height: '34px',
-                          borderRadius: 'var(--radius-md)',
-                          background: item.iconType === 'video' ? 'var(--badge-bg)' : 'var(--tonal)',
-                          color: item.iconType === 'video' ? 'var(--badge-ink)' : 'var(--ink)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
                       >
                         {item.iconType === 'video' ? (
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -1006,20 +881,20 @@ export function Shell({ children, welcomeMsg }) {
                           </svg>
                         )}
                       </span>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontWeight: 700, fontSize: '14px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div className="u-59eddc6">
+                        <div className="u-015a5e7">
+                          <span className="u-9753314">
                             {item.title}
                           </span>
-                          <span style={{ fontSize: '10px', fontWeight: 800, background: 'var(--bg)', color: 'var(--p)', padding: '2px 6px', borderRadius: '6px', border: '1px solid var(--line)' }}>
+                          <span className="u-a689bdf">
                             {item.badge}
                           </span>
                         </div>
-                        <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600, marginTop: '2px' }}>
+                        <div className="u-e56cf72">
                           {item.meta}
                         </div>
                       </div>
-                      <span style={{ fontSize: '13px', color: 'var(--p)', fontWeight: 700 }}>
+                      <span className="u-41fb91e">
                         {activeIndex === idx ? '↵ Select' : '→'}
                       </span>
                     </Link>
@@ -1068,7 +943,7 @@ export function Shell({ children, welcomeMsg }) {
               </svg>
             </div>
 
-            <span className="auth-gate-feature-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <span className="auth-gate-feature-pill u-9152757">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                 <path d="M7 11V7a5 5 0 0 1 10 0v4" />

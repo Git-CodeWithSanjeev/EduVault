@@ -1,8 +1,10 @@
-'use client';
+import { StaticInfoPage } from '@/views/InfoPage';
 
-import React from 'react';
-import { StaticInfoPage } from '@/views/StaticInfo';
+export const metadata = {
+  title: 'Terms of Service',
+  description: 'Guidelines for using EduVault open educational resources.',
+};
 
 export default function TermsPage() {
-  return <StaticInfoPage />;
+  return <StaticInfoPage page="/terms" />;
 }

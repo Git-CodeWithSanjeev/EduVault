@@ -18,7 +18,21 @@ const nextConfig = {
       { protocol: 'https', hostname: 'covers.openlibrary.org' },
       { protocol: 'https', hostname: 'archive.org' },
       { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'assets.openstax.org' },
+      { protocol: 'https', hostname: 'img.youtube.com' },
+      { protocol: 'https', hostname: 'i.ytimg.com' },
+      { protocol: 'https', hostname: 'yt3.ggpht.com' },
+      { protocol: 'https', hostname: 'yt3.googleusercontent.com' },
     ],
+    formats: ['image/avif', 'image/webp'],
+  },
+  poweredByHeader: false,
+  async redirects() {
+    return [
+      { source: '/saved', destination: '/my-library', permanent: true },
+      { source: '/upload', destination: '/contribute', permanent: true },
+      { source: '/go/:id', destination: '/outbound/:id', permanent: true },
+    ];
   },
 };
 

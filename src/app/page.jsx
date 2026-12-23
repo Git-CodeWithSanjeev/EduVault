@@ -1,12 +1,13 @@
-'use client';
-
-import React from 'react';
 import { Home } from '@/views/Home';
-import { useSaved, useRecentlyVisited } from '@/hooks/useEduVault';
+import { getCardBooks, getSlimVideos, getCatalogStats } from '@/lib/catalog-server';
+
+export const metadata = {
+  title: { absolute: 'EduVault — Free Books & Study Material' },
+};
 
 export default function Page() {
-  const { saved, toggle } = useSaved();
-  const { recentIds } = useRecentlyVisited();
-
-  return <Home saved={saved} toggle={toggle} recentIds={recentIds} />;
+  const books = getCardBooks();
+  const videos = getSlimVideos();
+  const stats = getCatalogStats();
+  return <Home books={books} videos={videos} stats={stats} />;
 }

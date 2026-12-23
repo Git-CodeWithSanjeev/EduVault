@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { proxyUrl } from '../utils/pdfHelpers';
+import { pdfDeliveryUrl, proxiedPdfUrl } from '../utils/pdf-url';
 
 /**
  * Global dynamic loader for EmbedPDF Web Component
@@ -37,7 +37,7 @@ export function loadEmbedPdfScript() {
 
       const script = document.createElement('script');
       script.type = 'module';
-      script.src = 'https://cdn.jsdelivr.net/npm/@embedpdf/viewer@3/dist/embedpdf.js';
+      script.src = '/vendor/embedpdf/embedpdf.js';
       script.setAttribute('data-embedpdf-loader', 'true');
 
       script.onload = () => {
@@ -55,7 +55,8 @@ export function loadEmbedPdfScript() {
       };
 
       script.onerror = (err) => {
-        console.warn('[EmbedPDF] Failed to load WASM script from CDN:', err);
+        console.warn('[EmbedPDF] Failed to load WASM script:', err);
+        embedPdfScriptPromise = null;
         reject(err);
       };
 
@@ -84,20 +85,33 @@ export function EmbedPdfViewer({
   title,
   theme = 'light',
   className = 'embedpdf-container',
-  style = { width: '100%', height: '100%', minHeight: '600px', display: 'block' },
   onReady,
   onError,
+  initialPage = 1,
+  onPageChange,
 }) {
   const [isScriptReady, setIsScriptReady] = useState(false);
-  const [isPdfVerified, setIsPdfVerified] = useState(false);
   const [loadError, setLoadError] = useState(null);
   const [docError, setDocError] = useState(null);
   const [retryNonce, setRetryNonce] = useState(0);
+  const [fallbackTarget, setFallbackTarget] = useState(null);
   const elementRef = useRef(null);
+  const initialPageRef = useRef(initialPage);
+  const onPageChangeRef = useRef(onPageChange);
+  const onReadyRef = useRef(onReady);
+  const onErrorRef = useRef(onError);
+  onPageChangeRef.current = onPageChange;
+  onReadyRef.current = onReady;
+  onErrorRef.current = onError;
 
-  // 1. Resolve proxy URL with CORS headers enabled
+  // 1. Load R2 files directly when the bucket allows it; otherwise use the streaming proxy.
   const targetPdfUrl = cloudUrl || url;
-  const activePdfSource = targetPdfUrl ? proxyUrl(targetPdfUrl) : null;
+  const directSource = targetPdfUrl ? pdfDeliveryUrl(targetPdfUrl) : null;
+  const proxySource = targetPdfUrl ? proxiedPdfUrl(targetPdfUrl) : null;
+  const usingDirect = Boolean(directSource && directSource !== proxySource && fallbackTarget !== targetPdfUrl);
+  const activePdfSource = usingDirect ? directSource : proxySource;
+  const fallbackRef = useRef(null);
+  fallbackRef.current = usingDirect ? () => setFallbackTarget(targetPdfUrl) : null;
   const fallbackExternalUrl = officialUrl || targetPdfUrl;
 
   // 2. Load EmbedPDF script asynchronously
@@ -120,115 +134,130 @@ export function EmbedPdfViewer({
     };
   }, [onError]);
 
-  // 3. Pre-verify PDF stream through proxy (warms server cache & catches 403/502 cleanly)
-  useEffect(() => {
-    if (!activePdfSource) {
-      setDocError('No PDF document URL is configured for this resource.');
-      setIsPdfVerified(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    let isMounted = true;
-    setDocError(null);
-    setIsPdfVerified(false);
-
-    fetch(activePdfSource, {
-      headers: { Range: 'bytes=0-15' },
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          let detail = `Server returned HTTP ${res.status}`;
-          try {
-            const data = await res.json();
-            if (data?.details || data?.error) detail = data.details || data.error;
-          } catch { }
-          throw new Error(detail);
-        }
-        if (isMounted) setIsPdfVerified(true);
-      })
-      .catch((err) => {
-        if (err.name === 'AbortError' || !isMounted) return;
-        setDocError(err.message || 'The document could not be loaded.');
-        if (onError) onError(err);
-      });
-
-    return () => {
-      isMounted = false;
-      controller.abort();
-    };
-  }, [activePdfSource, retryNonce, onError]);
-
-  // 4. Attach properties and event listeners to the custom element
+  // 3. Attach properties and event listeners to the custom element.
+  // The viewer opens the PDF itself, so there is no separate preflight request.
   useEffect(() => {
     const el = elementRef.current;
-    if (!el || !isScriptReady || !isPdfVerified || !activePdfSource) return;
+    if (!activePdfSource) {
+      setDocError('No PDF document URL is configured for this resource.');
+      return undefined;
+    }
+    if (!el || !isScriptReady) return undefined;
+
+    let stopWatch = null;
+    let restored = false;
+    let lastPage = 0;
+    setDocError(null);
+
+    const attach = (viewer) => {
+      if (!viewer || stopWatch) return;
+      if (onReadyRef.current) onReadyRef.current(viewer);
+      try {
+        stopWatch = viewer.watch(
+          () => {
+            const doc = viewer.documents?.getActive?.();
+            const stage = viewer.tryGet?.('stage');
+            return {
+              status: doc?.status || '',
+              error: doc?.error?.message || '',
+              page: stage ? stage.getCurrentPageIndex() + 1 : 0,
+              total: stage ? stage.getPageCount() : 0,
+            };
+          },
+          (state) => {
+            if (state.status === 'error') {
+              if (fallbackRef.current) {
+                fallbackRef.current();
+                return;
+              }
+              const message = state.error || 'The document could not be loaded.';
+              setDocError(message);
+              if (onErrorRef.current) onErrorRef.current(new Error(message));
+              return;
+            }
+            if (!state.total || !state.page) return;
+            const stage = viewer.tryGet?.('stage');
+            if (!restored && stage) {
+              restored = true;
+              const wanted = Math.min(Math.max(Number(initialPageRef.current) || 1, 1), state.total);
+              if (wanted > 1 && state.page !== wanted) {
+                try {
+                  stage.goToPage(wanted - 1);
+                  lastPage = wanted;
+                  if (onPageChangeRef.current) onPageChangeRef.current(wanted, state.total);
+                  return;
+                } catch {}
+              }
+            }
+            if (state.page !== lastPage) {
+              lastPage = state.page;
+              if (onPageChangeRef.current) onPageChangeRef.current(state.page, state.total);
+            }
+          },
+          {
+            immediate: true,
+            isEqual: (a, b) => a.status === b.status && a.page === b.page && a.total === b.total,
+          }
+        );
+      } catch (err) {
+        console.warn('[EmbedPDF] Could not watch viewer:', err);
+      }
+    };
 
     try {
-      // Set properties on the custom element
       el.src = activePdfSource;
-      el.theme = theme;
 
-      const handleReady = (e) => {
-        if (onReady) onReady(el.viewer || e.detail);
+      const handleReady = (e) => attach(el.viewer || e.detail);
+      const handleError = () => {
+        if (fallbackRef.current) fallbackRef.current();
       };
-
       el.addEventListener('epdf:ready', handleReady);
+      el.addEventListener('error', handleError);
+      if (el.viewer) attach(el.viewer);
       return () => {
         el.removeEventListener('epdf:ready', handleReady);
+        el.removeEventListener('error', handleError);
+        if (typeof stopWatch === 'function') stopWatch();
       };
     } catch (err) {
       console.warn('[EmbedPDF] Config error:', err);
+      if (fallbackRef.current) fallbackRef.current();
+      return undefined;
     }
-  }, [isScriptReady, isPdfVerified, activePdfSource, theme, onReady]);
+  }, [isScriptReady, activePdfSource, retryNonce]);
+
+  useEffect(() => {
+    const el = elementRef.current;
+    if (el && isScriptReady) el.theme = theme;
+  }, [isScriptReady, theme, retryNonce]);
 
   // Fallback state if CDN script or PDF fetch fails
   if (loadError || docError) {
     const isScriptError = Boolean(loadError);
     return (
-      <div style={{
-        width: '100%',
-        height: '100%',
-        minHeight: '520px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px',
-        background: 'var(--surface-subtle)',
-      }}>
-        <div style={{
-          maxWidth: '460px',
-          width: '100%',
-          padding: '32px',
-          textAlign: 'center',
-          background: 'var(--card)',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--line)',
-          boxShadow: 'var(--shadow-sm)',
-        }}>
-          <div style={{ display: 'inline-flex', color: 'var(--warning)', marginBottom: '12px' }} aria-hidden="true">
+      <div className="u-0917f8d">
+        <div className="u-bbd3d6b">
+          <div className="u-0cefb9d" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
               <line x1="12" y1="9" x2="12" y2="13" />
               <line x1="12" y1="17" x2="12.01" y2="17" />
             </svg>
           </div>
-          <p style={{ fontWeight: 700, fontSize: '16px', color: 'var(--ink)', marginBottom: '8px' }}>
+          <p className="u-31e2b73">
             {isScriptError ? 'EmbedPDF WebAssembly engine could not be loaded' : 'Unable to open PDF inside viewer'}
           </p>
-          <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '20px', lineHeight: 1.55 }}>
+          <p className="u-7a4901d">
             {isScriptError
-              ? 'Your network connection may be blocking the external engine script.'
+              ? 'The reading engine could not be loaded. Check your connection and try again.'
               : docError}
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
+          <div className="u-6408761">
             {!isScriptError && (
               <button
                 type="button"
                 onClick={() => setRetryNonce((n) => n + 1)}
-                className="detail-button-secondary"
-              >
+                className="detail-button-secondary">
                 Try Again
               </button>
             )}
@@ -237,9 +266,7 @@ export function EmbedPdfViewer({
                 href={fallbackExternalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="detail-button detail-primary-cta"
-                style={{ textDecoration: 'none' }}
-              >
+                className="detail-button detail-primary-cta u-80d654f">
                 Open Official Source ↗
               </a>
             )}
@@ -250,31 +277,14 @@ export function EmbedPdfViewer({
   }
 
   // Loading skeleton state
-  if (!isScriptReady || !isPdfVerified) {
+  if (!isScriptReady) {
     return (
-      <div style={{
-        width: '100%',
-        height: '100%',
-        minHeight: '560px',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--surface-subtle)',
-        gap: '16px',
-      }}>
-        <div style={{
-          width: '42px',
-          height: '42px',
-          border: '3px solid var(--line)',
-          borderTopColor: 'var(--accent)',
-          borderRadius: '50%',
-          animation: 'spin 0.8s linear infinite',
-        }} />
-        <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink2)' }}>
+      <div className="u-b12a16d">
+        <div className="u-d0d0088" />
+        <p className="u-d3ce0e2">
           {!isScriptReady ? 'Initializing EmbedPDF Engine…' : 'Loading PDF Document…'}
         </p>
-        <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
+        <span className="u-7fc448e">
           {title || 'Loading document'}
         </span>
       </div>
@@ -283,11 +293,11 @@ export function EmbedPdfViewer({
 
   return (
     <embedpdf-viewer
+      key={retryNonce}
       ref={elementRef}
       src={activePdfSource}
       theme={theme}
-      class={className}
-      style={style}
+      class={`${className} embedpdf-host`}
     />
   );
 }

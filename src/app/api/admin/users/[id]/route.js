@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireAdmin } from '@/lib/admin-auth';
 import { sanitizeInput } from '@/lib/security';
 import { connectMongo, User } from '@/lib/mongodb';
 

@@ -1,16 +1,19 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase, User } from '@/lib/mongodb';
+import { verifyAuthToken } from '@/lib/security';
 
 export async function POST(request) {
   try {
-    const body = await request.json();
-    const { email, name, avatar, bio, grade, savedBooks } = body || {};
-
-    if (!email) {
-      return NextResponse.json({ error: 'User email is required' }, { status: 400 });
+    const authHeader = request.headers.get('authorization') || '';
+    const session = verifyAuthToken(authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '');
+    if (!session?.email) {
+      return NextResponse.json({ success: false, error: 'Sign in to update your profile.' }, { status: 401 });
     }
 
-    const cleanEmail = email.toLowerCase().trim();
+    const body = await request.json();
+    const { name, avatar, bio, grade, savedBooks } = body || {};
+
+    const cleanEmail = String(session.email).toLowerCase().trim();
     await connectToDatabase();
 
     const user = await User.findOne({ email: cleanEmail });

@@ -4,19 +4,21 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-embedpdf.mjs",
     "dev": "next dev -H 0.0.0.0",
+    "prebuild": "node scripts/copy-embedpdf.mjs",
     "build": "next build",
     "start": "next start"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1173.0",
+    "@embedpdf/viewer": "3.9.0",
     "bcryptjs": "^3.0.3",
     "ioredis": "^6.0.0",
     "mongoose": "^9.9.2",
     "next": "^16.4.6",
     "nodemailer": "^9.0.5",
-    "react": "latest",
-    "react-dom": "latest",
-    "react-router-dom": "latest"
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
   }
 }

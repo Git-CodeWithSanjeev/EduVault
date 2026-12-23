@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useId } from 'react';
-import { Link, useNavigate } from '../utils/routerCompat';
-import { fetchYouTubePlaylistItems, fetchYouTubePlaylistDetails } from '../services/youtubeApi';
+import React, { useState, useId } from 'react';
+import Image from 'next/image';
+import { Link } from '../utils/router';
 import { useVideoLearning } from '../hooks/useVideoLearning';
 import { useAuth } from '../context/AuthContext';
-import { triggerAuthPrompt } from '../utils/authPrompt';
+import { triggerAuthPrompt } from '../utils/auth-prompt';
 
 /**
  * VideoCard Component
@@ -15,7 +15,6 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
   const uid = useId().replace(/:/g, '');
   const qGlowId = `qGlow-${uid}`;
   const chemGlowId = `chemFlaskGlow-${uid}`;
-  const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
   const { getCourseProgress, isSaved, toggleSave } = useVideoLearning();
 
@@ -34,12 +33,13 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
     toggleSave(targetId);
   };
 
-  const [apiData, setApiData] = useState(null);
-  const [thumbSrc, setThumbSrc] = useState(null);
+  const [thumbSrc, setThumbSrc] = useState(() => {
+    if (typeof video === 'string') return `https://img.youtube.com/vi/${video}/mqdefault.jpg`;
+    if (video?.thumbnail) return String(video.thumbnail).replace(/\/(hq|sd|maxres)default\.jpg/, '/mqdefault.jpg');
+    const vid = video?.videoId || video?.id;
+    return vid ? `https://img.youtube.com/vi/${vid}/mqdefault.jpg` : null;
+  });
   const [hasThumbError, setHasThumbError] = useState(false);
-  const [dynamicLessons, setDynamicLessons] = useState(null);
-  const [dataSource, setDataSource] = useState(null);
-  const [imageLoadFailed, setImageLoadFailed] = useState(false);
 
   // Normalize initial video prop
   const initialVideoId = typeof video === 'string' ? video : (video.videoId || video.id);
@@ -70,52 +70,20 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
       lessons: video.lessons || [],
     };
 
-  // Query YouTube Data API v3 or RSS fallback
-  useEffect(() => {
-    if (!playlistId) return;
-
-    let isMounted = true;
-    fetchYouTubePlaylistItems(playlistId).then((items) => {
-      if (isMounted && items && items.length > 0) {
-        setDynamicLessons(items);
-        setDataSource(items[0]?.source || 'api');
-      }
-    });
-
-    fetchYouTubePlaylistDetails(playlistId).then((details) => {
-      if (isMounted && details) {
-        setApiData(details);
-      }
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [playlistId]);
-
-  const lessonsCount = dynamicLessons ? dynamicLessons.length : (initialObj.lessons?.length || 24);
+  const lessonsCount = Number(video?.videoCount) || initialObj.lessons?.length || 0;
   const progressPercent = getCourseProgress(targetId, lessonsCount);
-
-  // Set initial thumbnail source
-  useEffect(() => {
-    if (initialObj.thumbnail) {
-      setThumbSrc(initialObj.thumbnail);
-    } else if (initialVideoId) {
-      setThumbSrc(`https://img.youtube.com/vi/${initialVideoId}/hqdefault.jpg`);
-    }
-  }, [initialVideoId, initialObj.thumbnail]);
 
   const handleImageError = () => {
     if (!hasThumbError && initialVideoId) {
       setHasThumbError(true);
-      setThumbSrc(`https://img.youtube.com/vi/${initialVideoId}/mqdefault.jpg`);
+      setThumbSrc(`https://img.youtube.com/vi/${initialVideoId}/default.jpg`);
     } else {
-      setThumbSrc('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80');
+      setThumbSrc(null);
     }
   };
 
-  const displayTitle = initialObj.title || apiData?.title;
-  const displayChannel = initialObj.channel || apiData?.channel;
+  const displayTitle = initialObj.title;
+  const displayChannel = initialObj.channel;
   const videoDetailsUrl = `/video/${targetId}`;
 
   const saved = isSaved(targetId);
@@ -124,7 +92,9 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
     ? 'UG'
     : (video.classNum ? `Class ${video.classNum}` : (video.level || 'Class 12'));
 
-  const durationText = playlistId ? `${lessonsCount} Videos` : (initialObj.duration || '12 Hours · 24 Videos');
+  const durationText = lessonsCount
+    ? `${lessonsCount} ${lessonsCount === 1 ? 'Video' : 'Videos'}`
+    : (initialObj.duration || 'Video Course');
 
   const isRightBadge = video.badgePosition === 'right' || levelBadge === 'UG';
   const badgeStyle = isRightBadge
@@ -136,7 +106,7 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
     const t = (displayTitle || '').toLowerCase();
     if (video.theme === 'quantum' || t.includes('quantum')) {
       return (
-        <svg viewBox="0 0 320 180" style={{ width: '100%', height: '100%', objectFit: 'cover' }}>
+        <svg className="u-618aa59" viewBox="0 0 320 180">
           <rect width="320" height="180" fill="#080f1e" />
           <defs>
             <radialGradient id={qGlowId} cx="50%" cy="50%" r="50%">
@@ -163,7 +133,7 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
     }
     if (video.theme === 'organic-chem' || t.includes('organic chemistry')) {
       return (
-        <svg viewBox="0 0 320 180" style={{ width: '100%', height: '100%', objectFit: 'cover' }}>
+        <svg className="u-618aa59" viewBox="0 0 320 180">
           <rect width="320" height="180" fill="#041b24" />
           <defs>
             <radialGradient id={chemGlowId} cx="50%" cy="50%" r="50%">
@@ -195,7 +165,7 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
     }
     if (video.theme === 'cs-tech' || t.includes('computer science')) {
       return (
-        <svg viewBox="0 0 320 180" style={{ width: '100%', height: '100%', objectFit: 'cover' }}>
+        <svg className="u-618aa59" viewBox="0 0 320 180">
           <rect width="320" height="180" fill="#091322" />
           {/* Monitor Screen Frame */}
           <rect x="105" y="45" width="110" height="75" rx="6" stroke="#38bdf8" strokeWidth="2" fill="#0a192f" />
@@ -228,77 +198,36 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
     <div className="video-card-container">
       {/* 16:9 Aspect Ratio Media Frame */}
       <div className="video-media-frame">
-        <Link
+        <Link className="u-507cd3f"
           to={videoDetailsUrl}
-          style={{ display: 'block', width: '100%', height: '100%', position: 'relative' }}
           aria-label={`Open video course: ${displayTitle}`}
         >
           {customArtwork || (thumbSrc && (
-            <img
+            <Image className="u-808de9a"
               src={thumbSrc}
-              alt={displayTitle}
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              loading="lazy"
-              decoding="async"
+              alt=""
+              fill
+              sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 320px"
               onError={handleImageError}
             />
           ))}
 
           {/* Single Level Badge (UG on right, or Class on left) */}
           <span
-            className={`video-level-badge ${isRightBadge ? 'ug' : ''}`}
-            style={isRightBadge ? { right: '8px' } : { left: '8px' }}
+            className={`video-level-badge ${isRightBadge ? 'ug video-level-badge-right' : 'video-level-badge-left'}`}
           >
             {levelBadge}
           </span>
 
           {/* Centered Circular Play Button */}
-          <div
-            style={{
-              position: 'absolute',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              width: '36px',
-              height: '36px',
-              borderRadius: '50%',
-              background: 'rgba(255, 255, 255, 0.28)',
-              backdropFilter: 'blur(6px)',
-              WebkitBackdropFilter: 'blur(6px)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
-              zIndex: 2,
-            }}
-          >
+          <div className="u-fd004bb">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
               <polygon points="8 5 19 12 8 19 8 5" />
             </svg>
           </div>
 
           {/* Bottom Duration & Video Count Strip */}
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '8px',
-              left: '8px',
-              background: 'rgba(15, 23, 42, 0.75)',
-              backdropFilter: 'blur(4px)',
-              WebkitBackdropFilter: 'blur(4px)',
-              color: '#ffffff',
-              fontSize: '10px',
-              fontWeight: 600,
-              padding: '2px 7px',
-              borderRadius: '5px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              zIndex: 3,
-              whiteSpace: 'nowrap',
-            }}
-          >
+          <div className="u-dc8b9dc">
             <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <polygon points="6 4 20 12 6 20 6 4" />
             </svg>
@@ -312,7 +241,7 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
         <div>
           {/* Title (2-line clamp) */}
           <h3 className="video-card-title" title={displayTitle}>
-            <Link to={videoDetailsUrl} style={{ color: 'inherit', textDecoration: 'none' }}>
+            <Link className="u-7bb4174" to={videoDetailsUrl}>
               {displayTitle}
             </Link>
           </h3>
@@ -324,13 +253,13 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
 
           {/* Progress Bar (if course in progress) */}
           {progressPercent > 0 && (
-            <div style={{ margin: '0 0 8px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--accent)', fontWeight: 700, marginBottom: '3px' }}>
+            <div className="u-df67184">
+              <div className="u-ea1ac05">
                 <span>Progress</span>
                 <span>{progressPercent}%</span>
               </div>
-              <div style={{ height: '4px', background: 'var(--tonal)', borderRadius: '3px', overflow: 'hidden' }}>
-                <div style={{ width: `${progressPercent}%`, height: '100%', background: 'var(--accent)', transition: 'width 0.3s ease' }} />
+              <div className="u-29b245a">
+                <div className="u-8a534e4 u-fill-width" style={{ '--fill': `${progressPercent}%` }} />
               </div>
             </div>
           )}
@@ -338,7 +267,7 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
 
         {/* Creator Footer + Bookmark Action */}
         <div className="video-card-footer">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+          <div className="u-7180ab8">
             <div className="video-creator-avatar" aria-hidden="true">
               {(displayChannel || 'C').slice(0, 1).toUpperCase()}
             </div>
@@ -354,8 +283,8 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
             aria-pressed={saved}
             title={saved ? 'Saved in My Library' : 'Save course'}
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            <svg width="14" height="14" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6.5 3.5h11A1.5 1.5 0 0 1 19 5v15.2l-7-4.4-7 4.4V5a1.5 1.5 0 0 1 1.5-1.5z" />
             </svg>
           </button>
         </div>

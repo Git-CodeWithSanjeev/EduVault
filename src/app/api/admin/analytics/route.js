@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireAdmin } from '@/lib/admin-auth';
 import { connectMongo, User } from '@/lib/mongodb';
 
 export async function GET(request) {

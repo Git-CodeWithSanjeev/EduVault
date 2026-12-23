@@ -1,22 +1,36 @@
-'use client';
+import { notFound } from 'next/navigation';
+import { headers } from 'next/headers';
+import { findBook, slimBook } from '@/lib/catalog-server';
+import { getR2Delivery } from '@/lib/r2-direct';
+import { getChapterPdfUrls } from '@/utils/pdf';
+import { ReaderClient } from './ReaderClient';
 
-import dynamic from 'next/dynamic';
-import React from 'react';
-import { useSaved } from '@/hooks/useEduVault';
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  const b = findBook(id);
+  if (!b) return { title: 'Textbook Not Found' };
+  return {
+    title: `Read ${b.title}`,
+    description: b.description || `Read ${b.title} online for free on EduVault.`,
+  };
+}
 
-const PDFReader = dynamic(
-  () => import('@/components/PDFReader').then((mod) => mod.PDFReader || mod.default),
-  {
-    ssr: false,
-    loading: () => (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#f8fafc', color: '#0F5E53', fontWeight: 700 }}>
-        Opening textbook…
-      </div>
-    ),
-  }
-);
-
-export default function ReadRoute() {
-  const { saved, toggle } = useSaved();
-  return <PDFReader saved={saved} toggle={toggle} />;
+export default async function ReadRoute({ params }) {
+  const { id } = await params;
+  const b = findBook(id);
+  if (!b) notFound();
+  const chapters = getChapterPdfUrls(b).map((ch) => ({
+    id: ch.id,
+    name: ch.name,
+    pdfUrl: ch.pdfUrl,
+    cloudUrl: ch.cloudUrl,
+    proxyUrl: ch.proxyUrl,
+  }));
+  const delivery = await getR2Delivery(await headers());
+  return (
+    <>
+      {delivery.directR2 && <link rel="preconnect" href={new URL(delivery.r2Base).origin} crossOrigin="anonymous" />}
+      <ReaderClient book={slimBook(b)} chapters={chapters} delivery={delivery} />
+    </>
+  );
 }

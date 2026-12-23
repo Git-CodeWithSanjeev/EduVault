@@ -1,11 +1,13 @@
 'use client';
 
+import '../styles/auth.css';
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation, Link } from '../utils/routerCompat';
+import { useNavigate, useLocation, Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { PasswordInput, AuthAlert, GoogleAuthButton, AuthDivider } from '../components/FormElements';
 import { isValidEmail } from '../utils/validation';
-import { triggerDirectGoogleLogin, loadGoogleScript } from '../utils/googleAuth';
+import { triggerDirectGoogleLogin, loadGoogleScript } from '../utils/google-auth';
+import { BrandLogo } from '../components/BrandLogo';
 
 export function Login() {
   const { login, loginWithGoogle, isLoggedIn } = useAuth();
@@ -101,9 +103,10 @@ export function Login() {
   return (
     <div className="auth-page-container">
       <div className="auth-page-card">
-        <div className="auth-header" style={{ textAlign: 'center' }}>
-          <Link to="/" style={{ display: 'inline-block', marginBottom: '12px' }}>
-            <img src="/logo.png" alt="EduVault" style={{ height: '42px', width: 'auto', objectFit: 'contain' }} />
+        <div className="auth-header u-91a8701">
+          <Link className="u-2f6566a" to="/">
+            <link rel="preconnect" href="https://accounts.google.com" />
+            <BrandLogo height={42} />
           </Link>
           <h2>Sign In to EduVault</h2>
           <p>Choose your preferred sign-in method to access your account.</p>
@@ -125,7 +128,7 @@ export function Login() {
 
         <form onSubmit={handleSubmit} className="auth-form" noValidate>
           {/* Invisible Anti-Bot Honeypot Field */}
-          <div style={{ display: 'none', opacity: 0, position: 'absolute', left: '-9999px' }} aria-hidden="true">
+          <div className="u-2d09a39" aria-hidden="true">
             <input
               type="text"
               name="website_url_hp"

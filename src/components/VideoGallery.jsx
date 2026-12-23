@@ -1,35 +1,33 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { Link } from '../utils/routerCompat';
+import { Link } from '../utils/router';
 import { VideoCard } from './VideoCard';
-import { educationalGalleryData } from '../data/educationalGalleryData';
-import { items as allPlatformBooks } from '../data/openItems';
 
 // Clean SVG Icon Component matching website UI theme
-function ThemeIcon({ name, size = 16, color = 'currentColor', style = {} }) {
+function ThemeIcon({ name, size = 16, color = 'currentColor' }) {
   const iconMap = {
     all: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
         <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
       </svg>
     ),
     school: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
         <path d="M6 12v5c3 3 9 3 12 0v-5" />
       </svg>
     ),
     ug: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <rect width="20" height="14" x="2" y="3" rx="2" />
         <line x1="8" x2="16" y1="21" y2="21" />
         <line x1="12" x2="12" y1="17" y2="21" />
       </svg>
     ),
     competitive: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
         <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
         <path d="M4 22h16" />
@@ -39,63 +37,63 @@ function ThemeIcon({ name, size = 16, color = 'currentColor', style = {} }) {
       </svg>
     ),
     math: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <line x1="5" y1="12" x2="19" y2="12" />
         <line x1="12" y1="5" x2="12" y2="19" />
       </svg>
     ),
     physics: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="2" />
         <ellipse cx="12" cy="12" rx="9" ry="3" transform="rotate(45 12 12)" />
         <ellipse cx="12" cy="12" rx="9" ry="3" transform="rotate(-45 12 12)" />
       </svg>
     ),
     chemistry: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2" />
         <path d="M8.5 2h7" />
         <path d="M7 16h10" />
       </svg>
     ),
     biology: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M11 2a2 2 0 0 0-2 2v5H4a2 2 0 0 0-2 2v2c0 1.1.9 2 2 2h5v5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-5h5a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-5V4a2 2 0 0 0-2-2h-2z" />
       </svg>
     ),
     science: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M14 2v6a2 2 0 0 0 .586 1.414l5 5a2 2 0 0 1 0 2.828l-4.172 4.172a2 2 0 0 1-2.828 0l-5-5A2 2 0 0 1 7 15V2" />
         <path d="M9 2h6" />
       </svg>
     ),
     evs: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
         <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
       </svg>
     ),
     code: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <polyline points="16 18 22 12 16 6" />
         <polyline points="8 6 2 12 8 18" />
       </svg>
     ),
     social: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="10" />
         <line x1="2" y1="12" x2="22" y2="12" />
         <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
       </svg>
     ),
     english: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
         <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
       </svg>
     ),
     hindi: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 19l7-7 3 3-7 7-3-3z" />
         <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
         <path d="M2 2l7.586 7.586" />
@@ -103,26 +101,26 @@ function ThemeIcon({ name, size = 16, color = 'currentColor', style = {} }) {
       </svg>
     ),
     commerce: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <line x1="12" y1="1" x2="12" y2="23" />
         <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
       </svg>
     ),
     chart: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <line x1="18" y1="20" x2="18" y2="10" />
         <line x1="12" y1="20" x2="12" y2="4" />
         <line x1="6" y1="20" x2="6" y2="14" />
       </svg>
     ),
     book: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
         <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
       </svg>
     ),
     external: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
         <polyline points="15 3 21 3 21 9" />
         <line x1="10" y1="14" x2="21" y2="3" />
@@ -162,7 +160,7 @@ const TIER_DESCRIPTIONS = {
  * Helper to retrieve matching textbook resources for a given class or subject
  * Excludes Undergraduate (UG) courses as requested
  */
-function getMatchingBooks(subjectName, classNum, tier) {
+function getMatchingBooks(subjectName, classNum, tier, allPlatformBooks = []) {
   // Explicitly remove books from Undergraduate (UG) Video Courses section
   if (tier === 'Undergraduate (UG)') {
     return [];
@@ -239,16 +237,27 @@ function getMatchingBooks(subjectName, classNum, tier) {
  * Features clean UI theme icons, related book references, live search, and clean structured browsing.
  */
 export function VideoGallery({
-  videos = educationalGalleryData,
+  videos = [],
+  books: allPlatformBooks = [],
   title = "Video Learning Vault",
   subtitle = "Structured full-length video courses organized by academic level and subject.",
   showFilters = true,
   columns = 3,
 }) {
-  const [selectedTier, setSelectedTier] = useState(() => sessionStorage.getItem('eduvault_vg_tier') || 'All');
-  const [selectedClassNum, setSelectedClassNum] = useState(() => sessionStorage.getItem('eduvault_vg_class') || 'All');
-  const [selectedSubject, setSelectedSubject] = useState(() => sessionStorage.getItem('eduvault_vg_subject') || 'All');
-  const [searchQuery, setSearchQuery] = useState(() => sessionStorage.getItem('eduvault_vg_q') || '');
+  const [selectedTier, setSelectedTier] = useState('All');
+  const [selectedClassNum, setSelectedClassNum] = useState('All');
+  const [selectedSubject, setSelectedSubject] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filtersRestored, setFiltersRestored] = useState(false);
+  useEffect(() => {
+    try {
+      setSelectedTier(sessionStorage.getItem('eduvault_vg_tier') || 'All');
+      setSelectedClassNum(sessionStorage.getItem('eduvault_vg_class') || 'All');
+      setSelectedSubject(sessionStorage.getItem('eduvault_vg_subject') || 'All');
+      setSearchQuery(sessionStorage.getItem('eduvault_vg_q') || '');
+    } catch {}
+    setFiltersRestored(true);
+  }, []);
   const [visibleCount, setVisibleCount] = useState(9);
   const [visibleGroupCount, setVisibleGroupCount] = useState(4);
   const [expandedSubjects, setExpandedSubjects] = useState({});
@@ -287,20 +296,14 @@ export function VideoGallery({
   }, [selectedTier, selectedClassNum, selectedSubject, searchQuery]);
 
   useEffect(() => {
-    sessionStorage.setItem('eduvault_vg_tier', selectedTier);
-  }, [selectedTier]);
-
-  useEffect(() => {
-    sessionStorage.setItem('eduvault_vg_class', selectedClassNum);
-  }, [selectedClassNum]);
-
-  useEffect(() => {
-    sessionStorage.setItem('eduvault_vg_subject', selectedSubject);
-  }, [selectedSubject]);
-
-  useEffect(() => {
-    sessionStorage.setItem('eduvault_vg_q', searchQuery);
-  }, [searchQuery]);
+    if (!filtersRestored) return;
+    try {
+      sessionStorage.setItem('eduvault_vg_tier', selectedTier);
+      sessionStorage.setItem('eduvault_vg_class', selectedClassNum);
+      sessionStorage.setItem('eduvault_vg_subject', selectedSubject);
+      sessionStorage.setItem('eduvault_vg_q', searchQuery);
+    } catch {}
+  }, [filtersRestored, selectedTier, selectedClassNum, selectedSubject, searchQuery]);
 
   // Tier 1 Categories
   const tiers = [
@@ -397,7 +400,7 @@ export function VideoGallery({
           classNum: selectedClassNum !== 'All' ? selectedClassNum : null,
           iconName: getSubjectIconName(sub),
           videos: [],
-          relatedBooks: getMatchingBooks(sub, selectedClassNum !== 'All' ? selectedClassNum : null, v.tier),
+          relatedBooks: getMatchingBooks(sub, selectedClassNum !== 'All' ? selectedClassNum : null, v.tier, allPlatformBooks),
         };
       }
       groups[sub].videos.push(v);
@@ -407,20 +410,20 @@ export function VideoGallery({
   }, [filteredVideos, selectedSubject, selectedClassNum, searchQuery]);
 
   return (
-    <section className="video-gallery-section" style={{ maxWidth: '1280px', margin: '0 auto' }}>
+    <section className="video-gallery-section u-346fc7e">
       {/* Header */}
-      <div className="video-gallery-header" style={{ marginBottom: '20px' }}>
+      <div className="video-gallery-header u-49f14f8">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+          <div className="u-089c173">
             <ThemeIcon name={selectedTier === 'Class 1–12' ? 'school' : selectedTier === 'Undergraduate (UG)' ? 'ug' : selectedTier === 'Competitive Exams' ? 'competitive' : 'all'} size={18} color="var(--p)" />
-            <p className="eyebrow" style={{ margin: 0, textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800 }}>
+            <p className="eyebrow u-9a88180">
               {selectedTier === 'All' ? 'Complete Academic Curriculum' : `${selectedTier} Video Courses`}
             </p>
           </div>
-          <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '4px 0 8px', color: 'var(--ink)', letterSpacing: '-0.3px' }}>
+          <h1 className="u-4f37901">
             {title}
           </h1>
-          <p style={{ color: 'var(--muted)', fontSize: '14px', margin: 0, lineHeight: 1.5, maxWidth: '800px' }}>
+          <p className="u-14ccff7">
             {TIER_DESCRIPTIONS[selectedTier] || subtitle}
           </p>
         </div>
@@ -428,46 +431,17 @@ export function VideoGallery({
 
       {/* Tier 1: Main Academic Level Hierarchy Tabs (Without count bubbles) */}
       <div
-        className="tier-navigation-tabs"
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '8px',
-          padding: '6px',
-          background: 'var(--tonal)',
-          borderRadius: 'var(--radius-lg)',
-          marginBottom: '18px',
-          border: '1px solid var(--line)',
-        }}
-      >
+        className="tier-navigation-tabs u-f9eeb2d">
         {tiers.map((t) => {
           const isActive = selectedTier === t.id;
           return (
-            <button
+            <button className={`u-077a50f ${(isActive) ? 'u-f50ace8' : 'u-19b14b9'}`}
               key={t.id}
               type="button"
               onClick={() => {
                 setSelectedTier(t.id);
                 setSelectedClassNum('All');
                 setSelectedSubject('All');
-              }}
-              style={{
-                flex: '1 1 auto',
-                minWidth: '150px',
-                padding: '10px 18px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '13.5px',
-                fontWeight: isActive ? 800 : 600,
-                cursor: 'pointer',
-                background: isActive ? 'var(--card)' : 'transparent',
-                color: isActive ? 'var(--ink)' : 'var(--muted)',
-                border: isActive ? '1px solid var(--line)' : '1px solid transparent',
-                boxShadow: isActive ? 'var(--shadow-sm)' : 'none',
-                transition: 'all 0.2s ease',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
               }}
             >
               <ThemeIcon name={t.icon} size={18} color={isActive ? 'var(--accent)' : 'var(--muted)'} />
@@ -479,52 +453,31 @@ export function VideoGallery({
 
       {/* Class 1 to 12 Specific Class Filter Bar */}
       {selectedTier === 'Class 1–12' && (
-        <div
-          style={{
-            background: 'var(--card)',
-            border: '1px solid var(--line)',
-            borderRadius: 'var(--radius-lg)',
-            padding: '14px 18px',
-            marginBottom: '18px',
-            boxShadow: 'var(--shadow-sm)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
-            <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="u-dc61cc7">
+          <div className="u-1dc2909">
+            <span className="u-f9ed1d6">
               <ThemeIcon name="school" size={16} color="var(--accent)" />
               Select Class:
             </span>
             {selectedClassNum !== 'All' && (
-              <button
+              <button className="u-ee9549d"
                 type="button"
                 onClick={() => {
                   setSelectedClassNum('All');
                   setSelectedSubject('All');
                 }}
-                style={{ background: 'none', border: 0, color: 'var(--accent)', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
               >
                 View All Classes (1–12) →
               </button>
             )}
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-            <button
+          <div className="u-8baf0a1">
+            <button className={`u-7780a60 ${(selectedClassNum === 'All') ? 'u-0c487d7' : 'u-27b9535'}`}
               type="button"
               onClick={() => {
                 setSelectedClassNum('All');
                 setSelectedSubject('All');
-              }}
-              style={{
-                padding: '8px 14px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '12px',
-                fontWeight: selectedClassNum === 'All' ? 800 : 600,
-                background: selectedClassNum === 'All' ? 'var(--p)' : 'var(--surface-subtle)',
-                color: selectedClassNum === 'All' ? 'var(--on-primary)' : 'var(--ink)',
-                border: selectedClassNum === 'All' ? '1px solid var(--p)' : '1px solid var(--line)',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
               }}
             >
               All Classes (1–12)
@@ -532,23 +485,12 @@ export function VideoGallery({
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((num) => {
               const isActive = String(selectedClassNum) === String(num);
               return (
-                <button
+                <button className={`u-7780a60 ${(isActive) ? 'u-0c487d7' : 'u-27b9535'}`}
                   key={num}
                   type="button"
                   onClick={() => {
                     setSelectedClassNum(String(num));
                     setSelectedSubject('All');
-                  }}
-                  style={{
-                    padding: '8px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    fontSize: '12px',
-                    fontWeight: isActive ? 800 : 600,
-                    background: isActive ? 'var(--p)' : 'var(--surface-subtle)',
-                    color: isActive ? 'var(--on-primary)' : 'var(--ink)',
-                    border: isActive ? '1px solid var(--p)' : '1px solid var(--line)',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
                   }}
                 >
                   Class {num}
@@ -561,67 +503,21 @@ export function VideoGallery({
 
       {/* Tier 2: Subject-Wise Filter Pills & Live Search Bar */}
       {showFilters && (
-        <div style={{ marginBottom: '28px' }}>
+        <div className="u-c071b4a">
           {/* Pinned SUBJECTS: label on left + scrollable pill track with dynamic chevrons and edge fades */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              marginBottom: '14px',
-              position: 'relative',
-            }}
-          >
+          <div className="u-66888b4">
             {/* Pinned SUBJECTS: Label outside overflow scroll container */}
-            <span
-              style={{
-                fontSize: '12px',
-                fontWeight: 800,
-                color: 'var(--muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.6px',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-                userSelect: 'none',
-              }}
-            >
+            <span className="u-a0c88ca">
               Subjects:
             </span>
 
             {/* Scrollable Container with Chevrons and Gradient Fades */}
-            <div
-              style={{
-                position: 'relative',
-                flex: 1,
-                minWidth: 0,
-                display: 'flex',
-                alignItems: 'center',
-              }}
-            >
+            <div className="u-9186ef7">
               {/* Left Chevron Button (appears dynamically when content is scrolled) */}
               {canScrollLeft && (
-                <button
+                <button className="u-316d08c"
                   type="button"
                   onClick={() => handlePillScroll('left')}
-                  style={{
-                    position: 'absolute',
-                    left: '-4px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    zIndex: 10,
-                    width: '30px',
-                    height: '30px',
-                    borderRadius: '50%',
-                    background: 'var(--card)',
-                    border: '1px solid var(--line)',
-                    boxShadow: 'var(--shadow-sm)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    color: 'var(--ink)',
-                    transition: 'all 0.18s ease',
-                  }}
                   aria-label="Scroll subjects left"
                   title="Scroll left"
                 >
@@ -632,48 +528,19 @@ export function VideoGallery({
               )}
 
               {/* Pills Scroll Track with dynamic edge fades */}
-              <div
+              <div className="u-ae07019"
                 ref={pillsTrackRef}
                 onScroll={checkPillScroll}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  overflowX: 'auto',
-                  paddingTop: '2px',
-                  paddingBottom: '4px',
-                  scrollbarWidth: 'none',
-                  msOverflowStyle: 'none',
-                  width: '100%',
-                  scrollBehavior: 'smooth',
-                  maskImage: `linear-gradient(to right, ${canScrollLeft ? 'transparent' : 'black'} 0%, black ${canScrollLeft ? '28px' : '0px'}, black ${canScrollRight ? 'calc(100% - 28px)' : '100%'}, ${canScrollRight ? 'transparent' : 'black'} 100%)`,
-                  WebkitMaskImage: `linear-gradient(to right, ${canScrollLeft ? 'transparent' : 'black'} 0%, black ${canScrollLeft ? '28px' : '0px'}, black ${canScrollRight ? 'calc(100% - 28px)' : '100%'}, ${canScrollRight ? 'transparent' : 'black'} 100%)`,
-                }}
+                data-fade={`${canScrollLeft ? 'l' : ''}${canScrollRight ? 'r' : ''}`}
               >
                 {availableSubjects.map((sub) => {
                   const isActive = selectedSubject === sub;
                   const iconName = sub === 'All' ? 'all' : getSubjectIconName(sub);
                   return (
-                    <button
+                    <button className={`u-d49caac ${(isActive) ? 'u-d4ea38b' : 'u-56884ed'}`}
                       key={sub}
                       type="button"
                       onClick={() => setSelectedSubject(sub)}
-                      style={{
-                        padding: '8px 14px',
-                        borderRadius: 'var(--radius-md)',
-                        fontSize: '12px',
-                        fontWeight: isActive ? 700 : 600,
-                        cursor: 'pointer',
-                        background: isActive ? 'var(--p)' : 'var(--card)',
-                        color: isActive ? 'var(--on-primary)' : 'var(--ink)',
-                        border: isActive ? '1px solid var(--p)' : '1px solid var(--line)',
-                        transition: 'all 0.15s ease',
-                        whiteSpace: 'nowrap',
-                        flexShrink: 0,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                      }}
                     >
                       <ThemeIcon name={iconName} size={14} color={isActive ? 'var(--on-primary)' : 'var(--accent)'} />
                       <span>{sub === 'All' ? `All ${selectedTier === 'All' ? 'Courses' : selectedTier} Subjects` : sub}</span>
@@ -684,28 +551,9 @@ export function VideoGallery({
 
               {/* Right Chevron Button (appears dynamically when content overflows) */}
               {canScrollRight && (
-                <button
+                <button className="u-7a82de7"
                   type="button"
                   onClick={() => handlePillScroll('right')}
-                  style={{
-                    position: 'absolute',
-                    right: '-4px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    zIndex: 10,
-                    width: '30px',
-                    height: '30px',
-                    borderRadius: '50%',
-                    background: 'var(--card)',
-                    border: '1px solid var(--line)',
-                    boxShadow: 'var(--shadow-sm)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    color: 'var(--ink)',
-                    transition: 'all 0.18s ease',
-                  }}
                   aria-label="Scroll subjects right"
                   title="Scroll right"
                 >
@@ -718,45 +566,19 @@ export function VideoGallery({
           </div>
 
           {/* Search Input Bar */}
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative', flex: '1 1 240px' }}>
-              <input
+          <div className="u-0e184ba">
+            <div className="u-65b9175">
+              <input className="u-3a111a3"
                 type="text"
                 placeholder={`Search ${selectedTier === 'All' ? 'all courses' : selectedTier} by title, educator, or topic...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '12px 42px 12px 16px',
-                  background: 'var(--card)',
-                  border: '1.5px solid var(--line)',
-                  borderRadius: '20px',
-                  fontSize: '13px',
-                  color: 'var(--ink)',
-                  outline: 'none',
-                  boxShadow: 'var(--card-shadow)',
-                  boxSizing: 'border-box',
-                }}
               />
               {searchQuery && (
-                <button
+                <button className="u-9e4246c"
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search query"
-                  style={{
-                    position: 'absolute',
-                    right: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'none',
-                    border: 0,
-                    color: 'var(--muted)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '4px',
-                    cursor: 'pointer',
-                  }}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <line x1="18" y1="6" x2="6" y2="18" />
@@ -767,25 +589,13 @@ export function VideoGallery({
             </div>
 
             {(selectedSubject !== 'All' || selectedTier !== 'All' || searchQuery) && (
-              <button
+              <button className="u-9e99c74"
                 type="button"
                 onClick={() => {
                   setSelectedTier('All');
                   setSelectedClassNum('All');
                   setSelectedSubject('All');
                   setSearchQuery('');
-                }}
-                style={{
-                  background: 'var(--tonal)',
-                  border: '1px solid var(--line)',
-                  borderRadius: 'var(--radius-md)',
-                  padding: '10px 16px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  color: 'var(--muted)',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  minHeight: '42px',
                 }}
               >
                 Reset All Filters
@@ -797,11 +607,11 @@ export function VideoGallery({
 
       {/* Video Cards Presentation */}
       {filteredVideos.length === 0 ? (
-        <div className="video-gallery-empty" style={{ textAlign: 'center', padding: '60px 20px', background: 'var(--surface-subtle)', borderRadius: 'var(--radius-lg)', border: '1px dashed var(--line)' }}>
-          <p style={{ fontSize: '16px', fontWeight: 700, color: 'var(--ink)', marginBottom: '8px' }}>
+        <div className="video-gallery-empty u-13d6574">
+          <p className="u-b4859d4">
             No courses found matching "{searchQuery}".
           </p>
-          <p style={{ color: 'var(--muted)', fontSize: '13px', marginBottom: '16px' }}>
+          <p className="u-16752e5">
             Try searching for another topic or reset the category filters.
           </p>
           <button
@@ -819,7 +629,7 @@ export function VideoGallery({
         </div>
       ) : groupedBySubject ? (
         /* Render Grouped Subject-wise Sections with Pagination */
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '40px' }}>
+        <div className="u-67d22e0">
           {groupedBySubject.slice(0, visibleGroupCount).map((group) => {
             const isExpanded = !!expandedSubjects[group.subjectName];
             const displayVideos = isExpanded ? group.videos : group.videos.slice(0, 6);
@@ -827,50 +637,33 @@ export function VideoGallery({
             return (
               <div
                 key={group.subjectName}
-                className="subject-section"
-                style={{
-                  borderTop: '1px solid var(--line)',
-                  paddingTop: '24px',
-                  contentVisibility: 'auto',
-                  containIntrinsicSize: '0 650px',
-                }}
-              >
+                className="subject-section u-204f325">
                 {/* Subject Section Header */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-md)', background: 'var(--tonal)', border: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="u-79eb9be">
+                  <div className="u-b87ca32">
+                    <div className="u-a562fdb">
                       <ThemeIcon name={group.iconName} size={20} color="var(--accent)" />
                     </div>
                     <div>
-                      <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: 'var(--ink)' }}>
+                      <h3 className="u-43d43a7">
                         {group.subjectName}
                       </h3>
-                      <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)' }}>
+                      <span className="u-8a700a7">
                         {group.tier}
                       </span>
                     </div>
                   </div>
 
-                  <button
+                  <button className="u-4c27c72"
                     type="button"
                     onClick={() => setSelectedSubject(group.subjectName)}
-                    style={{
-                      background: 'none',
-                      border: '1px solid var(--line)',
-                      padding: '6px 12px',
-                      borderRadius: '8px',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      color: 'var(--p-dark)',
-                      cursor: 'pointer',
-                    }}
                   >
                     View Subject Only →
                   </button>
                 </div>
 
                 {/* Grid of Video Cards for this Subject (Capped to 6 initially) */}
-                <div className="video-gallery-grid" style={{ '--desktop-cols': columns, marginBottom: group.relatedBooks.length > 0 ? '16px' : '0' }}>
+                <div className={`video-gallery-grid ${group.relatedBooks.length > 0 ? 'u-gap-bottom-16' : 'u-gap-bottom-0'}`} style={{ '--desktop-cols': columns }}>
                   {displayVideos.map((vid, idx) => (
                     <VideoCard key={(vid.id || vid.videoId || 'vid') + '-' + idx} video={vid} />
                   ))}
@@ -878,25 +671,10 @@ export function VideoGallery({
 
                 {/* View all N courses expansion toggle */}
                 {group.videos.length > 6 && (
-                  <div style={{ textAlign: 'center', margin: '12px 0 16px' }}>
-                    <button
+                  <div className="u-cd9c3a7">
+                    <button className={`u-8743190 ${(isExpanded) ? 'u-261071a' : 'u-b5b3352'}`}
                       type="button"
                       onClick={() => toggleSubjectExpand(group.subjectName)}
-                      style={{
-                        padding: '8px 20px',
-                        borderRadius: 'var(--radius-md)',
-                        border: '1px solid var(--line)',
-                        background: isExpanded ? 'var(--tonal)' : 'var(--card)',
-                        color: 'var(--ink)',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        boxShadow: 'var(--shadow-sm)',
-                        transition: 'all 0.18s ease',
-                      }}
                     >
                       {isExpanded
                         ? `Show fewer ${group.subjectName} courses ↑`
@@ -907,51 +685,30 @@ export function VideoGallery({
 
               {/* Related Books / Textbooks Reference Box */}
               {group.relatedBooks.length > 0 && (
-                <div
-                  style={{
-                    background: 'var(--surface-subtle)',
-                    border: '1px solid var(--line)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: '12px 16px',
-                    marginTop: '12px',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                <div className="u-fad6bfa">
+                  <div className="u-7f5b67c">
+                    <span className="u-cbcb275">
                       <ThemeIcon name="book" size={14} color="var(--accent)" />
                       Recommended Textbooks & References
                     </span>
-                    <Link to="/library" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}>
+                    <Link className="u-dedd16b" to="/library">
                       Browse All Textbooks →
                     </Link>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                  <div className="u-f0a13b7">
                     {group.relatedBooks.map((bk) => (
                       <Link
                         key={bk.id}
                         to={`/read/${bk.id}`}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '10px',
-                          padding: '8px 12px',
-                          background: 'var(--card)',
-                          border: '1px solid var(--line)',
-                          borderRadius: '8px',
-                          textDecoration: 'none',
-                          color: 'var(--ink)',
-                          transition: 'all 0.15s ease',
-                        }}
-                        className="book-resource-card"
-                      >
-                        <div style={{ width: '28px', height: '28px', borderRadius: 'var(--radius-sm)', background: 'var(--tonal)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        className="book-resource-card u-f385e5d">
+                        <div className="u-e4d5481">
                           <ThemeIcon name="book" size={14} color="var(--accent)" />
                         </div>
-                        <div style={{ overflow: 'hidden' }}>
-                          <div style={{ fontSize: '12px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <div className="u-6982440">
+                          <div className="u-b024d18">
                             {bk.title}
                           </div>
-                          <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 600 }}>
+                          <div className="u-89bea07">
                             {bk.source || 'Open Text'} · {bk.level || bk.subject}
                           </div>
                         </div>
@@ -965,22 +722,10 @@ export function VideoGallery({
           })}
 
           {visibleGroupCount < groupedBySubject.length && (
-            <div style={{ textAlign: 'center', padding: '16px 0 24px' }}>
-              <button
+            <div className="u-6dd639b">
+              <button className="u-3638177"
                 type="button"
                 onClick={() => setVisibleGroupCount((prev) => prev + 4)}
-                style={{
-                  background: 'var(--card)',
-                  color: 'var(--ink)',
-                  border: '1px solid var(--line)',
-                  padding: '11px 26px',
-                  borderRadius: 'var(--radius-md)',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  boxShadow: 'var(--shadow-sm)',
-                  transition: 'all 0.2s ease',
-                }}
               >
                 Load More Courses ({groupedBySubject.length - visibleGroupCount} more subject categories) ↓
               </button>
@@ -991,37 +736,25 @@ export function VideoGallery({
         /* Direct Grid for Single Subject Filter or Search Results */
         <div>
           {selectedSubject !== 'All' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+            <div className="u-fb8c3aa">
               <ThemeIcon name={getSubjectIconName(selectedSubject)} size={22} color="var(--p-dark)" />
-              <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: 'var(--ink)' }}>
+              <h3 className="u-43d43a7">
                 {selectedSubject}
               </h3>
             </div>
           )}
 
-          <div className="video-gallery-grid" style={{ '--desktop-cols': columns, marginBottom: '20px' }}>
+          <div className="video-gallery-grid u-49f14f8" style={{ '--desktop-cols': columns }}>
             {filteredVideos.slice(0, visibleCount).map((vid, idx) => (
               <VideoCard key={(vid.id || vid.videoId || 'vid') + '-' + idx} video={vid} />
             ))}
           </div>
 
           {visibleCount < filteredVideos.length && (
-            <div style={{ textAlign: 'center', padding: '10px 0 24px' }}>
-              <button
+            <div className="u-fdd7561">
+              <button className="u-3638177"
                 type="button"
                 onClick={() => setVisibleCount((prev) => prev + 9)}
-                style={{
-                  background: 'var(--card)',
-                  color: 'var(--ink)',
-                  border: '1px solid var(--line)',
-                  padding: '11px 26px',
-                  borderRadius: 'var(--radius-md)',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  boxShadow: 'var(--shadow-sm)',
-                  transition: 'all 0.2s ease',
-                }}
               >
                 Load More Courses ({filteredVideos.length - visibleCount} remaining) ↓
               </button>
@@ -1029,52 +762,31 @@ export function VideoGallery({
           )}
 
           {/* Related Books for this selected subject */}
-          {getMatchingBooks(selectedSubject, selectedClassNum, selectedTier).length > 0 && (
-            <div
-              style={{
-                background: 'var(--surface-subtle)',
-                border: '1px solid var(--line)',
-                borderRadius: 'var(--radius-lg)',
-                padding: '14px 18px',
-                marginTop: '16px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+          {getMatchingBooks(selectedSubject, selectedClassNum, selectedTier, allPlatformBooks).length > 0 && (
+            <div className="u-9d71cce">
+              <div className="u-7f5b67c">
+                <span className="u-cbcb275">
                   <ThemeIcon name="book" size={14} color="var(--accent)" />
                   Available Platform Textbooks for {selectedSubject}
                 </span>
-                <Link to="/library" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}>
+                <Link className="u-dedd16b" to="/library">
                   Explore Open Library →
                 </Link>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
-                {getMatchingBooks(selectedSubject, selectedClassNum, selectedTier).map((bk) => (
+              <div className="u-f0a13b7">
+                {getMatchingBooks(selectedSubject, selectedClassNum, selectedTier, allPlatformBooks).map((bk) => (
                   <Link
                     key={bk.id}
                     to={`/read/${bk.id}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      padding: '10px 14px',
-                      background: 'var(--card)',
-                      border: '1px solid var(--line)',
-                      borderRadius: 'var(--radius-md)',
-                      textDecoration: 'none',
-                      color: 'var(--ink)',
-                      transition: 'all 0.15s ease',
-                    }}
-                    className="book-resource-card"
-                  >
-                    <div style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-sm)', background: 'var(--tonal)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    className="book-resource-card u-87eee48">
+                    <div className="u-ca404c4">
                       <ThemeIcon name="book" size={16} color="var(--accent)" />
                     </div>
-                    <div style={{ overflow: 'hidden' }}>
-                      <div style={{ fontSize: '12px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div className="u-6982440">
+                      <div className="u-b024d18">
                         {bk.title}
                       </div>
-                      <div style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600 }}>
+                      <div className="u-4b825bf">
                         {bk.source || 'Open Text'} · {bk.level || bk.subject}
                       </div>
                     </div>

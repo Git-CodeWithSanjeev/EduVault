@@ -1,8 +1,11 @@
-'use client';
+import { VideoHub } from '@/views/Videos';
+import { getSlimBooks, getSlimVideos } from '@/lib/catalog-server';
 
-import React from 'react';
-import { VideoHub } from '@/views/VideoHub';
+export const metadata = {
+  title: 'Video Courses',
+  description: 'Watch free structured video courses for school, college, and competitive exams.',
+};
 
 export default function VideosRoute() {
-  return <VideoHub />;
+  return <VideoHub videos={getSlimVideos()} books={getSlimBooks()} />;
 }

@@ -1,0 +1,460 @@
+@layer base, utilities, overrides;
+
+@layer base {/* ─── 8.8 LIBRARY PAGE STYLES ─── */
+.lib-page {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 32px 48px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.lib-hero {
+    text-align: center;
+    padding: 28px 24px 24px;
+    margin: 18px 0 22px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-2xl);
+}
+
+.lib-hero-title {
+    font-size: clamp(26px, 3.2vw, 36px);
+    font-weight: 800;
+    color: var(--ink);
+    margin: 4px 0 8px;
+    letter-spacing: -0.02em;
+}
+
+.lib-hero-sub {
+    font-size: 14.5px;
+    color: var(--muted);
+    margin-bottom: 20px;
+}
+
+/* ─── RESOURCE LIBRARY TOOLBAR & FILTER STRIP ─── */
+.lib-toolbar-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto 24px;
+    position: relative;
+    box-sizing: border-box;
+}
+
+.lib-filter-btn-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.lib-filter-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 18px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    white-space: nowrap;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.lib-filter-pill-btn:hover {
+    background: var(--tonal);
+    border-color: var(--accent);
+}
+
+.lib-filter-pill-btn.active {
+    background: var(--p);
+    color: var(--on-primary);
+    border: 1px solid var(--p);
+    box-shadow: var(--shadow-sm);
+}
+
+.lib-filter-clear-btn {
+    height: 38px;
+    padding: 0 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.lib-filter-clear-btn:hover {
+    background: var(--error-bg);
+    color: var(--error);
+    border-color: var(--error);
+}
+
+.lib-tab {
+    height: 38px;
+    padding: 0 16px;
+    border-radius: var(--radius-md);
+    font-size: 12.5px;
+    font-weight: 600;
+    background: var(--tonal);
+    color: var(--muted);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    text-decoration: none;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.lib-tab:hover {
+    background: var(--tonal-hover);
+    color: var(--ink);
+}
+
+.lib-tab.active {
+    background: var(--p);
+    color: var(--on-primary);
+    border-color: var(--p);
+    box-shadow: var(--shadow-sm);
+    font-weight: 700;
+}
+
+/* Tab Dropdown Single Pill (Combined Source Options) */
+.lib-tab-dropdown-wrap {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.lib-tab-dropdown-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 16px;
+    background: var(--p);
+    color: var(--on-primary);
+    border: 1px solid var(--p);
+    border-radius: var(--radius-md);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    white-space: nowrap;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.lib-tab-dropdown-btn:hover,
+.lib-tab-dropdown-btn.active {
+    background: var(--p-light);
+    border-color: var(--p-light);
+}
+
+.lib-tab-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 220px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 6px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    animation: fadeInDown 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lib-tab-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: transparent;
+    color: var(--ink2);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+    width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.lib-tab-dropdown-item:hover {
+    background: var(--tonal);
+    color: var(--ink);
+}
+
+.lib-tab-dropdown-item.selected {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+}
+
+/* Floating Dropdown Popover */
+.lib-filter-popover-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 680px;
+    margin: -12px auto 20px;
+    z-index: 200;
+}
+
+.lib-filter-popover-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: var(--card);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--line);
+    z-index: 200;
+    text-align: left;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.lib-split {
+    display: grid;
+    grid-template-columns: 165px 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+@media (max-width: 860px) {
+    .lib-split {
+        grid-template-columns: 1fr;
+    }
+}
+
+.lib-class-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    padding: 10px 8px;
+    box-shadow: var(--shadow-sm);
+    position: sticky;
+    top: 84px;
+    align-self: start;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    z-index: 20;
+}
+
+.lib-rail-label {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 6px 10px;
+    text-align: center;
+}
+
+.lib-class-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+    text-align: left;
+}
+
+.lib-class-btn:hover {
+    background: var(--tonal);
+    color: var(--ink);
+}
+
+.lib-class-btn.active {
+    background: var(--p);
+    color: var(--on-primary);
+    font-weight: 700;
+}
+
+.lib-books-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.lib-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    font-size: 15px;
+    color: var(--ink);
+}
+
+.lib-count-badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--p);
+    background: var(--tonal);
+    padding: 4px 12px;
+    border-radius: 20px;
+}
+
+.lib-empty {
+    padding: 48px 20px;
+    text-align: center;
+    color: var(--muted);
+    background: #ffffff;
+    border-radius: 18px;
+    font-size: 14px;
+    box-shadow: var(--shadow-sm);
+}
+
+.lib-discovery-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin: 16px 0 12px;
+}
+.lib-search-field {
+    flex: 1 1 240px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--line, #d7e2df);
+    border-radius: 999px;
+    background: var(--card, #ffffff);
+    color: var(--ink, #14211f);
+}
+.lib-search-field:focus-within {
+    border-color: var(--accent, #0f5e53);
+}
+.lib-search-field input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+}
+.lib-medium-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line, #d7e2df);
+    border-radius: 999px;
+    background: var(--card, #ffffff);
+    color: var(--ink, #14211f);
+    font-size: 13px;
+    font-weight: 700;
+}
+.lib-medium-field select {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    min-height: 40px;
+}
+.lib-class-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+    scrollbar-width: thin;
+}
+.lib-class-chip {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line, #d7e2df);
+    background: var(--card, #ffffff);
+    color: var(--ink, #14211f);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.lib-class-chip.active {
+    background: var(--p, #0f5e53);
+    border-color: var(--p, #0f5e53);
+    color: var(--on-primary, #ffffff);
+}
+
+}
+
+@layer overrides {
+.lib-icon {
+    flex-shrink: 0;
+}
+
+.lib-page {
+    max-width: 1600px;
+    padding: 0 clamp(16px, 3vw, 48px) 48px;
+}
+
+.lib-page > .lib-hero {
+    margin: 0 0 24px;
+    padding: 48px 0 36px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+@media (max-width: 640px) {
+    .lib-page {
+        padding: 0 14px 40px;
+    }
+    .lib-page > .lib-hero {
+        margin: 0 0 16px;
+        padding: 28px 0 22px;
+    }
+}
+}

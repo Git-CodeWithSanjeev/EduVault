@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireAdmin } from '@/lib/admin-auth';
 import { maskSecret } from '@/lib/security';
 import { connectMongo } from '@/lib/mongodb';
 import { getRedisStatus } from '@/lib/redis';
-import { readEnvConfig, updateEnvConfig } from '@/lib/envManager';
+import { readEnvConfig, updateEnvConfig } from '@/lib/env-manager';
 
 export async function GET(request) {
   const unauthorized = requireAdmin(request);

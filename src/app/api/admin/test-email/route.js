@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireAdmin } from '@/lib/admin-auth';
 import { createEmailTransporter } from '@/lib/email';
 
 export async function POST(request) {

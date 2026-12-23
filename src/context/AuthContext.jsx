@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { isDev } from '../utils/env';
 
 const AuthContext = createContext();
@@ -61,19 +61,12 @@ export function onAuthStateChanged(callback) {
 }
 
 export function AuthProvider({ children }) {
-  // 1. Instant synchronous initialization from localStorage (no flash for active sessions)
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  // 1. Start empty so server and first client render match, then restore the session.
+  const [user, setUser] = useState(null);
 
   // 2. isAuthLoading state: true if OAuth redirect/callback is in flight or actively resolving
-  const [isAuthLoading, setIsAuthLoading] = useState(() => {
-    if (typeof window === 'undefined') return false;
+  const [isAuthLoading, setIsAuthLoading] = useState(false);
+  useEffect(() => {
     const isCallback = window.location.pathname.startsWith('/auth/callback');
     const hasOAuthParams =
       window.location.hash.includes('access_token') ||
@@ -81,8 +74,8 @@ export function AuthProvider({ children }) {
       window.location.search.includes('credential=') ||
       window.location.search.includes('code=') ||
       window.location.search.includes('token=');
-    return isCallback || hasOAuthParams;
-  });
+    if (isCallback || hasOAuthParams) setIsAuthLoading(true);
+  }, []);
 
   /**
    * Synchronously persists auth session to localStorage, updates React state,
@@ -105,6 +98,13 @@ export function AuthProvider({ children }) {
 
   // Cross-tab and global in-app instantaneous auth synchronization listener
   useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) setUser(JSON.parse(saved));
+    } catch {
+      // ignore storage access errors
+    }
+
     const handleAuthChange = (e) => {
       setUser(e.detail ?? null);
       setIsAuthLoading(false);
@@ -443,9 +443,7 @@ export function AuthProvider({ children }) {
     sessionStorage.removeItem('eduvault_admin_token');
   };
 
-  return (
-    <AuthContext.Provider
-      value={{
+  const contextValue = useMemo(() => ({
         user,
         loading: isAuthLoading,
         isAuthLoading,
@@ -465,8 +463,11 @@ export function AuthProvider({ children }) {
         updatePassword,
         updateProfile,
         logout,
-      }}
-    >
+      }), [user, isAuthLoading, pendingEmail, user?.token]);
+
+  return (
+    <AuthContext.Provider value={contextValue}>
+
       {children}
     </AuthContext.Provider>
   );

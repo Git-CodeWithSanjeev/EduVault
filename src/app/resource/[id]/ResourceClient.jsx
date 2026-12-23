@@ -1,10 +1,9 @@
 'use client';
 
-import React from 'react';
-import { Detail } from '@/views/BookDetail';
-import { useSaved } from '@/hooks/useEduVault';
+import { Detail } from '@/views/ResourceDetail';
+import { useSaved } from '@/hooks/useSavedItems';
 
-export function ResourceClient() {
+export function ResourceClient({ book }) {
   const { saved, toggle } = useSaved();
-  return <Detail saved={saved} toggle={toggle} />;
+  return <Detail book={book} saved={saved} toggle={toggle} />;
 }

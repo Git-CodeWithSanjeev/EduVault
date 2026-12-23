@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireAdmin } from '@/lib/admin-auth';
 import { redisGet, redisSet, redisDel, getRedisStatus } from '@/lib/redis';
 
 export async function POST(request) {

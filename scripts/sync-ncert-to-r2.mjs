@@ -20,7 +20,7 @@ import { execFile } from 'child_process';
 import https from 'https';
 import fs from 'fs';
 import path from 'path';
-import { NCERT_FULL_CHAPTER_COUNTS, ncertCatalogByClassAndSubject } from '../src/data/ncertCatalogData.js';
+import { NCERT_FULL_CHAPTER_COUNTS, ncertCatalogByClassAndSubject } from '../src/data/ncert-catalog.js';
 
 // 1. Load environment configuration
 function loadEnv() {

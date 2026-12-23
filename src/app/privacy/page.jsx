@@ -1,8 +1,10 @@
-'use client';
+import { StaticInfoPage } from '@/views/InfoPage';
 
-import React from 'react';
-import { StaticInfoPage } from '@/views/StaticInfo';
+export const metadata = {
+  title: 'Privacy Policy',
+  description: 'How EduVault handles your account and reading information.',
+};
 
 export default function PrivacyPage() {
-  return <StaticInfoPage />;
+  return <StaticInfoPage page="/privacy" />;
 }
