@@ -7,6 +7,7 @@
 
 /* ─── 1. CORE DESIGN TOKENS (LIGHT MODE DEFAULT) ─── */
 :root {
+    color-scheme: light;
     /* Primary Brand Teal & Interaction */
     --p: #0F5E53;
     --p-light: #0F766E;
@@ -115,6 +116,7 @@
 /* ─── 1.5 DARK MODE SEMANTIC TOKENS (SWISS TEAL DARK) ─── */
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
+        color-scheme: dark;
         --p: #14B8A6;
         --p-light: #2DD4BF;
         --p-dark: #0D9488;
@@ -187,6 +189,7 @@
 }
 
 [data-theme="dark"] {
+    color-scheme: dark;
     --p: #14B8A6;
     --p-light: #2DD4BF;
     --p-dark: #0D9488;
@@ -3336,8 +3339,8 @@ nav a.active::after,
     font-weight: 700;
     color: var(--badge-ink);
     background: var(--badge-bg);
-    padding: 3px 9px;
-    border-radius: var(--radius-sm);
+    padding: 3px 12px;
+    border-radius: 999px;
 }
 
 .home-bento-track-title {
@@ -5703,7 +5706,7 @@ html[data-theme="dark"] .brand-logo-dark {
     flex: 1 1 auto;
     height: 28px;
     padding: 0 6px;
-    border-radius: 20px;
+    border-radius: 999px;
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
@@ -5740,16 +5743,16 @@ html[data-theme="dark"] .brand-logo-dark {
 .u-a7569d2 {
     font-size: 11px;
     font-weight: 800;
-    padding: 4px 10px;
-    border-radius: var(--radius-sm);
+    padding: 4px 12px;
+    border-radius: 999px;
     background: var(--tonal);
     color: var(--ink);
 }
 .u-2d894fa {
     font-size: 11px;
     font-style: normal;
-    padding: 4px 10px;
-    border-radius: var(--radius-sm);
+    padding: 4px 12px;
+    border-radius: 999px;
     background: var(--tonal);
     color: var(--muted);
     font-weight: 700;
@@ -5880,8 +5883,8 @@ html[data-theme="dark"] .brand-logo-dark {
     overflow-y: auto;
 }
 .u-bc322d9 {
-    padding: 10px 12px;
-    border-radius: 8px;
+    padding: 10px 14px;
+    border-radius: 999px;
     font-size: 12px;
     cursor: pointer;
     display: flex;
@@ -6885,7 +6888,7 @@ html[data-theme="dark"] .brand-logo-dark {
     flex: 1 1 auto;
     height: 28px;
     padding: 0 6px;
-    border-radius: 20px;
+    border-radius: 999px;
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
@@ -6925,16 +6928,16 @@ html[data-theme="dark"] .brand-logo-dark {
 .u-a7569d2 {
     font-size: 11px;
     font-weight: 800;
-    padding: 4px 10px;
-    border-radius: var(--radius-sm);
+    padding: 4px 12px;
+    border-radius: 999px;
     background: var(--tonal);
     color: var(--ink);
 }
 .u-2d894fa {
     font-size: 11px;
     font-style: normal;
-    padding: 4px 10px;
-    border-radius: var(--radius-sm);
+    padding: 4px 12px;
+    border-radius: 999px;
     background: var(--tonal);
     color: var(--muted);
     font-weight: 700;
@@ -7070,8 +7073,8 @@ html[data-theme="dark"] .brand-logo-dark {
     overflow-y: auto;
 }
 .u-bc322d9 {
-    padding: 10px 12px;
-    border-radius: 8px;
+    padding: 10px 14px;
+    border-radius: 999px;
     font-size: 12px;
     cursor: pointer;
     display: flex;
@@ -7222,13 +7225,13 @@ html[data-theme="dark"] .brand-logo-dark {
 }
 .u-c75afd6 {
     border: 1.5px solid var(--p);
-    background: #e6f7f3;
-    color: var(--p-dark);
+    background: var(--accent-soft);
+    color: var(--p);
     box-shadow: 0 2px 6px rgba(13, 148, 136, 0.12);
 }
 .u-6d6b402 {
     border: 1px solid var(--line);
-    background: #ffffff;
+    background: var(--card);
     color: var(--ink);
     box-shadow: none;
 }
@@ -7239,13 +7242,13 @@ html[data-theme="dark"] .brand-logo-dark {
     opacity: 1;
 }
 .u-8e436c3 {
-    background: #e6f7f3;
+    background: var(--accent-soft);
     border: 1.5px solid var(--p);
-    color: var(--p-dark);
+    color: var(--ink);
     font-weight: 700;
 }
 .u-f506fdd {
-    background: #f8fafc;
+    background: var(--card);
     border: 1px solid var(--line);
     color: var(--ink);
     font-weight: 500;
@@ -8057,5 +8060,15 @@ header .nav-pill-group a {
 .hero-search-pill {
     padding-left: 20px;
     padding-right: 12px;
+}
+
+.action-btn,
+.u-91463b1,
+.u-bc322d9,
+.u-a7569d2,
+.home-bento-track-badge,
+.u-2d894fa,
+.u-ea7eea0 {
+    border-radius: 999px;
 }
 }

@@ -16,8 +16,8 @@ const PDFReader = dynamic(
   }
 );
 
-export function ReaderClient({ book, chapters, delivery }) {
+export function ReaderClient({ book, chapters, delivery, initialChapterId = '' }) {
   const { saved, toggle } = useSaved();
   configurePdfDelivery(delivery);
-  return <PDFReader book={book} chapters={chapters} saved={saved} toggle={toggle} />;
+  return <PDFReader book={book} chapters={chapters} saved={saved} toggle={toggle} initialChapterId={initialChapterId} />;
 }

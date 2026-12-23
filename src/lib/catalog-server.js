@@ -1,5 +1,7 @@
 import 'server-only';
 import { items, cats, getCategorySlug, getResourcesForCategory } from '@/data/catalog';
+import { ncertBooks } from '@/data/ncert-books';
+import { STORED_NCERT_CODES } from '@/data/stored-ncert-codes';
 import { educationalGalleryData } from '@/data/video-playlists';
 import { educationalVideos } from '@/data/videos';
 import { hasAccessiblePdf, videoMatchesCategory } from '@/lib/catalog';
@@ -90,6 +92,8 @@ export function findGalleryVideo(id) {
 export function getCatalogStats() {
   return {
     books: items.length,
+    ncertTextbooks: ncertBooks.length,
+    storedNcertTextbooks: STORED_NCERT_CODES.length,
     videos: getSlimVideos().length,
     playlists: educationalGalleryData.length,
   };

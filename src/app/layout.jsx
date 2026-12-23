@@ -17,7 +17,7 @@ export const metadata = {
     default: 'EduVault — Free Books & Study Material',
     template: '%s · EduVault',
   },
-  description: '386+ verified free textbooks, NCERT, OpenStax, and video lectures.',
+  description: '243 NCERT textbooks, OpenStax, and video lectures.',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -27,7 +27,7 @@ export const metadata = {
   },
   openGraph: {
     title: 'EduVault — Free Books & Study Material',
-    description: '386+ verified free textbooks, NCERT, OpenStax, and video lectures.',
+    description: '243 NCERT textbooks, OpenStax, and video lectures.',
     images: ['/og-image.png'],
     type: 'website',
   },

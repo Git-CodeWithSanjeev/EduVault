@@ -15,8 +15,10 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function ReadRoute({ params }) {
+export default async function ReadRoute({ params, searchParams }) {
   const { id } = await params;
+  const query = await searchParams;
+  const chapterId = typeof query?.chapter === 'string' ? query.chapter : '';
   const b = findBook(id);
   if (!b) notFound();
   const chapters = getChapterPdfUrls(b).map((ch) => ({
@@ -30,7 +32,7 @@ export default async function ReadRoute({ params }) {
   return (
     <>
       {delivery.directR2 && <link rel="preconnect" href={new URL(delivery.r2Base).origin} crossOrigin="anonymous" />}
-      <ReaderClient book={slimBook(b)} chapters={chapters} delivery={delivery} />
+      <ReaderClient book={slimBook(b)} chapters={chapters} delivery={delivery} initialChapterId={chapterId} />
     </>
   );
 }

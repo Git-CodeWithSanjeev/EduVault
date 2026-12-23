@@ -10,8 +10,11 @@ import { useAuth } from '../context/AuthContext';
 import { triggerAuthPrompt } from '../utils/auth-prompt';
 import { VideoCard } from '../components/VideoCard';
 import { ToastNotification } from '../components/FormElements';
+import { BookCover } from '../components/BookCover';
+import { displayBookTitle } from '../lib/catalog';
+import { matchLessonToTextbooks } from '../lib/ncert-chapter-match';
 
-export function VideoTheater({ course = null, related = [], lessons: initialLessons = [] }) {
+export function VideoTheater({ course = null, related = [], lessons: initialLessons = [], textbooks = [] }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -199,6 +202,14 @@ export function VideoTheater({ course = null, related = [], lessons: initialLess
   const activeLesson = lessons[activeLessonIdx] || lessons[0] || {};
   const primaryVidId = getVideoId(vid);
   const targetVidId = activeLesson.videoId || primaryVidId;
+  const textbookMatch = textbooks.length > 0
+    ? matchLessonToTextbooks(activeLesson.title || vid.title || '', textbooks)
+    : null;
+  const activeTextbook = textbookMatch?.book || null;
+  const activeChapter = textbookMatch?.chapter || null;
+  const textbookHref = activeTextbook
+    ? `/read/${activeTextbook.id}${activeChapter ? `?chapter=${encodeURIComponent(activeChapter.id)}` : ''}`
+    : '';
 
   // Chapter Timestamps
   const defaultChapters = [
@@ -584,6 +595,46 @@ export function VideoTheater({ course = null, related = [], lessons: initialLess
               {apiDetails?.description || vid.description || 'Comprehensive open educational video lesson covering theoretical concepts, practical exercises, and code implementations.'}
             </p>
           </div>
+
+          {activeTextbook && (
+            <section className="video-ncert-card" aria-label="Matching NCERT textbook">
+              <Link to={textbookHref} className="video-ncert-cover">
+                <BookCover item={activeTextbook} />
+              </Link>
+              <div className="video-ncert-copy">
+                <span className="video-ncert-kicker">NCERT textbook for this lesson</span>
+                <strong>{displayBookTitle(activeTextbook)}</strong>
+                <span className="video-ncert-meta">
+                  {activeTextbook.level || `Class ${activeTextbook.classLevel}`}
+                  {activeTextbook.subject ? ` · ${activeTextbook.subject}` : ''}
+                </span>
+                <span className="video-ncert-chapter">
+                  {activeChapter ? activeChapter.name : 'Open the textbook for this class and subject'}
+                </span>
+                <div className="video-ncert-actions">
+                  <Link to={textbookHref} className="video-ncert-read">
+                    {activeChapter ? 'Read this chapter' : 'Read textbook'}
+                  </Link>
+                  <Link to={`/resource/${activeTextbook.id}`} className="video-ncert-details">
+                    Book details
+                  </Link>
+                </div>
+                {textbooks.length > 1 && (
+                  <div className="video-ncert-books">
+                    {textbooks.map((book) => (
+                      <Link
+                        key={book.id}
+                        to={`/read/${book.id}`}
+                        className={`video-ncert-book-chip${book.id === activeTextbook.id ? ' active' : ''}`}
+                      >
+                        {displayBookTitle(book)}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
 
           {/* Dedicated Section: What You'll Learn */}
           <div className="u-b7df341">

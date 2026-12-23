@@ -3,7 +3,7 @@
 import { Library } from '@/views/Library';
 import { useSaved } from '@/hooks/useSavedItems';
 
-export function LibraryClient({ items }) {
+export function LibraryClient({ items, stats = {} }) {
   const { saved, toggle } = useSaved();
-  return <Library items={items} saved={saved} toggle={toggle} />;
+  return <Library items={items} stats={stats} saved={saved} toggle={toggle} />;
 }
