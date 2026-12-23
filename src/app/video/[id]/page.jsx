@@ -1,6 +1,7 @@
 import { VideoTheater } from '@/views/VideoCourse';
 import { findGalleryVideo, getSlimVideos, slimVideo } from '@/lib/catalog-server';
 import { getPlaylistLessons } from '@/data/videos';
+import { getVideoTextbooks } from '@/lib/ncert-video-map';
 
 const LEGACY_IDS = {
   'class-12-quantum-mechanics': 'class-12-physics',
@@ -27,7 +28,7 @@ export default async function VideoTheaterRoute({ params }) {
   const { id } = await params;
   const course = resolveCourse(id);
   if (!course) {
-    return <VideoTheater course={null} related={[]} lessons={[]} />;
+    return <VideoTheater course={null} related={[]} lessons={[]} textbooks={[]} />;
   }
 
   const slim = slimVideo(course);
@@ -43,5 +44,5 @@ export default async function VideoTheaterRoute({ params }) {
     .slice(0, 3);
   const fallbackRelated = related.length > 0 ? related : videos.filter((v) => v.id !== slim.id).slice(0, 3);
 
-  return <VideoTheater course={slim} related={fallbackRelated} lessons={lessons} />;
+  return <VideoTheater course={slim} related={fallbackRelated} lessons={lessons} textbooks={getVideoTextbooks(course)} />;
 }

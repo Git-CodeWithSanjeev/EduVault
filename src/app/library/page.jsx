@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { getSlimBooks } from '@/lib/catalog-server';
+import { getCatalogStats, getSlimBooks } from '@/lib/catalog-server';
 import { LibraryClient } from './LibraryClient';
 
 export const metadata = {
@@ -9,9 +9,10 @@ export const metadata = {
 
 export default function LibraryRoute() {
   const items = getSlimBooks();
+  const stats = getCatalogStats();
   return (
     <Suspense fallback={<div className="route-loading" aria-busy="true">Loading library…</div>}>
-      <LibraryClient items={items} />
+      <LibraryClient items={items} stats={stats} />
     </Suspense>
   );
 }

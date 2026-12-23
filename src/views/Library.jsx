@@ -98,7 +98,7 @@ function LibIcon({ name, size = 15 }) {
 /* ── Component ──────────────────────────────────────────────────── */
 const LIB_TABS = ['class', 'openstax', 'openlib', 'category'];
 
-export function Library({ items = [], saved = [], toggle = () => {} }) {
+export function Library({ items = [], stats = {}, saved = [], toggle = () => {} }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -247,7 +247,7 @@ export function Library({ items = [], saved = [], toggle = () => {} }) {
         <p className="eyebrow">RESOURCE LIBRARY</p>
         <h1 className="lib-hero-title">Free Books &amp; Study Material</h1>
         <p className="lib-hero-sub">
-          {items.length} verified free textbooks · NCERT · OpenStax · Open License
+          {stats.ncertTextbooks || 243} NCERT textbooks · {stats.storedNcertTextbooks || 109} stored on EduVault · OpenStax · Open License
         </p>
 
         <div className="lib-discovery-bar">

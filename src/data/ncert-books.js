@@ -1257,7 +1257,7 @@ export const ncertBooks = [
     "medium": "Hindi",
     "url": "https://ncert.nic.in/textbook/pdf/chvn1dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT वीणा — Class 3 (Hindi medium). Full curriculum covering all 7 chapters.",
+    "description": "Official NCERT वीणा — Class 3 (Hindi medium). Full curriculum covering all 18 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/chvn1cc.jpg",
     "chapters": [
       {
@@ -1274,43 +1274,109 @@ export const ncertBooks = [
       },
       {
         "id": "02",
-        "name": "2. चींटी और कबूतर",
+        "name": "2. चींटी",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn102.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn102.pdf"
       },
       {
         "id": "03",
-        "name": "3. सोने की कुल्हाड़ी",
+        "name": "3. कितने पैर?",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn103.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn103.pdf"
       },
       {
         "id": "04",
-        "name": "4. शेखीबाज़ मक्खी",
+        "name": "4. बया हमारी चिड़िया रानी!",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn104.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn104.pdf"
       },
       {
         "id": "05",
-        "name": "5. चाँद वाली अम्मा",
+        "name": "5. आम का पेड़",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn105.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn105.pdf"
       },
       {
         "id": "06",
-        "name": "6. मन करता है",
+        "name": "6. बीरबल की खिचड़ी",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn106.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn106.pdf"
       },
       {
         "id": "07",
-        "name": "7. बहादुर बित्तो",
+        "name": "7. मित्र को पत्र",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn107.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn107.pdf"
       },
       {
+        "id": "08",
+        "name": "8. चतुर गीदड़",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn108.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn108.pdf"
+      },
+      {
+        "id": "09",
+        "name": "9. प्रकृति पर्व – फूलदेई",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn109.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn109.pdf"
+      },
+      {
+        "id": "10",
+        "name": "10. रस्साकशी",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn110.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn110.pdf"
+      },
+      {
+        "id": "11",
+        "name": "11. एक जादुई पिटारा",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn111.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn111.pdf"
+      },
+      {
+        "id": "12",
+        "name": "12. अपना-अपना काम",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn112.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn112.pdf"
+      },
+      {
+        "id": "13",
+        "name": "13. पेड़ों की अम्मा ‘तिमक्का’",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn113.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn113.pdf"
+      },
+      {
+        "id": "14",
+        "name": "14. किसान की होशियारी",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn114.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn114.pdf"
+      },
+      {
+        "id": "15",
+        "name": "15. भारत",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn115.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn115.pdf"
+      },
+      {
+        "id": "16",
+        "name": "16. चंद्रयान (संवाद)",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn116.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn116.pdf"
+      },
+      {
+        "id": "17",
+        "name": "17. बोलने वाली माँद",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn117.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn117.pdf"
+      },
+      {
+        "id": "18",
+        "name": "18. हम अनेक किंतु एक",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn118.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn118.pdf"
+      },
+      {
         "id": "an",
-        "name": "8. Answers & Solutions",
+        "name": "19. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/chvn1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chvn1/chvn1an.pdf"
       }
@@ -2241,7 +2307,7 @@ export const ncertBooks = [
     "medium": "Hindi",
     "url": "https://ncert.nic.in/textbook/pdf/ehrm1dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT रिमझिम — Class 5 (Hindi medium). Full curriculum covering all 12 chapters.",
+    "description": "Official NCERT रिमझिम — Class 5 (Hindi medium). Full curriculum covering all 18 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/ehrm1cc.jpg",
     "chapters": [
       {
@@ -2323,8 +2389,44 @@ export const ncertBooks = [
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ehrm1/ehrm112.pdf"
       },
       {
+        "id": "13",
+        "name": "13. स्वामी की दादी",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ehrm113.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ehrm1/ehrm113.pdf"
+      },
+      {
+        "id": "14",
+        "name": "14. बाघ आया उस रात",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ehrm114.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ehrm1/ehrm114.pdf"
+      },
+      {
+        "id": "15",
+        "name": "15. बिशन की दिलेरी",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ehrm115.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ehrm1/ehrm115.pdf"
+      },
+      {
+        "id": "16",
+        "name": "16. पानी रे पानी",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ehrm116.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ehrm1/ehrm116.pdf"
+      },
+      {
+        "id": "17",
+        "name": "17. छोटी-सी हमारी नदी",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ehrm117.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ehrm1/ehrm117.pdf"
+      },
+      {
+        "id": "18",
+        "name": "18. चुनौती हिमालय की",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ehrm118.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ehrm1/ehrm118.pdf"
+      },
+      {
         "id": "an",
-        "name": "13. Answers & Solutions",
+        "name": "19. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/ehrm1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ehrm1/ehrm1an.pdf"
       }
@@ -2343,7 +2445,7 @@ export const ncertBooks = [
     "medium": "English",
     "url": "https://ncert.nic.in/textbook/pdf/eeev1dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT Looking Around — Class 5 (EVS) (English medium). Full curriculum covering all 12 chapters.",
+    "description": "Official NCERT Looking Around — Class 5 (EVS) (English medium). Full curriculum covering all 22 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/eeev1cc.jpg",
     "chapters": [
       {
@@ -2425,8 +2527,68 @@ export const ncertBooks = [
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/eeev1/eeev112.pdf"
       },
       {
+        "id": "13",
+        "name": "13. A Shelter So High!",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/eeev113.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/eeev1/eeev113.pdf"
+      },
+      {
+        "id": "14",
+        "name": "14. When the Earth Shook!",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/eeev114.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/eeev1/eeev114.pdf"
+      },
+      {
+        "id": "15",
+        "name": "15. Blow Hot, Blow Cold",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/eeev115.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/eeev1/eeev115.pdf"
+      },
+      {
+        "id": "16",
+        "name": "16. Who will do this Work?",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/eeev116.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/eeev1/eeev116.pdf"
+      },
+      {
+        "id": "17",
+        "name": "17. Across the Wall",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/eeev117.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/eeev1/eeev117.pdf"
+      },
+      {
+        "id": "18",
+        "name": "18. No Place for Us?",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/eeev118.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/eeev1/eeev118.pdf"
+      },
+      {
+        "id": "19",
+        "name": "19. A Seed Tells a Farmer's Story",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/eeev119.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/eeev1/eeev119.pdf"
+      },
+      {
+        "id": "20",
+        "name": "20. Whose Forests?",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/eeev120.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/eeev1/eeev120.pdf"
+      },
+      {
+        "id": "21",
+        "name": "21. Like Father, Like Daughter",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/eeev121.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/eeev1/eeev121.pdf"
+      },
+      {
+        "id": "22",
+        "name": "22. On the Move Again",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/eeev122.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/eeev1/eeev122.pdf"
+      },
+      {
         "id": "an",
-        "name": "13. Answers & Solutions",
+        "name": "23. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/eeev1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/eeev1/eeev1an.pdf"
       }
@@ -2547,7 +2709,7 @@ export const ncertBooks = [
     "medium": "English",
     "url": "https://ncert.nic.in/textbook/pdf/femh1dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT Mathematics — Class 6 (English medium). Full curriculum covering all 12 chapters.",
+    "description": "Official NCERT Mathematics — Class 6 (English medium). Full curriculum covering all 14 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/femh1cc.jpg",
     "chapters": [
       {
@@ -2629,8 +2791,20 @@ export const ncertBooks = [
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/femh1/femh112.pdf"
       },
       {
+        "id": "13",
+        "name": "13. Symmetry",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/femh113.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/femh1/femh113.pdf"
+      },
+      {
+        "id": "14",
+        "name": "14. Practical Geometry",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/femh114.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/femh1/femh114.pdf"
+      },
+      {
         "id": "an",
-        "name": "13. Answers & Solutions",
+        "name": "15. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/femh1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/femh1/femh1an.pdf"
       }
@@ -2639,7 +2813,7 @@ export const ncertBooks = [
   {
     "id": "ncert-fesc1",
     "code": "fesc1",
-    "title": "Curiosity (Science) — Class 6",
+    "title": "Science — Class 6",
     "source": "NCERT",
     "subject": "Science",
     "level": "Class 6",
@@ -2649,7 +2823,7 @@ export const ncertBooks = [
     "medium": "English",
     "url": "https://ncert.nic.in/textbook/pdf/fesc1dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT Curiosity (Science) — Class 6 (English medium). Full curriculum covering all 12 chapters.",
+    "description": "Official NCERT Science — Class 6 (English medium). Full curriculum covering all 16 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/fesc1cc.jpg",
     "chapters": [
       {
@@ -2660,79 +2834,103 @@ export const ncertBooks = [
       },
       {
         "id": "01",
-        "name": "1. The Wonderful World of Science",
+        "name": "1. Food: Where Does It Come From?",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc101.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc101.pdf"
       },
       {
         "id": "02",
-        "name": "2. Diversity in the Living World",
+        "name": "2. Components of Food",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc102.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc102.pdf"
       },
       {
         "id": "03",
-        "name": "3. Mindful Eating: A Path to a Healthy Body",
+        "name": "3. Fibre to Fabric",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc103.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc103.pdf"
       },
       {
         "id": "04",
-        "name": "4. Exploring Magnets",
+        "name": "4. Sorting Materials into Groups",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc104.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc104.pdf"
       },
       {
         "id": "05",
-        "name": "5. Measurement of Length and Motion",
+        "name": "5. Separation of Substances",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc105.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc105.pdf"
       },
       {
         "id": "06",
-        "name": "6. Materials Around Us",
+        "name": "6. Changes Around Us",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc106.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc106.pdf"
       },
       {
         "id": "07",
-        "name": "7. Temperature and its Measurement",
+        "name": "7. Getting to Know Plants",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc107.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc107.pdf"
       },
       {
         "id": "08",
-        "name": "8. A Journey through States of Water",
+        "name": "8. Body Movements",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc108.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc108.pdf"
       },
       {
         "id": "09",
-        "name": "9. Methods of Separation in Everyday Life",
+        "name": "9. The Living Organisms and Their Surroundings",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc109.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc109.pdf"
       },
       {
         "id": "10",
-        "name": "10. Living Creatures: Exploring their Characteristics",
+        "name": "10. Motion and Measurement of Distances",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc110.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc110.pdf"
       },
       {
         "id": "11",
-        "name": "11. Nature's Treasures",
+        "name": "11. Light, Shadows and Reflections",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc111.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc111.pdf"
       },
       {
         "id": "12",
-        "name": "12. Beyond Earth",
+        "name": "12. Electricity and Circuits",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc112.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc112.pdf"
       },
       {
+        "id": "13",
+        "name": "13. Fun with Magnets",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc113.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc113.pdf"
+      },
+      {
+        "id": "14",
+        "name": "14. Water",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc114.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc114.pdf"
+      },
+      {
+        "id": "15",
+        "name": "15. Air Around Us",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc115.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc115.pdf"
+      },
+      {
+        "id": "16",
+        "name": "16. Garbage In, Garbage Out",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc116.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc116.pdf"
+      },
+      {
         "id": "an",
-        "name": "13. Answers & Solutions",
+        "name": "17. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fesc1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fesc1/fesc1an.pdf"
       }
@@ -2751,7 +2949,7 @@ export const ncertBooks = [
     "medium": "English",
     "url": "https://ncert.nic.in/textbook/pdf/fess1dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT Our Pasts - I (History) — Class 6 (English medium). Full curriculum covering all 9 chapters.",
+    "description": "Official NCERT Our Pasts - I (History) — Class 6 (English medium). Full curriculum covering all 11 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/fess1cc.jpg",
     "chapters": [
       {
@@ -2762,61 +2960,73 @@ export const ncertBooks = [
       },
       {
         "id": "01",
-        "name": "1. Hunting-Gathering to Growing Food",
+        "name": "1. What, Where, How and When?",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess101.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess1/fess101.pdf"
       },
       {
         "id": "02",
-        "name": "2. In the Earliest Cities",
+        "name": "2. From Hunting-Gathering to Growing Food",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess102.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess1/fess102.pdf"
       },
       {
         "id": "03",
-        "name": "3. What Books and Burials Tell Us",
+        "name": "3. In the Earliest Cities",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess103.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess1/fess103.pdf"
       },
       {
         "id": "04",
-        "name": "4. Kingdoms, Kings and an Early Republic",
+        "name": "4. What Books and Burials Tell Us",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess104.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess1/fess104.pdf"
       },
       {
         "id": "05",
-        "name": "5. New Questions and Ideas",
+        "name": "5. Kingdoms, Kings and an Early Republic",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess105.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess1/fess105.pdf"
       },
       {
         "id": "06",
-        "name": "6. From a Kingdom to an Empire (Ashoka)",
+        "name": "6. New Questions and Ideas",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess106.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess1/fess106.pdf"
       },
       {
         "id": "07",
-        "name": "7. Villages, Towns and Trades",
+        "name": "7. Ashoka, the Emperor Who Gave Up War",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess107.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess1/fess107.pdf"
       },
       {
         "id": "08",
-        "name": "8. New Empires and Kingdoms",
+        "name": "8. Vital Villages, Thriving Towns",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess108.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess1/fess108.pdf"
       },
       {
         "id": "09",
-        "name": "9. Buildings, Paintings and Books",
+        "name": "9. Traders, Kings and Pilgrims",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess109.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess1/fess109.pdf"
       },
       {
+        "id": "10",
+        "name": "10. New Empires and Kingdoms",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess110.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess1/fess110.pdf"
+      },
+      {
+        "id": "11",
+        "name": "11. Buildings, Paintings and Books",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess111.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess1/fess111.pdf"
+      },
+      {
         "id": "an",
-        "name": "10. Answers & Solutions",
+        "name": "12. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess1/fess1an.pdf"
       }
@@ -2835,7 +3045,7 @@ export const ncertBooks = [
     "medium": "English",
     "url": "https://ncert.nic.in/textbook/pdf/fess2dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT The Earth Our Habitat (Geography) — Class 6 (English medium). Full curriculum covering all 6 chapters.",
+    "description": "Official NCERT The Earth Our Habitat (Geography) — Class 6 (English medium). Full curriculum covering all 8 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/fess2cc.jpg",
     "chapters": [
       {
@@ -2876,13 +3086,25 @@ export const ncertBooks = [
       },
       {
         "id": "06",
-        "name": "6. Our Country - India",
+        "name": "6. Major Landforms of the Earth",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess206.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess2/fess206.pdf"
       },
       {
+        "id": "07",
+        "name": "7. Our Country – India",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess207.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess2/fess207.pdf"
+      },
+      {
+        "id": "08",
+        "name": "8. India: Climate, Vegetation and Wildlife",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess208.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess2/fess208.pdf"
+      },
+      {
         "id": "an",
-        "name": "7. Answers & Solutions",
+        "name": "9. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess2an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess2/fess2an.pdf"
       }
@@ -2901,7 +3123,7 @@ export const ncertBooks = [
     "medium": "English",
     "url": "https://ncert.nic.in/textbook/pdf/fess3dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT Social and Political Life - I (Civics) — Class 6 (English medium). Full curriculum covering all 8 chapters.",
+    "description": "Official NCERT Social and Political Life - I (Civics) — Class 6 (English medium). Full curriculum covering all 9 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/fess3cc.jpg",
     "chapters": [
       {
@@ -2930,37 +3152,43 @@ export const ncertBooks = [
       },
       {
         "id": "04",
-        "name": "4. Panchayati Raj",
+        "name": "4. Key Elements of a Democratic Government",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess304.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess3/fess304.pdf"
       },
       {
         "id": "05",
-        "name": "5. Rural Administration",
+        "name": "5. Panchayati Raj",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess305.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess3/fess305.pdf"
       },
       {
         "id": "06",
-        "name": "6. Urban Administration",
+        "name": "6. Rural Administration",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess306.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess3/fess306.pdf"
       },
       {
         "id": "07",
-        "name": "7. Rural Livelihoods",
+        "name": "7. Urban Administration",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess307.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess3/fess307.pdf"
       },
       {
         "id": "08",
-        "name": "8. Urban Livelihoods",
+        "name": "8. Rural Livelihoods",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess308.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess3/fess308.pdf"
       },
       {
+        "id": "09",
+        "name": "9. Urban Livelihoods",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess309.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess3/fess309.pdf"
+      },
+      {
         "id": "an",
-        "name": "9. Answers & Solutions",
+        "name": "10. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fess3an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fess3/fess3an.pdf"
       }
@@ -3057,7 +3285,7 @@ export const ncertBooks = [
     "medium": "English",
     "url": "https://ncert.nic.in/textbook/pdf/fehl1dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT Honeysuckle — Class 6 (English medium). Full curriculum covering all 8 chapters.",
+    "description": "Official NCERT Honeysuckle — Class 6 (English medium). Full curriculum covering all 10 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/fehl1cc.jpg",
     "chapters": [
       {
@@ -3110,13 +3338,25 @@ export const ncertBooks = [
       },
       {
         "id": "08",
-        "name": "8. The Banyan Tree",
+        "name": "8. A Game of Chance",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fehl108.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fehl1/fehl108.pdf"
       },
       {
+        "id": "09",
+        "name": "9. Desert Animals",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fehl109.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fehl1/fehl109.pdf"
+      },
+      {
+        "id": "10",
+        "name": "10. The Banyan Tree",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fehl110.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fehl1/fehl110.pdf"
+      },
+      {
         "id": "an",
-        "name": "9. Answers & Solutions",
+        "name": "11. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fehl1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fehl1/fehl1an.pdf"
       }
@@ -3213,7 +3453,7 @@ export const ncertBooks = [
     "medium": "Hindi",
     "url": "https://ncert.nic.in/textbook/pdf/fhvs1dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT वसंत भाग 1 — Class 6 (Hindi medium). Full curriculum covering all 10 chapters.",
+    "description": "Official NCERT वसंत भाग 1 — Class 6 (Hindi medium). Full curriculum covering all 17 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/fhvs1cc.jpg",
     "chapters": [
       {
@@ -3248,43 +3488,85 @@ export const ncertBooks = [
       },
       {
         "id": "05",
-        "name": "5. साथी हाथ बढ़ाना",
+        "name": "5. अक्षरों का महत्त्व",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs105.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs105.pdf"
       },
       {
         "id": "06",
-        "name": "6. ऐसे-ऐसे",
+        "name": "6. पार नज़र के",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs106.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs106.pdf"
       },
       {
         "id": "07",
-        "name": "7. टिकट अलबम",
+        "name": "7. साथी हाथ बढ़ाना",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs107.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs107.pdf"
       },
       {
         "id": "08",
-        "name": "8. झाँसी की रानी",
+        "name": "8. ऐसे-ऐसे",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs108.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs108.pdf"
       },
       {
         "id": "09",
-        "name": "9. जो देखकर भी नहीं देखते",
+        "name": "9. टिकट अलबम",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs109.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs109.pdf"
       },
       {
         "id": "10",
-        "name": "10. संसार पुस्तक है",
+        "name": "10. झाँसी की रानी",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs110.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs110.pdf"
       },
       {
+        "id": "11",
+        "name": "11. जो देखकर भी नहीं देखते",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs111.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs111.pdf"
+      },
+      {
+        "id": "12",
+        "name": "12. संसार पुस्तक है",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs112.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs112.pdf"
+      },
+      {
+        "id": "13",
+        "name": "13. मैं सबसे छोटी होऊँ",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs113.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs113.pdf"
+      },
+      {
+        "id": "14",
+        "name": "14. लोकगीत",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs114.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs114.pdf"
+      },
+      {
+        "id": "15",
+        "name": "15. नौकर",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs115.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs115.pdf"
+      },
+      {
+        "id": "16",
+        "name": "16. वन के मार्ग में",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs116.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs116.pdf"
+      },
+      {
+        "id": "17",
+        "name": "17. साँस-साँस में बाँस",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs117.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs117.pdf"
+      },
+      {
         "id": "an",
-        "name": "11. Answers & Solutions",
+        "name": "18. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fhvs1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fhvs1/fhvs1an.pdf"
       }
@@ -3303,7 +3585,7 @@ export const ncertBooks = [
     "medium": "Sanskrit",
     "url": "https://ncert.nic.in/textbook/pdf/fskr1dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT रुचिरा प्रथम भाग — Class 6 (संस्कृत) (Sanskrit medium). Full curriculum covering all 10 chapters.",
+    "description": "Official NCERT रुचिरा प्रथम भाग — Class 6 (संस्कृत) (Sanskrit medium). Full curriculum covering all 15 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/fskr1cc.jpg",
     "chapters": [
       {
@@ -3373,8 +3655,38 @@ export const ncertBooks = [
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fskr1/fskr110.pdf"
       },
       {
+        "id": "11",
+        "name": "11. पुष्पोत्सवः",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fskr111.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fskr1/fskr1111.pdf"
+      },
+      {
+        "id": "12",
+        "name": "12. दशमः त्वम् असि",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fskr112.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fskr1/fskr1112.pdf"
+      },
+      {
+        "id": "13",
+        "name": "13. विमानयानं रचयाम",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fskr113.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fskr1/fskr1113.pdf"
+      },
+      {
+        "id": "14",
+        "name": "14. अहह आः च",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fskr114.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fskr1/fskr1114.pdf"
+      },
+      {
+        "id": "15",
+        "name": "15. मातुलचन्द्रः",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fskr115.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fskr1/fskr1115.pdf"
+      },
+      {
         "id": "an",
-        "name": "11. Answers & Solutions",
+        "name": "16. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/fskr1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fskr1/fskr1an.pdf"
       }
@@ -3915,7 +4227,7 @@ export const ncertBooks = [
     "medium": "Hindi",
     "url": "https://ncert.nic.in/textbook/pdf/ghvs1dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT वसंत भाग 2 — Class 7 (Hindi medium). Full curriculum covering all 10 chapters.",
+    "description": "Official NCERT वसंत भाग 2 — Class 7 (Hindi medium). Full curriculum covering all 15 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/ghvs1cc.jpg",
     "chapters": [
       {
@@ -3932,61 +4244,91 @@ export const ncertBooks = [
       },
       {
         "id": "02",
-        "name": "2. दादी माँ",
+        "name": "2. हिमालय की बेटियाँ",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs102.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs102.pdf"
       },
       {
         "id": "03",
-        "name": "3. हिमालय की बेटियां",
+        "name": "3. कठपुतली",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs103.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs103.pdf"
       },
       {
         "id": "04",
-        "name": "4. कठपुतली",
+        "name": "4. मिठाईवाला",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs104.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs104.pdf"
       },
       {
         "id": "05",
-        "name": "5. मीठाईवाला",
+        "name": "5. पापा खो गए",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs105.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs105.pdf"
       },
       {
         "id": "06",
-        "name": "6. रक्त और हमारा शरीर",
+        "name": "6. शाम - एक किसान",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs106.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs106.pdf"
       },
       {
         "id": "07",
-        "name": "7. पापा खो गए",
+        "name": "7. अपूर्व अनुभव",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs107.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs107.pdf"
       },
       {
         "id": "08",
-        "name": "8. शाम - एक किसान",
+        "name": "8. रहीम के दोहे",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs108.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs108.pdf"
       },
       {
         "id": "09",
-        "name": "9. चिड़िया की बच्ची",
+        "name": "9. एक तिनका",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs109.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs109.pdf"
       },
       {
         "id": "10",
-        "name": "10. अपूर्व अनुभव",
+        "name": "10. खानपान की बदलती तस्वीर",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs110.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs110.pdf"
       },
       {
+        "id": "11",
+        "name": "11. नीलकंठ",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs111.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs111.pdf"
+      },
+      {
+        "id": "12",
+        "name": "12. भोर और बरखा",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs112.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs112.pdf"
+      },
+      {
+        "id": "13",
+        "name": "13. वीर कुँवर सिंह",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs113.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs113.pdf"
+      },
+      {
+        "id": "14",
+        "name": "14. संघर्ष के कारण मैं तुनुकमिज़ाज हो गया: धनराज",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs114.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs114.pdf"
+      },
+      {
+        "id": "15",
+        "name": "15. आश्रम का अनुमानित व्यय",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs115.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs115.pdf"
+      },
+      {
         "id": "an",
-        "name": "11. Answers & Solutions",
+        "name": "16. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/ghvs1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ghvs1/ghvs1an.pdf"
       }
@@ -4005,7 +4347,7 @@ export const ncertBooks = [
     "medium": "Sanskrit",
     "url": "https://ncert.nic.in/textbook/pdf/gskr1dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT रुचिरा द्वितीय भाग — Class 7 (संस्कृत) (Sanskrit medium). Full curriculum covering all 8 chapters.",
+    "description": "Official NCERT रुचिरा द्वितीय भाग — Class 7 (संस्कृत) (Sanskrit medium). Full curriculum covering all 13 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/gskr1cc.jpg",
     "chapters": [
       {
@@ -4058,13 +4400,43 @@ export const ncertBooks = [
       },
       {
         "id": "08",
-        "name": "8. अहह आः च",
+        "name": "8. अहमपि विद्यालयं गमिष्यामि",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/gskr108.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/gskr1/gskr108.pdf"
       },
       {
+        "id": "09",
+        "name": "9. विश्वबन्धुत्वम्",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/gskr109.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/gskr1/gskr109.pdf"
+      },
+      {
+        "id": "10",
+        "name": "10. समवायो हि दुर्जयः",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/gskr110.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/gskr1/gskr110.pdf"
+      },
+      {
+        "id": "11",
+        "name": "11. विद्याधनम्",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/gskr111.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/gskr1/gskr111.pdf"
+      },
+      {
+        "id": "12",
+        "name": "12. अमृतं संस्कृतम्",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/gskr112.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/gskr1/gskr112.pdf"
+      },
+      {
+        "id": "13",
+        "name": "13. लालनगीतम्",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/gskr113.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/gskr1/gskr113.pdf"
+      },
+      {
         "id": "an",
-        "name": "9. Answers & Solutions",
+        "name": "14. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/gskr1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/gskr1/gskr1an.pdf"
       }
@@ -11008,7 +11380,8 @@ export const ncertBooks = [
   },
   {
     "id": "ncert-fecu1",
-    "title": "Science — Class 6",
+    "code": "fecu1",
+    "title": "Curiosity — Class 6",
     "source": "NCERT",
     "subject": "Science",
     "level": "Class 6",
@@ -11017,9 +11390,95 @@ export const ncertBooks = [
     "medium": "English",
     "url": "https://ncert.nic.in/textbook/pdf/fecu1dd.zip",
     "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT textbook (English medium). Download complete book from ncert.nic.in.",
+    "description": "Official NCERT Curiosity — Class 6 (English medium). Full curriculum covering all 12 chapters.",
     "coverUrl": "https://ncert.nic.in/textbook/pdf/fecu1cc.jpg",
-    "classLevel": 6
+    "classLevel": 6,
+    "chapters": [
+      {
+        "id": "ps",
+        "name": "0. Prelims & Index",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu1ps.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu1ps.pdf"
+      },
+      {
+        "id": "01",
+        "name": "1. The Wonderful World of Science",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu101.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu101.pdf"
+      },
+      {
+        "id": "02",
+        "name": "2. Diversity in the Living World",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu102.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu102.pdf"
+      },
+      {
+        "id": "03",
+        "name": "3. Mindful Eating: A Path to a Healthy Body",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu103.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu103.pdf"
+      },
+      {
+        "id": "04",
+        "name": "4. Exploring Magnets",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu104.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu104.pdf"
+      },
+      {
+        "id": "05",
+        "name": "5. Measurement of Length and Motion",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu105.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu105.pdf"
+      },
+      {
+        "id": "06",
+        "name": "6. Materials Around Us",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu106.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu106.pdf"
+      },
+      {
+        "id": "07",
+        "name": "7. Temperature and its Measurement",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu107.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu107.pdf"
+      },
+      {
+        "id": "08",
+        "name": "8. A Journey through States of Water",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu108.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu108.pdf"
+      },
+      {
+        "id": "09",
+        "name": "9. Methods of Separation in Everyday Life",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu109.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu109.pdf"
+      },
+      {
+        "id": "10",
+        "name": "10. Living Creatures: Exploring their Characteristics",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu110.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu110.pdf"
+      },
+      {
+        "id": "11",
+        "name": "11. Nature's Treasures",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu111.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu111.pdf"
+      },
+      {
+        "id": "12",
+        "name": "12. Beyond Earth",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu112.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu112.pdf"
+      },
+      {
+        "id": "an",
+        "name": "13. Answers & Solutions",
+        "pdfUrl": "https://ncert.nic.in/textbook/pdf/fecu1an.pdf",
+        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/fecu1/fecu1an.pdf"
+      }
+    ]
   },
   {
     "id": "ncert-fhcu1",

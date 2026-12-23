@@ -47,7 +47,7 @@ export function DownloadPDFButton({ url, cloudUrl, filename, label, className = 
   );
 }
 
-export function PDFReader({ book = null, chapters = [], saved = [], toggle = () => { } }) {
+export function PDFReader({ book = null, chapters = [], saved = [], toggle = () => { }, initialChapterId = '' }) {
   const navigate = useNavigate();
   const { isLoggedIn, user } = useAuth();
   const b = book;
@@ -77,6 +77,12 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
 
   const [activeChapIdx, setActiveChapIdx] = useState(() => {
     if (!book || !Array.isArray(chapters) || chapters.length === 0) return 0;
+    if (initialChapterId) {
+      const wanted = String(initialChapterId).trim();
+      const padded = /^\d+$/.test(wanted) ? wanted.padStart(2, '0') : wanted;
+      const requested = chapters.findIndex((ch) => String(ch?.id) === wanted || String(ch?.id) === padded);
+      if (requested >= 0) return requested;
+    }
     try {
       const progressMap = JSON.parse(localStorage.getItem('eduvault-progress') || '{}');
       const savedPage = Number(progressMap?.[book.id]?.page);
