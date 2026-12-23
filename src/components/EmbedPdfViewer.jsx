@@ -80,6 +80,7 @@ export function loadEmbedPdfScript() {
 export function EmbedPdfViewer({
   url,
   cloudUrl,
+  officialUrl,
   title,
   theme = 'light',
   className = 'embedpdf-container',
@@ -88,12 +89,16 @@ export function EmbedPdfViewer({
   onError,
 }) {
   const [isScriptReady, setIsScriptReady] = useState(false);
+  const [isPdfVerified, setIsPdfVerified] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const [docError, setDocError] = useState(null);
+  const [retryNonce, setRetryNonce] = useState(0);
   const elementRef = useRef(null);
 
   // 1. Resolve proxy URL with CORS headers enabled
   const targetPdfUrl = cloudUrl || url;
   const activePdfSource = targetPdfUrl ? proxyUrl(targetPdfUrl) : null;
+  const fallbackExternalUrl = officialUrl || targetPdfUrl;
 
   // 2. Load EmbedPDF script asynchronously
   useEffect(() => {
@@ -115,10 +120,50 @@ export function EmbedPdfViewer({
     };
   }, [onError]);
 
-  // 3. Attach properties and event listeners to the custom element
+  // 3. Pre-verify PDF stream through proxy (warms server cache & catches 403/502 cleanly)
+  useEffect(() => {
+    if (!activePdfSource) {
+      setDocError('No PDF document URL is configured for this resource.');
+      setIsPdfVerified(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    let isMounted = true;
+    setDocError(null);
+    setIsPdfVerified(false);
+
+    fetch(activePdfSource, {
+      headers: { Range: 'bytes=0-15' },
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          let detail = `Server returned HTTP ${res.status}`;
+          try {
+            const data = await res.json();
+            if (data?.details || data?.error) detail = data.details || data.error;
+          } catch { }
+          throw new Error(detail);
+        }
+        if (isMounted) setIsPdfVerified(true);
+      })
+      .catch((err) => {
+        if (err.name === 'AbortError' || !isMounted) return;
+        setDocError(err.message || 'The document could not be loaded.');
+        if (onError) onError(err);
+      });
+
+    return () => {
+      isMounted = false;
+      controller.abort();
+    };
+  }, [activePdfSource, retryNonce, onError]);
+
+  // 4. Attach properties and event listeners to the custom element
   useEffect(() => {
     const el = elementRef.current;
-    if (!el || !isScriptReady || !activePdfSource) return;
+    if (!el || !isScriptReady || !isPdfVerified || !activePdfSource) return;
 
     try {
       // Set properties on the custom element
@@ -136,40 +181,76 @@ export function EmbedPdfViewer({
     } catch (err) {
       console.warn('[EmbedPDF] Config error:', err);
     }
-  }, [isScriptReady, activePdfSource, theme, onReady]);
+  }, [isScriptReady, isPdfVerified, activePdfSource, theme, onReady]);
 
-  // Fallback state if CDN script fails
-  if (loadError) {
+  // Fallback state if CDN script or PDF fetch fails
+  if (loadError || docError) {
+    const isScriptError = Boolean(loadError);
     return (
       <div style={{
-        padding: '32px',
-        textAlign: 'center',
-        background: '#f8fafc',
-        borderRadius: '12px',
-        border: '1px solid #e2e8f0',
-        margin: '24px',
+        width: '100%',
+        height: '100%',
+        minHeight: '520px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '24px',
+        background: 'var(--surface-subtle)',
       }}>
-        <p style={{ fontWeight: 700, color: '#0f172a', marginBottom: '8px' }}>
-          ⚠️ EmbedPDF WebAssembly engine could not be loaded
-        </p>
-        <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '16px' }}>
-          Your network connection may be blocking the external engine script.
-        </p>
-        <a
-          href={targetPdfUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="action-btn active"
-          style={{ textDecoration: 'none', display: 'inline-block' }}
-        >
-          Open PDF in New Tab
-        </a>
+        <div style={{
+          maxWidth: '460px',
+          width: '100%',
+          padding: '32px',
+          textAlign: 'center',
+          background: 'var(--card)',
+          borderRadius: 'var(--radius-lg)',
+          border: '1px solid var(--line)',
+          boxShadow: 'var(--shadow-sm)',
+        }}>
+          <div style={{ display: 'inline-flex', color: 'var(--warning)', marginBottom: '12px' }} aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+          </div>
+          <p style={{ fontWeight: 700, fontSize: '16px', color: 'var(--ink)', marginBottom: '8px' }}>
+            {isScriptError ? 'EmbedPDF WebAssembly engine could not be loaded' : 'Unable to open PDF inside viewer'}
+          </p>
+          <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '20px', lineHeight: 1.55 }}>
+            {isScriptError
+              ? 'Your network connection may be blocking the external engine script.'
+              : docError}
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
+            {!isScriptError && (
+              <button
+                type="button"
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="detail-button-secondary"
+              >
+                Try Again
+              </button>
+            )}
+            {fallbackExternalUrl && (
+              <a
+                href={fallbackExternalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="detail-button detail-primary-cta"
+                style={{ textDecoration: 'none' }}
+              >
+                Open Official Source ↗
+              </a>
+            )}
+          </div>
+        </div>
       </div>
     );
   }
 
   // Loading skeleton state
-  if (!isScriptReady) {
+  if (!isScriptReady || !isPdfVerified) {
     return (
       <div style={{
         width: '100%',
@@ -179,21 +260,21 @@ export function EmbedPdfViewer({
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#f8fafc',
+        background: 'var(--surface-subtle)',
         gap: '16px',
       }}>
         <div style={{
           width: '42px',
           height: '42px',
-          border: '3px solid #e2e8f0',
-          borderTopColor: '#0d9488',
+          border: '3px solid var(--line)',
+          borderTopColor: 'var(--accent)',
           borderRadius: '50%',
           animation: 'spin 0.8s linear infinite',
         }} />
-        <p style={{ fontSize: '14px', fontWeight: 600, color: '#475569' }}>
-          Initializing EmbedPDF Engine…
+        <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink2)' }}>
+          {!isScriptReady ? 'Initializing EmbedPDF Engine…' : 'Loading PDF Document…'}
         </p>
-        <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+        <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
           {title || 'Loading document'}
         </span>
       </div>

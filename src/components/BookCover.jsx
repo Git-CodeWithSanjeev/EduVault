@@ -1,6 +1,11 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 export function BookCover({ item }) {
+  const uid = useId().replace(/:/g, '');
+  const physicSunId = `physicSun-${uid}`;
+  const chemBall1Id = `chemBall1-${uid}`;
+  const chemBall2Id = `chemBall2-${uid}`;
+  const chemBall3Id = `chemBall3-${uid}`;
   const [imgError, setImgError] = React.useState(false);
   const s = ((item.subject || '') + ' ' + (item.category || '') + ' ' + (item.title || '')).toLowerCase();
 
@@ -11,13 +16,14 @@ export function BookCover({ item }) {
   if (hasValidExternalCover) {
     return (
       <div
+        className="book-cover-frame"
         style={{
           width: '100%',
           aspectRatio: isOpenStax ? '1 / 1' : '3 / 4',
           borderRadius: '12px',
           overflow: 'hidden',
           position: 'relative',
-          background: isOpenStax ? '#f8fafc' : '#0f172a',
+          background: isOpenStax ? 'var(--surface-subtle)' : '#0f172a',
           boxShadow: '0 4px 14px rgba(0,0,0,0.08)',
         }}
       >
@@ -68,7 +74,7 @@ export function BookCover({ item }) {
     artworkSvg = (
       <svg viewBox="0 0 200 120" style={{ width: '100%', height: '100%' }}>
         <defs>
-          <radialGradient id="physicSun" cx="50%" cy="50%" r="50%">
+          <radialGradient id={physicSunId} cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#fef08a" />
             <stop offset="40%" stopColor="#f97316" />
             <stop offset="100%" stopColor="#dc2626" stopOpacity="0.8" />
@@ -78,7 +84,7 @@ export function BookCover({ item }) {
         <path d="M-10,80 Q45,110 110,65 T210,80" fill="none" stroke="#c084fc" strokeWidth="2" opacity="0.75" />
         <path d="M-10,60 Q50,20 120,70 T210,50" fill="none" stroke="#38bdf8" strokeWidth="1.8" opacity="0.6" />
         <path d="M-10,100 Q60,60 130,95 T210,75" fill="none" stroke="#f472b6" strokeWidth="1.5" opacity="0.55" />
-        <circle cx="115" cy="76" r="16" fill="url(#physicSun)" filter="drop-shadow(0 0 10px #f97316)" />
+        <circle cx="115" cy="76" r="16" fill={`url(#${physicSunId})`} filter="drop-shadow(0 0 10px #f97316)" />
         <circle cx="160" cy="85" r="4" fill="#a78bfa" opacity="0.8" />
         <circle cx="70" cy="55" r="3" fill="#38bdf8" opacity="0.8" />
       </svg>
@@ -89,17 +95,17 @@ export function BookCover({ item }) {
     artworkSvg = (
       <svg viewBox="0 0 200 120" style={{ width: '100%', height: '100%' }}>
         <defs>
-          <radialGradient id="chemBall1" cx="35%" cy="35%" r="65%">
+          <radialGradient id={chemBall1Id} cx="35%" cy="35%" r="65%">
             <stop offset="0%" stopColor="#fed7aa" />
             <stop offset="60%" stopColor="#f97316" />
             <stop offset="100%" stopColor="#9a3412" />
           </radialGradient>
-          <radialGradient id="chemBall2" cx="35%" cy="35%" r="65%">
+          <radialGradient id={chemBall2Id} cx="35%" cy="35%" r="65%">
             <stop offset="0%" stopColor="#fef08a" />
             <stop offset="70%" stopColor="#eab308" />
             <stop offset="100%" stopColor="#854d0e" />
           </radialGradient>
-          <radialGradient id="chemBall3" cx="35%" cy="35%" r="65%">
+          <radialGradient id={chemBall3Id} cx="35%" cy="35%" r="65%">
             <stop offset="0%" stopColor="#fca5a5" />
             <stop offset="65%" stopColor="#ef4444" />
             <stop offset="100%" stopColor="#7f1d1d" />
@@ -109,11 +115,11 @@ export function BookCover({ item }) {
         <line x1="120" y1="70" x2="155" y2="95" stroke="#ffedd5" strokeWidth="5" strokeLinecap="round" opacity="0.8" />
         <line x1="120" y1="70" x2="110" y2="35" stroke="#ffedd5" strokeWidth="5" strokeLinecap="round" opacity="0.8" />
         <line x1="120" y1="70" x2="165" y2="55" stroke="#ffedd5" strokeWidth="5" strokeLinecap="round" opacity="0.8" />
-        <circle cx="75" cy="85" r="13" fill="url(#chemBall2)" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.3))" />
-        <circle cx="110" cy="35" r="10" fill="url(#chemBall1)" filter="drop-shadow(0 3px 5px rgba(0,0,0,0.3))" />
-        <circle cx="165" cy="55" r="11" fill="url(#chemBall2)" filter="drop-shadow(0 3px 5px rgba(0,0,0,0.3))" />
-        <circle cx="155" cy="95" r="10" fill="url(#chemBall1)" filter="drop-shadow(0 3px 5px rgba(0,0,0,0.3))" />
-        <circle cx="120" cy="70" r="18" fill="url(#chemBall3)" filter="drop-shadow(0 6px 10px rgba(0,0,0,0.35))" />
+        <circle cx="75" cy="85" r="13" fill={`url(#${chemBall2Id})`} filter="drop-shadow(0 4px 6px rgba(0,0,0,0.3))" />
+        <circle cx="110" cy="35" r="10" fill={`url(#${chemBall1Id})`} filter="drop-shadow(0 3px 5px rgba(0,0,0,0.3))" />
+        <circle cx="165" cy="55" r="11" fill={`url(#${chemBall2Id})`} filter="drop-shadow(0 3px 5px rgba(0,0,0,0.3))" />
+        <circle cx="155" cy="95" r="10" fill={`url(#${chemBall1Id})`} filter="drop-shadow(0 3px 5px rgba(0,0,0,0.3))" />
+        <circle cx="120" cy="70" r="18" fill={`url(#${chemBall3Id})`} filter="drop-shadow(0 6px 10px rgba(0,0,0,0.35))" />
       </svg>
     );
   } else if (s.includes('bio') || s.includes('life') || s.includes('environ') || s.includes('botan') || s.includes('zool')) {
@@ -202,6 +208,7 @@ export function BookCover({ item }) {
 
   return (
     <div
+      className="book-cover-frame"
       style={{
         width: '100%',
         aspectRatio: '3 / 4',
@@ -216,6 +223,7 @@ export function BookCover({ item }) {
         color: '#ffffff',
         boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
         userSelect: 'none',
+        boxSizing: 'border-box',
       }}
     >
       {/* 3D Spine Fold Effect on Left */}
@@ -292,10 +300,12 @@ export function BookCover({ item }) {
           position: 'relative',
           width: '100%',
           height: '52%',
+          minHeight: 0,
           pointerEvents: 'none',
           zIndex: 1,
           marginTop: 'auto',
           overflow: 'hidden',
+          flexShrink: 0,
         }}
       >
         {artworkSvg}

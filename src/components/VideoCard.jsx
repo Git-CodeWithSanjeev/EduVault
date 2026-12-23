@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { Link, useNavigate } from '../utils/routerCompat';
 import { fetchYouTubePlaylistItems, fetchYouTubePlaylistDetails } from '../services/youtubeApi';
 import { useVideoLearning } from '../hooks/useVideoLearning';
@@ -12,6 +12,9 @@ import { triggerAuthPrompt } from '../utils/authPrompt';
  * Displays video & playlist cards with direct navigation to the dedicated Video Details Learning Page.
  */
 export const VideoCard = React.memo(function VideoCard({ video }) {
+  const uid = useId().replace(/:/g, '');
+  const qGlowId = `qGlow-${uid}`;
+  const chemGlowId = `chemFlaskGlow-${uid}`;
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
   const { getCourseProgress, isSaved, toggleSave } = useVideoLearning();
@@ -136,7 +139,7 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
         <svg viewBox="0 0 320 180" style={{ width: '100%', height: '100%', objectFit: 'cover' }}>
           <rect width="320" height="180" fill="#080f1e" />
           <defs>
-            <radialGradient id="qGlow" cx="50%" cy="50%" r="50%">
+            <radialGradient id={qGlowId} cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#f59e0b" stopOpacity="1" />
               <stop offset="35%" stopColor="#ea580c" stopOpacity="0.8" />
               <stop offset="100%" stopColor="#080f1e" stopOpacity="0" />
@@ -152,7 +155,7 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
           <circle cx="110" cy="120" r="3.5" fill="#f472b6" />
           <circle cx="210" cy="60" r="3.5" fill="#f472b6" />
           {/* Glowing Center Core */}
-          <circle cx="160" cy="90" r="38" fill="url(#qGlow)" />
+          <circle cx="160" cy="90" r="38" fill={`url(#${qGlowId})`} />
           <circle cx="160" cy="90" r="14" fill="#fef08a" />
           <circle cx="160" cy="90" r="9" fill="#f59e0b" />
         </svg>
@@ -163,7 +166,7 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
         <svg viewBox="0 0 320 180" style={{ width: '100%', height: '100%', objectFit: 'cover' }}>
           <rect width="320" height="180" fill="#041b24" />
           <defs>
-            <radialGradient id="chemFlaskGlow" cx="50%" cy="50%" r="50%">
+            <radialGradient id={chemGlowId} cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#fef08a" stopOpacity="0.95" />
               <stop offset="60%" stopColor="#eab308" stopOpacity="0.8" />
               <stop offset="100%" stopColor="#ca8a04" stopOpacity="0.1" />
@@ -172,7 +175,7 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
           {/* Erlenmeyer Flask */}
           <path d="M148 55 L158 55 L158 75 L130 130 C125 140 132 148 142 148 L178 148 C188 148 195 140 190 130 L162 75 L162 55 L172 55" stroke="#67e8f9" strokeWidth="2.5" fill="none" opacity="0.8" />
           {/* Glowing Liquid in Flask */}
-          <path d="M136 122 L142 110 Q160 115 178 110 L184 122 C188 130 184 144 176 144 L144 144 C136 144 132 130 136 122 Z" fill="url(#chemFlaskGlow)" />
+          <path d="M136 122 L142 110 Q160 115 178 110 L184 122 C188 130 184 144 176 144 L144 144 C136 144 132 130 136 122 Z" fill={`url(#${chemGlowId})`} />
           {/* Bubbles */}
           <circle cx="155" cy="120" r="3" fill="#ffffff" opacity="0.8" />
           <circle cx="165" cy="128" r="2.5" fill="#ffffff" opacity="0.7" />
@@ -242,43 +245,12 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
           ))}
 
           {/* Single Level Badge (UG on right, or Class on left) */}
-          {isRightBadge ? (
-            <span
-              style={{
-                position: 'absolute',
-                top: '8px',
-                right: '8px',
-                zIndex: 3,
-                background: '#047857',
-                color: '#ffffff',
-                fontSize: '10px',
-                fontWeight: 700,
-                padding: '2px 7px',
-                borderRadius: '5px',
-                letterSpacing: '0.2px',
-              }}
-            >
-              {levelBadge}
-            </span>
-          ) : (
-            <span
-              style={{
-                position: 'absolute',
-                top: '8px',
-                left: '8px',
-                zIndex: 3,
-                background: '#0369a1',
-                color: '#ffffff',
-                fontSize: '10px',
-                fontWeight: 700,
-                padding: '2px 7px',
-                borderRadius: '5px',
-                letterSpacing: '0.2px',
-              }}
-            >
-              {levelBadge}
-            </span>
-          )}
+          <span
+            className={`video-level-badge ${isRightBadge ? 'ug' : ''}`}
+            style={isRightBadge ? { right: '8px' } : { left: '8px' }}
+          >
+            {levelBadge}
+          </span>
 
           {/* Centered Circular Play Button */}
           <div
@@ -327,7 +299,9 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
               whiteSpace: 'nowrap',
             }}
           >
-            <span style={{ fontSize: '9px' }}>▶</span>
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
             <span>{durationText}</span>
           </div>
         </Link>
@@ -337,99 +311,53 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
       <div className="video-card-body">
         <div>
           {/* Title (2-line clamp) */}
-          <h3
-            style={{
-              fontSize: '14px',
-              fontWeight: 800,
-              color: '#0f172a',
-              lineHeight: 1.35,
-              margin: '0 0 6px',
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
-              minHeight: '38px',
-            }}
-            title={displayTitle}
-          >
+          <h3 className="video-card-title" title={displayTitle}>
             <Link to={videoDetailsUrl} style={{ color: 'inherit', textDecoration: 'none' }}>
               {displayTitle}
             </Link>
           </h3>
 
           {/* Clean 2-Line Description */}
-          <p
-            style={{
-              fontSize: '11.5px',
-              color: '#64748b',
-              lineHeight: 1.5,
-              margin: '0 0 10px',
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
-              minHeight: '34px',
-            }}
-          >
+          <p className="video-card-desc">
             {initialObj.whyHighQuality || video.description || 'Structured academic masterclass covering core theory, proofs, and real-world problem sets.'}
           </p>
 
           {/* Progress Bar (if course in progress) */}
           {progressPercent > 0 && (
             <div style={{ margin: '0 0 8px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', color: '#0F5E53', fontWeight: 700, marginBottom: '3px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--accent)', fontWeight: 700, marginBottom: '3px' }}>
                 <span>Progress</span>
                 <span>{progressPercent}%</span>
               </div>
-              <div style={{ height: '4px', background: '#E6F4F1', borderRadius: '3px', overflow: 'hidden' }}>
-                <div style={{ width: `${progressPercent}%`, height: '100%', background: '#0F5E53', transition: 'width 0.3s ease' }} />
+              <div style={{ height: '4px', background: 'var(--tonal)', borderRadius: '3px', overflow: 'hidden' }}>
+                <div style={{ width: `${progressPercent}%`, height: '100%', background: 'var(--accent)', transition: 'width 0.3s ease' }} />
               </div>
             </div>
           )}
         </div>
 
-        {/* Creator Footer matching mockup */}
-        <div
-          style={{
-            marginTop: 'auto',
-            paddingTop: '8px',
-            borderTop: '1px solid #f1f5f9',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            minWidth: 0,
-          }}
-        >
-          <div
-            style={{
-              width: '20px',
-              height: '20px',
-              borderRadius: '50%',
-              background: '#E6F4F1',
-              color: '#0F5E53',
-              fontSize: '10px',
-              fontWeight: 800,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            {(displayChannel || 'C').slice(0, 1).toUpperCase()}
+        {/* Creator Footer + Bookmark Action */}
+        <div className="video-card-footer">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+            <div className="video-creator-avatar" aria-hidden="true">
+              {(displayChannel || 'C').slice(0, 1).toUpperCase()}
+            </div>
+            <span className="video-creator-name" title={displayChannel}>
+              {displayChannel}
+            </span>
           </div>
-          <span
-            style={{
-              fontSize: '11px',
-              fontWeight: 600,
-              color: '#475569',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-            title={displayChannel}
+          <button
+            type="button"
+            className={`video-save-btn ${saved ? 'saved' : ''}`}
+            onClick={handleSaveClick}
+            aria-label={saved ? 'Remove course from My Library' : 'Save course to My Library'}
+            aria-pressed={saved}
+            title={saved ? 'Saved in My Library' : 'Save course'}
           >
-            Creator: {displayChannel}
-          </span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
+          </button>
         </div>
       </div>
     </div>

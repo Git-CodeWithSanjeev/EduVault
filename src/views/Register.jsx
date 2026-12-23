@@ -26,9 +26,11 @@ export function Register() {
     loadGoogleScript();
   }, []);
 
-  if (isLoggedIn) {
-    navigate('/', { replace: true });
-  }
+  useEffect(() => {
+    if (isLoggedIn) {
+      navigate('/', { replace: true });
+    }
+  }, [isLoggedIn, navigate]);
 
   // Password requirements checks
   const { passLength, passHasNumber } = getPasswordRequirements(password);

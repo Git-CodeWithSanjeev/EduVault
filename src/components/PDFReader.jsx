@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from '../utils/routerCompat';
-import { items } from '../data/openItems';
+import { items, hasAccessiblePdf } from '../data/openItems';
 import { EmbedPdfViewer } from './EmbedPdfViewer';
 import { getChapterPdfUrls, proxyUrl } from '../utils/pdfHelpers';
 import { useAuth } from '../context/AuthContext';
@@ -51,7 +51,7 @@ export function DownloadPDFButton({ url, cloudUrl, filename, label, className = 
 export function PDFReader({ saved = [], toggle = () => { } }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
   const normalizedId = id ? id.trim().replace(/\s+/g, '-') : '';
   const b = items.find((x) => x.id === id || x.id === normalizedId);
 
@@ -79,10 +79,30 @@ export function PDFReader({ saved = [], toggle = () => { } }) {
   };
 
   const [activeChapIdx, setActiveChapIdx] = useState(0);
+  const [readerTheme, setReaderTheme] = useState('light');
   const [isMobile, setIsMobile] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
   const [isChapterDrawerOpen, setIsChapterDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const syncTheme = () => {
+      try {
+        const attr = document.documentElement.dataset.theme;
+        if (attr === 'dark' || attr === 'light') {
+          setReaderTheme(attr);
+          return;
+        }
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        setReaderTheme(prefersDark ? 'dark' : 'light');
+      } catch {
+        setReaderTheme('light');
+      }
+    };
+    syncTheme();
+    window.addEventListener('eduvault-theme-change', syncTheme);
+    return () => window.removeEventListener('eduvault-theme-change', syncTheme);
+  }, []);
 
   const handleToggleFullscreen = () => {
     const stage = document.querySelector('.reader-stage-container') || document.documentElement;
@@ -100,15 +120,61 @@ export function PDFReader({ saved = [], toggle = () => { } }) {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Track recently opened books
+  // Track recently opened books, reading progress & daily study streak
   useEffect(() => {
     if (!b) return;
     try {
       const prev = JSON.parse(localStorage.getItem('eduvault-recent') || '[]');
       const updated = [b.id, ...prev.filter((x) => x !== b.id)].slice(0, 6);
       localStorage.setItem('eduvault-recent', JSON.stringify(updated));
+
+      const chaps = getChapterPdfUrls(b);
+      const total = Math.max(chaps.length, 1);
+      const activeCh = chaps[activeChapIdx] ?? chaps[0];
+      const computedPct = total === 1
+        ? 25
+        : Math.max(10, Math.min(100, Math.round(((activeChapIdx + 1) / total) * 100)));
+
+      const progressMap = JSON.parse(localStorage.getItem('eduvault-progress') || '{}');
+      const prevPct = Number(progressMap[b.id]?.percentage || 0);
+      const percentage = Math.max(prevPct, computedPct);
+      progressMap[b.id] = {
+        page: activeChapIdx + 1,
+        totalPages: total,
+        percentage,
+        chapterName: activeCh?.name || '',
+        updatedAt: new Date().toISOString(),
+      };
+      localStorage.setItem('eduvault-progress', JSON.stringify(progressMap));
+
+      // Record daily study activity (5 min per unique book/chapter/day open)
+      const dayKey = new Date().toISOString().slice(0, 10);
+      const studyLog = JSON.parse(localStorage.getItem('eduvault-study-log') || '{}');
+      const dayEntry = studyLog[dayKey] || { minutes: 0, seen: [] };
+      const visitKey = `${b.id}:${activeChapIdx}`;
+      if (!Array.isArray(dayEntry.seen)) dayEntry.seen = [];
+      if (!dayEntry.seen.includes(visitKey)) {
+        dayEntry.seen.push(visitKey);
+        dayEntry.minutes = Number(dayEntry.minutes || 0) + 5;
+        studyLog[dayKey] = dayEntry;
+        localStorage.setItem('eduvault-study-log', JSON.stringify(studyLog));
+      }
+
+      if (isLoggedIn && user?.email) {
+        fetch('/api/pdf/progress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: user.email,
+            bookId: b.id,
+            page: activeChapIdx + 1,
+            totalPages: total,
+            percentage,
+          }),
+        }).catch(() => { });
+      }
     } catch (_) { }
-  }, [b?.id]);
+  }, [b?.id, activeChapIdx, isLoggedIn, user?.email]);
 
   if (!b) {
     return (
@@ -120,6 +186,26 @@ export function PDFReader({ saved = [], toggle = () => { } }) {
         <Link to="/library" className="pdf-btn" style={{ marginTop: '16px', display: 'inline-block' }}>
           ← Back to Library
         </Link>
+      </section>
+    );
+  }
+
+  if (!hasAccessiblePdf(b)) {
+    return (
+      <section className="page empty" style={{ padding: '60px 20px', textAlign: 'center', maxWidth: '560px', margin: '0 auto' }}>
+        <p className="eyebrow" style={{ justifyContent: 'center' }}>{b.source} · {b.type || 'External Resource'}</p>
+        <h2 style={{ marginTop: '8px' }}>{b.title}</h2>
+        <p style={{ color: 'var(--muted)', marginTop: '10px', lineHeight: 1.6 }}>
+          This resource is hosted as an interactive web portal or external course page rather than a standalone PDF file.
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'center', marginTop: '24px' }}>
+          <Link to={'/go/' + b.id} className="detail-button detail-primary-cta">
+            Open Official Resource ↗
+          </Link>
+          <Link to={'/resource/' + b.id} className="detail-button-secondary">
+            View Resource Details
+          </Link>
+        </div>
       </section>
     );
   }
@@ -287,7 +373,10 @@ export function PDFReader({ saved = [], toggle = () => { } }) {
             onClick={() => setIsChapterDrawerOpen(true)}
             aria-label="Open Chapters Menu"
           >
-            <span>📖</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+            </svg>
             <span>{getMobileChapterButtonLabel()}</span>
           </button>
 
@@ -301,9 +390,9 @@ export function PDFReader({ saved = [], toggle = () => { } }) {
               width: '36px',
               height: '36px',
               borderRadius: '50%',
-              border: `1.5px solid ${isSaved ? '#0F5E53' : '#CBD5E1'}`,
-              background: isSaved ? '#E6F4F1' : '#ffffff',
-              color: isSaved ? '#0F5E53' : '#64748b',
+              border: `1px solid ${isSaved ? 'var(--p)' : 'var(--line)'}`,
+              background: isSaved ? 'var(--p)' : 'var(--card)',
+              color: isSaved ? 'var(--on-primary)' : 'var(--muted)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -352,8 +441,9 @@ export function PDFReader({ saved = [], toggle = () => { } }) {
             key={`embed-${activeChapter.pdfUrl}-${activeChapter.cloudUrl || ''}`}
             url={activeChapter.pdfUrl}
             cloudUrl={activeChapter.cloudUrl}
+            officialUrl={b.url}
             title={`${b.title} - ${activeChapter.name}`}
-            theme="light"
+            theme={readerTheme}
           />
         </div>
 
@@ -379,7 +469,7 @@ export function PDFReader({ saved = [], toggle = () => { } }) {
             </div>
 
             {/* Sidebar Quick Action Buttons (Download, Save) */}
-            <div className="sidebar-actions-panel" style={{ marginTop: 'auto', padding: '10px', borderTop: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div className="sidebar-actions-panel" style={{ marginTop: 'auto', padding: '10px', borderTop: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <DownloadPDFButton
                 url={activeChapter.pdfUrl}
                 cloudUrl={activeChapter.cloudUrl}
@@ -396,13 +486,13 @@ export function PDFReader({ saved = [], toggle = () => { } }) {
                   gap: '6px',
                   width: '100%',
                   padding: '9px 12px',
-                  borderRadius: '99px',
+                  borderRadius: 'var(--radius-md)',
                   fontSize: '12px',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  border: isSaved ? '1px solid #0d9488' : '1px solid #cbd5e1',
-                  background: isSaved ? '#f0fdf9' : '#ffffff',
-                  color: isSaved ? '#0f766e' : '#334155',
+                  border: isSaved ? '1px solid var(--p)' : '1px solid var(--line)',
+                  background: isSaved ? 'var(--p)' : 'var(--card)',
+                  color: isSaved ? 'var(--on-primary)' : 'var(--ink2)',
                   transition: 'all 0.2s ease',
                 }}
               >
@@ -439,7 +529,10 @@ export function PDFReader({ saved = [], toggle = () => { } }) {
                 onClick={() => setIsChapterDrawerOpen(false)}
                 aria-label="Close"
               >
-                ✕
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
               </button>
             </div>
             <div className="mobile-sheet-list">
@@ -469,7 +562,7 @@ export function PDFReader({ saved = [], toggle = () => { } }) {
             </div>
 
             {/* Mobile Sheet Footer Actions (Download & Save) */}
-            <div className="mobile-sheet-actions" style={{ padding: '14px 16px', borderTop: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '10px', background: '#F8FAFC' }}>
+            <div className="mobile-sheet-actions" style={{ padding: '14px 16px', borderTop: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: '10px', background: 'var(--surface-subtle)' }}>
               <DownloadPDFButton
                 url={activeChapter.pdfUrl}
                 cloudUrl={activeChapter.cloudUrl}
@@ -486,13 +579,13 @@ export function PDFReader({ saved = [], toggle = () => { } }) {
                   gap: '6px',
                   width: '100%',
                   padding: '10px 14px',
-                  borderRadius: '99px',
+                  borderRadius: 'var(--radius-md)',
                   fontSize: '12.5px',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  border: isSaved ? '1px solid #0d9488' : '1px solid #cbd5e1',
-                  background: isSaved ? '#f0fdf9' : '#ffffff',
-                  color: isSaved ? '#0f766e' : '#334155',
+                  border: isSaved ? '1px solid var(--p)' : '1px solid var(--line)',
+                  background: isSaved ? 'var(--p)' : 'var(--card)',
+                  color: isSaved ? 'var(--on-primary)' : 'var(--ink2)',
                   transition: 'all 0.2s ease',
                   minHeight: '42px',
                 }}

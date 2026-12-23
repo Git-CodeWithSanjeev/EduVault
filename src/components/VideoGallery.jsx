@@ -434,8 +434,8 @@ export function VideoGallery({
           flexWrap: 'wrap',
           gap: '8px',
           padding: '6px',
-          background: '#f1f5f9',
-          borderRadius: '16px',
+          background: 'var(--tonal)',
+          borderRadius: 'var(--radius-lg)',
           marginBottom: '18px',
           border: '1px solid var(--line)',
         }}
@@ -454,15 +454,15 @@ export function VideoGallery({
               style={{
                 flex: '1 1 auto',
                 minWidth: '150px',
-                padding: '12px 20px',
-                borderRadius: '12px',
-                fontSize: '14px',
+                padding: '10px 18px',
+                borderRadius: 'var(--radius-md)',
+                fontSize: '13.5px',
                 fontWeight: isActive ? 800 : 600,
                 cursor: 'pointer',
-                background: isActive ? '#ffffff' : 'transparent',
-                color: isActive ? 'var(--p-dark)' : 'var(--muted)',
+                background: isActive ? 'var(--card)' : 'transparent',
+                color: isActive ? 'var(--ink)' : 'var(--muted)',
                 border: isActive ? '1px solid var(--line)' : '1px solid transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(0,0,0,0.06)' : 'none',
+                boxShadow: isActive ? 'var(--shadow-sm)' : 'none',
                 transition: 'all 0.2s ease',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -470,7 +470,7 @@ export function VideoGallery({
                 gap: '8px',
               }}
             >
-              <ThemeIcon name={t.icon} size={18} color={isActive ? 'var(--p-dark)' : 'var(--muted)'} />
+              <ThemeIcon name={t.icon} size={18} color={isActive ? 'var(--accent)' : 'var(--muted)'} />
               <span>{t.label}</span>
             </button>
           );
@@ -481,17 +481,17 @@ export function VideoGallery({
       {selectedTier === 'Class 1–12' && (
         <div
           style={{
-            background: '#ffffff',
-            border: '1.5px solid var(--line)',
-            borderRadius: '16px',
+            background: 'var(--card)',
+            border: '1px solid var(--line)',
+            borderRadius: 'var(--radius-lg)',
             padding: '14px 18px',
             marginBottom: '18px',
-            boxShadow: 'var(--card-shadow)',
+            boxShadow: 'var(--shadow-sm)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
             <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <ThemeIcon name="school" size={16} color="var(--p)" />
+              <ThemeIcon name="school" size={16} color="var(--accent)" />
               Select Class:
             </span>
             {selectedClassNum !== 'All' && (
@@ -501,7 +501,7 @@ export function VideoGallery({
                   setSelectedClassNum('All');
                   setSelectedSubject('All');
                 }}
-                style={{ background: 'none', border: 0, color: 'var(--p-dark)', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+                style={{ background: 'none', border: 0, color: 'var(--accent)', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
               >
                 View All Classes (1–12) →
               </button>
@@ -517,12 +517,12 @@ export function VideoGallery({
               }}
               style={{
                 padding: '8px 14px',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-md)',
                 fontSize: '12px',
                 fontWeight: selectedClassNum === 'All' ? 800 : 600,
-                background: selectedClassNum === 'All' ? 'var(--p-gradient)' : '#f8fafc',
-                color: selectedClassNum === 'All' ? '#ffffff' : 'var(--ink)',
-                border: selectedClassNum === 'All' ? '1px solid transparent' : '1px solid var(--line)',
+                background: selectedClassNum === 'All' ? 'var(--p)' : 'var(--surface-subtle)',
+                color: selectedClassNum === 'All' ? 'var(--on-primary)' : 'var(--ink)',
+                border: selectedClassNum === 'All' ? '1px solid var(--p)' : '1px solid var(--line)',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
               }}
@@ -541,14 +541,13 @@ export function VideoGallery({
                   }}
                   style={{
                     padding: '8px 14px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--radius-md)',
                     fontSize: '12px',
                     fontWeight: isActive ? 800 : 600,
-                    background: isActive ? 'var(--p-gradient)' : '#f8fafc',
-                    color: isActive ? '#ffffff' : 'var(--ink)',
-                    border: isActive ? '1px solid transparent' : '1px solid var(--line)',
+                    background: isActive ? 'var(--p)' : 'var(--surface-subtle)',
+                    color: isActive ? 'var(--on-primary)' : 'var(--ink)',
+                    border: isActive ? '1px solid var(--p)' : '1px solid var(--line)',
                     cursor: 'pointer',
-                    boxShadow: isActive ? '0 2px 8px var(--p-glow)' : 'none',
                     transition: 'all 0.15s ease',
                   }}
                 >
@@ -613,9 +612,9 @@ export function VideoGallery({
                     width: '30px',
                     height: '30px',
                     borderRadius: '50%',
-                    background: '#ffffff',
-                    border: '1.5px solid var(--line)',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
+                    background: 'var(--card)',
+                    border: '1px solid var(--line)',
+                    boxShadow: 'var(--shadow-sm)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -661,14 +660,13 @@ export function VideoGallery({
                       onClick={() => setSelectedSubject(sub)}
                       style={{
                         padding: '8px 14px',
-                        borderRadius: '20px',
+                        borderRadius: 'var(--radius-md)',
                         fontSize: '12px',
                         fontWeight: isActive ? 700 : 600,
                         cursor: 'pointer',
-                        background: isActive ? 'var(--p-gradient)' : '#ffffff',
-                        color: isActive ? '#ffffff' : 'var(--ink)',
-                        border: isActive ? '1px solid transparent' : '1px solid var(--line)',
-                        boxShadow: isActive ? '0 3px 10px var(--p-glow)' : '0 1px 3px rgba(0,0,0,0.02)',
+                        background: isActive ? 'var(--p)' : 'var(--card)',
+                        color: isActive ? 'var(--on-primary)' : 'var(--ink)',
+                        border: isActive ? '1px solid var(--p)' : '1px solid var(--line)',
                         transition: 'all 0.15s ease',
                         whiteSpace: 'nowrap',
                         flexShrink: 0,
@@ -677,7 +675,7 @@ export function VideoGallery({
                         gap: '6px',
                       }}
                     >
-                      <ThemeIcon name={iconName} size={14} color={isActive ? '#ffffff' : 'var(--p)'} />
+                      <ThemeIcon name={iconName} size={14} color={isActive ? 'var(--on-primary)' : 'var(--accent)'} />
                       <span>{sub === 'All' ? `All ${selectedTier === 'All' ? 'Courses' : selectedTier} Subjects` : sub}</span>
                     </button>
                   );
@@ -698,9 +696,9 @@ export function VideoGallery({
                     width: '30px',
                     height: '30px',
                     borderRadius: '50%',
-                    background: '#ffffff',
-                    border: '1.5px solid var(--line)',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
+                    background: 'var(--card)',
+                    border: '1px solid var(--line)',
+                    boxShadow: 'var(--shadow-sm)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -744,6 +742,7 @@ export function VideoGallery({
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
+                  aria-label="Clear search query"
                   style={{
                     position: 'absolute',
                     right: '12px',
@@ -752,11 +751,17 @@ export function VideoGallery({
                     background: 'none',
                     border: 0,
                     color: 'var(--muted)',
-                    fontSize: '14px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '4px',
                     cursor: 'pointer',
                   }}
                 >
-                  ✕
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
                 </button>
               )}
             </div>
@@ -771,9 +776,9 @@ export function VideoGallery({
                   setSearchQuery('');
                 }}
                 style={{
-                  background: '#f8fafc',
+                  background: 'var(--tonal)',
                   border: '1px solid var(--line)',
-                  borderRadius: '20px',
+                  borderRadius: 'var(--radius-md)',
                   padding: '10px 16px',
                   fontSize: '12px',
                   fontWeight: 700,
@@ -792,7 +797,7 @@ export function VideoGallery({
 
       {/* Video Cards Presentation */}
       {filteredVideos.length === 0 ? (
-        <div className="video-gallery-empty" style={{ textAlign: 'center', padding: '60px 20px', background: '#f8fafc', borderRadius: '16px', border: '1px dashed var(--line)' }}>
+        <div className="video-gallery-empty" style={{ textAlign: 'center', padding: '60px 20px', background: 'var(--surface-subtle)', borderRadius: 'var(--radius-lg)', border: '1px dashed var(--line)' }}>
           <p style={{ fontSize: '16px', fontWeight: 700, color: 'var(--ink)', marginBottom: '8px' }}>
             No courses found matching "{searchQuery}".
           </p>
@@ -833,8 +838,8 @@ export function VideoGallery({
                 {/* Subject Section Header */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#f0fdfa', border: '1px solid #ccfbf1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <ThemeIcon name={group.iconName} size={20} color="var(--p-dark)" />
+                    <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-md)', background: 'var(--tonal)', border: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <ThemeIcon name={group.iconName} size={20} color="var(--accent)" />
                     </div>
                     <div>
                       <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: 'var(--ink)' }}>
@@ -879,17 +884,17 @@ export function VideoGallery({
                       onClick={() => toggleSubjectExpand(group.subjectName)}
                       style={{
                         padding: '8px 20px',
-                        borderRadius: '20px',
-                        border: '1.5px solid var(--p)',
-                        background: isExpanded ? '#f0fdfa' : '#ffffff',
-                        color: 'var(--p-dark)',
+                        borderRadius: 'var(--radius-md)',
+                        border: '1px solid var(--line)',
+                        background: isExpanded ? 'var(--tonal)' : 'var(--card)',
+                        color: 'var(--ink)',
                         fontSize: '12px',
                         fontWeight: 700,
                         cursor: 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '6px',
-                        boxShadow: '0 2px 6px rgba(0,0,0,0.04)',
+                        boxShadow: 'var(--shadow-sm)',
                         transition: 'all 0.18s ease',
                       }}
                     >
@@ -904,19 +909,19 @@ export function VideoGallery({
               {group.relatedBooks.length > 0 && (
                 <div
                   style={{
-                    background: '#f8fafc',
+                    background: 'var(--surface-subtle)',
                     border: '1px solid var(--line)',
-                    borderRadius: '12px',
+                    borderRadius: 'var(--radius-lg)',
                     padding: '12px 16px',
                     marginTop: '12px',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
                     <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                      <ThemeIcon name="book" size={14} color="var(--p)" />
+                      <ThemeIcon name="book" size={14} color="var(--accent)" />
                       Recommended Textbooks & References
                     </span>
-                    <Link to="/library" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--p-dark)', textDecoration: 'none' }}>
+                    <Link to="/library" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}>
                       Browse All Textbooks →
                     </Link>
                   </div>
@@ -930,7 +935,7 @@ export function VideoGallery({
                           alignItems: 'center',
                           gap: '10px',
                           padding: '8px 12px',
-                          background: '#ffffff',
+                          background: 'var(--card)',
                           border: '1px solid var(--line)',
                           borderRadius: '8px',
                           textDecoration: 'none',
@@ -939,8 +944,8 @@ export function VideoGallery({
                         }}
                         className="book-resource-card"
                       >
-                        <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: '#f0fdfa', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          <ThemeIcon name="book" size={14} color="var(--p-dark)" />
+                        <div style={{ width: '28px', height: '28px', borderRadius: 'var(--radius-sm)', background: 'var(--tonal)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <ThemeIcon name="book" size={14} color="var(--accent)" />
                         </div>
                         <div style={{ overflow: 'hidden' }}>
                           <div style={{ fontSize: '12px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -965,15 +970,15 @@ export function VideoGallery({
                 type="button"
                 onClick={() => setVisibleGroupCount((prev) => prev + 4)}
                 style={{
-                  background: 'var(--card, #ffffff)',
-                  color: 'var(--p-dark, #0f766e)',
-                  border: '1.5px solid var(--p, #0d9488)',
+                  background: 'var(--card)',
+                  color: 'var(--ink)',
+                  border: '1px solid var(--line)',
                   padding: '11px 26px',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--radius-md)',
                   fontSize: '13px',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  boxShadow: '0 2px 8px rgba(13, 148, 136, 0.08)',
+                  boxShadow: 'var(--shadow-sm)',
                   transition: 'all 0.2s ease',
                 }}
               >
@@ -1006,15 +1011,15 @@ export function VideoGallery({
                 type="button"
                 onClick={() => setVisibleCount((prev) => prev + 9)}
                 style={{
-                  background: 'var(--card, #ffffff)',
-                  color: 'var(--p-dark, #0f766e)',
-                  border: '1.5px solid var(--p, #0d9488)',
+                  background: 'var(--card)',
+                  color: 'var(--ink)',
+                  border: '1px solid var(--line)',
                   padding: '11px 26px',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--radius-md)',
                   fontSize: '13px',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  boxShadow: '0 2px 8px rgba(13, 148, 136, 0.08)',
+                  boxShadow: 'var(--shadow-sm)',
                   transition: 'all 0.2s ease',
                 }}
               >
@@ -1027,19 +1032,19 @@ export function VideoGallery({
           {getMatchingBooks(selectedSubject, selectedClassNum, selectedTier).length > 0 && (
             <div
               style={{
-                background: '#f8fafc',
+                background: 'var(--surface-subtle)',
                 border: '1px solid var(--line)',
-                borderRadius: '12px',
+                borderRadius: 'var(--radius-lg)',
                 padding: '14px 18px',
                 marginTop: '16px',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
                 <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                  <ThemeIcon name="book" size={14} color="var(--p)" />
+                  <ThemeIcon name="book" size={14} color="var(--accent)" />
                   Available Platform Textbooks for {selectedSubject}
                 </span>
-                <Link to="/library" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--p-dark)', textDecoration: 'none' }}>
+                <Link to="/library" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}>
                   Explore Open Library →
                 </Link>
               </div>
@@ -1053,17 +1058,17 @@ export function VideoGallery({
                       alignItems: 'center',
                       gap: '10px',
                       padding: '10px 14px',
-                      background: '#ffffff',
+                      background: 'var(--card)',
                       border: '1px solid var(--line)',
-                      borderRadius: '8px',
+                      borderRadius: 'var(--radius-md)',
                       textDecoration: 'none',
                       color: 'var(--ink)',
                       transition: 'all 0.15s ease',
                     }}
                     className="book-resource-card"
                   >
-                    <div style={{ width: '32px', height: '32px', borderRadius: '6px', background: '#f0fdfa', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <ThemeIcon name="book" size={16} color="var(--p-dark)" />
+                    <div style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-sm)', background: 'var(--tonal)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <ThemeIcon name="book" size={16} color="var(--accent)" />
                     </div>
                     <div style={{ overflow: 'hidden' }}>
                       <div style={{ fontSize: '12px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

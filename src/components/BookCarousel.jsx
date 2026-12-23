@@ -40,9 +40,9 @@ export function BookCarousel({ title, itemsList, saved, toggle }) {
             onClick={() => scroll('left')}
             aria-label="Scroll carousel left"
             style={{
-              border: 'none',
-              background: '#E6F4F1',
-              color: '#0F5E53',
+              border: '1px solid var(--line)',
+              background: 'var(--tonal)',
+              color: 'var(--ink)',
               borderRadius: '50%',
               width: '36px',
               height: '36px',
@@ -52,8 +52,8 @@ export function BookCarousel({ title, itemsList, saved, toggle }) {
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              boxShadow: '0 2px 6px rgba(15, 94, 83, 0.08)',
-              transition: 'all 0.15s ease',
+              boxShadow: 'var(--shadow-sm)',
+              transition: 'background-color var(--transition-fast)',
             }}
           >
             ‹
@@ -62,9 +62,9 @@ export function BookCarousel({ title, itemsList, saved, toggle }) {
             onClick={() => scroll('right')}
             aria-label="Scroll carousel right"
             style={{
-              border: 'none',
-              background: '#E6F4F1',
-              color: '#0F5E53',
+              border: '1px solid var(--line)',
+              background: 'var(--tonal)',
+              color: 'var(--ink)',
               borderRadius: '50%',
               width: '36px',
               height: '36px',
@@ -74,8 +74,8 @@ export function BookCarousel({ title, itemsList, saved, toggle }) {
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              boxShadow: '0 2px 6px rgba(15, 94, 83, 0.08)',
-              transition: 'all 0.15s ease',
+              boxShadow: 'var(--shadow-sm)',
+              transition: 'background-color var(--transition-fast)',
             }}
           >
             ›
