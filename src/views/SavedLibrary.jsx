@@ -1,6 +1,7 @@
 'use client';
 
 import '../styles/saved-library.css';
+import '../styles/mobile.css';
 import React, { useState } from 'react';
 import { Link } from '../utils/router';
 import { Cards } from '../components/ResourceGrid';

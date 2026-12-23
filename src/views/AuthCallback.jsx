@@ -1,6 +1,7 @@
 'use client';
 
 import '../styles/auth.css';
+import '../styles/mobile.css';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';

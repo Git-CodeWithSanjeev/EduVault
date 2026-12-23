@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import '../styles/admin.css';
+import '../styles/mobile.css';
 import { Link } from '../utils/router';
 import { BrandLogo } from '../components/BrandLogo';
 import { AvatarImage } from '../components/AvatarImage';

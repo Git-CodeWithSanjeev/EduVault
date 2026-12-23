@@ -2,6 +2,7 @@
 
 import '../styles/reader.css';
 import '../styles/detail.css';
+import '../styles/mobile.css';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate } from '../utils/router';
 import { hasAccessiblePdf } from '../lib/catalog';

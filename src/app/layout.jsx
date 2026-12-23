@@ -1,4 +1,5 @@
 import '@/styles/globals.css';
+import '@/styles/mobile.css';
 import { Suspense } from 'react';
 import { Quicksand } from 'next/font/google';
 import { Providers } from './providers';

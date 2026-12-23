@@ -1,6 +1,7 @@
 'use client';
 
 import '../styles/video-course.css';
+import '../styles/mobile.css';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate, useLocation } from '../utils/router';
 import { getVideoId } from '../lib/catalog';
