@@ -3542,6 +3542,13 @@ html[data-theme="dark"] .brand-logo-dark {
     aspect-ratio: 1 / 1;
     background: var(--surface-subtle);
 }
+.book-cover-frame-image.is-ncert {
+    background: #f8fafc;
+}
+.book-cover-frame-image.is-ncert .u-808de9a {
+    object-fit: cover;
+    object-position: top center;
+}
 .book-cover-frame-generated {
     width: 100%;
     aspect-ratio: 3 / 4;
@@ -7357,6 +7364,9 @@ nav a.active,
     color: var(--ink);}
 .textbooks-grid-responsive .book-cover-frame {
     aspect-ratio: 5 / 4;}
+.textbooks-grid-responsive .book-cover-frame.book-cover-frame-image.is-ncert {
+    aspect-ratio: 3 / 4;
+}
 @media (max-width: 767px) {
 .videos-grid-responsive {
         display: grid;

@@ -230,7 +230,7 @@ export function SavedPage({ items = [], videos = [], saved = [], toggle = () => 
               </div>
 
               {savedBooksList.length > 0 ? (
-                <Cards list={savedBooksList} saved={saved} toggle={toggle} />
+                <Cards list={savedBooksList} saved={saved} toggle={toggle} groupBySubject />
               ) : (
                 <div className="saved-empty-card">
                   <div className="saved-empty-icon u-4289061" aria-hidden="true">
