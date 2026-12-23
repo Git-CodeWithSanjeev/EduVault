@@ -457,7 +457,7 @@ header {
 }
 
 /* Desktop Navigation in centered floating pill container */
-nav,
+header nav,
 .nav-pill-group {
     position: absolute;
     left: 50%;
@@ -472,7 +472,7 @@ nav,
     z-index: 1;
 }
 
-nav a,
+header nav a,
 .nav-pill-group a {
     display: inline-flex;
     align-items: center;
@@ -486,19 +486,19 @@ nav a,
     white-space: nowrap;
 }
 
-nav a:hover,
+header nav a:hover,
 .nav-pill-group a:hover {
     color: var(--ink);
     background: var(--surface-hover);
 }
 
-nav a.active,
+header nav a.active,
 .nav-pill-group a.active {
     box-shadow: var(--shadow-sm);
     position: relative;
 }
 
-nav a.active::after,
+header nav a.active::after,
 .nav-pill-group a.active::after {
     display: none;
 }
@@ -816,34 +816,36 @@ nav a.active::after,
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 3px;
     height: 100%;
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
+    min-width: 0;
+    color: color-mix(in srgb, var(--muted) 88%, transparent);
+    font-size: 10px;
+    font-weight: 550;
+    letter-spacing: 0.01em;
     position: relative;
     text-decoration: none;
     transition: color var(--transition-fast);
 }
 
 .bottom-nav-item .nav-icon {
-    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
     line-height: 1;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-
+.bottom-nav-item .nav-icon svg {
+    width: 18px;
+    height: 18px;
+}
 
 .bottom-nav-item.active::before {
-    content: '';
-    position: absolute;
-    bottom: 5px;
-    top: auto;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 18px;
-    height: 3px;
-    background: var(--accent);
-    border-radius: 9999px;
+    display: none;
 }
 
 /* ─── 5. HERO SECTION & PAGE LAYOUT (SWISS SAAS GRID) ─── */
@@ -1684,9 +1686,6 @@ nav a.active::after,
 .footer-brand-name {
     font-weight: 800;
     color: var(--ink);
-}
-.footer-separator {
-    color: var(--muted);
 }
 .footer-links-group {
     display: flex;
@@ -3325,13 +3324,15 @@ nav a.active::after,
 .home-bento-track-icon {
     width: 40px;
     height: 40px;
-    border-radius: var(--radius-md);
-    background: var(--tonal);
+    border-radius: 0;
+    background: transparent;
     color: var(--ink);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    border: none;
+    box-shadow: none;
 }
 
 .home-bento-track-badge {
@@ -7308,7 +7309,7 @@ html[data-theme="dark"] .brand-logo-dark {
 }
 
 @layer overrides {
-nav a.active,
+header nav a.active,
 .nav-pill-group a.active {
     color: var(--ink);
     font-weight: 700;
@@ -7356,8 +7357,10 @@ nav a.active,
     background: var(--tonal);
     color: var(--ink);}
 .bottom-nav-item.active {
-    color: var(--ink);
-    font-weight: 700;}
+    color: var(--p);
+    font-weight: 650;}
+.bottom-nav-item.active .nav-icon {
+    background: color-mix(in srgb, var(--p) 12%, transparent);}
 .hero-cta-primary {
     color: var(--on-primary);}
 .hero-cta-secondary {
@@ -7554,8 +7557,6 @@ header nav,
 .footer-brand-tagline {
         flex-direction: column;
         gap: 4px;}
-.footer-separator {
-        display: none;}
 .footer-links-group {
         gap: 10px 14px;}
 .footer-admin-btn {
@@ -7571,7 +7572,7 @@ header nav,
 .mobile-bottom-nav {
         display: none;}}
 @media (min-width: 1024px) {
-nav,
+header nav,
     .nav-pill-group {
         display: flex;}
 .desktop-auth-group {
@@ -7827,12 +7828,12 @@ input[type="text"],
 .home-bento-track-icon {
     width: 44px;
     height: 44px;
-    border-radius: 14px;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--icon-tone, var(--p)) 16%, var(--card)), color-mix(in srgb, var(--icon-tone, var(--p)) 6%, var(--card)));
+    border-radius: 0;
+    background: transparent;
     color: var(--icon-tone, var(--p));
-    border: 1px solid color-mix(in srgb, var(--icon-tone, var(--p)) 22%, transparent);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 14px color-mix(in srgb, var(--icon-tone, var(--p)) 14%, transparent);
-    transition: transform 0.22s ease, box-shadow 0.22s ease;
+    border: none;
+    box-shadow: none;
+    transition: transform 0.22s ease;
 }
 .home-bento-track-icon.tone-teal { --icon-tone: #0f766e; }
 .home-bento-track-icon.tone-indigo { --icon-tone: #4f46e5; }
@@ -7844,7 +7845,7 @@ html[data-theme="dark"] .home-bento-track-icon.tone-amber { --icon-tone: #fbbf24
 html[data-theme="dark"] .home-bento-track-icon.tone-rose { --icon-tone: #fda4af; }
 .home-bento-track-card:hover .home-bento-track-icon {
     transform: translateY(-2px) rotate(-4deg);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 18px color-mix(in srgb, var(--icon-tone, var(--p)) 22%, transparent);
+    box-shadow: none;
 }
 
 .hero-verified-icon {

@@ -11,6 +11,11 @@ import { triggerAuthPrompt } from '../utils/auth-prompt';
 
 const FEATURED_VIDEO_IDS = ['class-12-physics', 'class-12-chemistry', 'fcc-computer-science'];
 const FEATURED_BOOK_IDS = ['ncert-leph1', 'ncert-kech1', 'python-openstax'];
+const FEATURED_SOURCES = [
+  { id: 'all', label: 'All Sources' },
+  { id: 'ncert', label: 'NCERT' },
+  { id: 'openstax', label: 'OpenStax' },
+];
 
 function readStorage(key, fallback) {
   try {
@@ -314,7 +319,7 @@ export function Home({ books: items = [], videos: educationalGalleryData = [], s
               </kbd>
             </button>
 
-            {hydrated && !recentBook && (
+            {hydrated && (
               <nav className="home-start-path" aria-label="Start by class">
                 {[6, 7, 8, 9, 10, 11, 12].map((level) => (
                   <Link key={level} to={`/library?class=${encodeURIComponent(`Class ${level}`)}`}>
@@ -692,13 +697,23 @@ export function Home({ books: items = [], videos: educationalGalleryData = [], s
             </Link>
           </div>
 
+          <label className="home-source-select-wrap">
+            <span className="sr-only">Filter featured textbooks by source</span>
+            <select
+              className="home-source-select"
+              value={featuredSource}
+              onChange={(e) => setFeaturedSource(e.target.value)}
+              aria-label="Filter featured textbooks by source"
+            >
+              {FEATURED_SOURCES.map((srcTab) => (
+                <option key={srcTab.id} value={srcTab.id}>{srcTab.label}</option>
+              ))}
+            </select>
+          </label>
+
           {/* Interactive Source Filter Tabs: All, NCERT, OpenStax */}
           <div className="featured-books-filter-tabs featured-books-filter-tabs-home" role="tablist" aria-label="Filter featured textbooks by source">
-            {[
-              { id: 'all', label: 'All Sources' },
-              { id: 'ncert', label: 'NCERT' },
-              { id: 'openstax', label: 'OpenStax' },
-            ].map((srcTab) => {
+            {FEATURED_SOURCES.map((srcTab) => {
               const isActive = featuredSource === srcTab.id;
               return (
                 <button

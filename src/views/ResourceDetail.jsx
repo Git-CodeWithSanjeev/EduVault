@@ -1,6 +1,7 @@
 'use client';
 
 import '../styles/detail.css';
+import '../styles/mobile.css';
 import React from 'react';
 import { Link, useNavigate } from '../utils/router';
 import { hasAccessiblePdf, isExternalOnlyArchive } from '../lib/catalog';

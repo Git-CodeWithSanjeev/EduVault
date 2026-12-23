@@ -1,6 +1,7 @@
 'use client';
 
 import '@/styles/admin.css';
+import '@/styles/mobile.css';
 import React from 'react';
 import dynamic from 'next/dynamic';
 

@@ -1,6 +1,7 @@
 'use client';
 
 import '../styles/library.css';
+import '../styles/mobile.css';
 import React, { useState, useEffect, useMemo, useCallback, useDeferredValue } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { cats, rankSearch, buildSearchIndex } from '../lib/catalog';
@@ -146,6 +147,12 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
     }
   }, [tab, q, activeClass, activeCat, activeSub, openstaxSub, openlibSub, activeMedium, pathname, router]);
 
+  useEffect(() => {
+    document.querySelectorAll('.lib-class-chips .lib-class-chip.active').forEach((chip) => {
+      chip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    });
+  }, [activeClass, activeSub, tab]);
+
   const mediumOptions = useMemo(() => {
     const set = new Set(items.map((b) => b.medium || 'English'));
     return ['All', ...Array.from(set).sort()];
@@ -253,7 +260,12 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
         <p className="eyebrow">RESOURCE LIBRARY</p>
         <h1 className="lib-hero-title">Free Books &amp; Study Material</h1>
         <p className="lib-hero-sub">
-          {stats.ncertTextbooks || 238} NCERT textbooks · {stats.storedNcertTextbooks || 109} stored on EduVault · OpenStax · Open License
+          <span className="lib-hero-sub-full">
+            {stats.ncertTextbooks || 238} NCERT textbooks · {stats.storedNcertTextbooks || 109} stored on EduVault · OpenStax · Open License
+          </span>
+          <span className="lib-hero-sub-mobile">
+            {stats.ncertTextbooks || 238} NCERT books · OpenStax · Free
+          </span>
         </p>
 
         <div className="lib-discovery-bar">
