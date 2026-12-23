@@ -88,21 +88,19 @@ export function AuthCallback() {
     return (
       <div className="auth-page-container">
         <div className="auth-page-card" style={{ textAlign: 'center', padding: '36px 24px' }}>
-          <div style={{ fontSize: '32px', marginBottom: '12px' }}>⚠️</div>
-          <h3 style={{ fontSize: '18px', color: '#b91c1c', marginBottom: '10px' }}>Authentication Error</h3>
-          <p style={{ fontSize: '13.5px', color: '#475569', marginBottom: '20px', lineHeight: 1.5 }}>{error}</p>
+          <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--error-bg)', color: 'var(--error)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }} aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          </div>
+          <h3 style={{ fontSize: '18px', color: 'var(--error)', marginBottom: '10px' }}>Authentication Error</h3>
+          <p style={{ fontSize: '13.5px', color: 'var(--muted)', marginBottom: '20px', lineHeight: 1.5 }}>{error}</p>
           <Link
             to="/login"
-            style={{
-              display: 'inline-block',
-              padding: '10px 24px',
-              borderRadius: '10px',
-              background: '#0F5E53',
-              color: '#ffffff',
-              fontWeight: 700,
-              textDecoration: 'none',
-              fontSize: '13px',
-            }}
+            className="auth-submit-btn"
+            style={{ display: 'inline-flex', width: 'auto', padding: '0 24px' }}
           >
             Back to Sign In
           </Link>
@@ -115,10 +113,10 @@ export function AuthCallback() {
     <div className="auth-page-container">
       <div className="auth-page-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
         <div className="nav-skeleton-spinner" style={{ width: '32px', height: '32px', margin: '0 auto 16px', borderWidth: '3px' }} />
-        <h3 style={{ fontSize: '17px', color: '#0F5E53', marginBottom: '8px', fontWeight: 700 }}>
+        <h3 style={{ fontSize: '17px', color: 'var(--ink)', marginBottom: '8px', fontWeight: 700 }}>
           Synchronizing Your Session…
         </h3>
-        <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>
+        <p style={{ fontSize: '13px', color: 'var(--muted)', margin: 0 }}>
           Authenticating with Google and taking you to your destination.
         </p>
       </div>

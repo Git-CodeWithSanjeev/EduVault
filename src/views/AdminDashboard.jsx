@@ -910,7 +910,7 @@ export function AdminPanel() {
                 {/* Analytics Card */}
                 <div className="admin-summary-card">
                   <div className="summary-card-header">
-                    <div className="summary-icon" style={{ color: '#3b82f6' }}><IconAnalytics size={20} /></div>
+                    <div className="summary-icon" style={{ color: 'var(--accent)' }}><IconAnalytics size={20} /></div>
                     <span className="admin-status-pill active">178 Resources</span>
                   </div>
                   <h4>Traffic &amp; Analytics</h4>
@@ -1341,7 +1341,7 @@ export function AdminPanel() {
                 <div className="analytics-card">
                   <div className="analytics-card-header">
                     <span className="analytics-card-title">Monthly Reads &amp; Views</span>
-                    <span className="analytics-trend-badge" style={{ background: '#eff6ff', color: '#1d4ed8' }}>Live</span>
+                    <span className="analytics-trend-badge" style={{ background: 'var(--badge-bg)', color: 'var(--badge-ink)' }}>Live</span>
                   </div>
                   <div className="analytics-metric-large">
                     {analyticsData?.stats?.monthlyPageViews || `${usersList.length * 240 + 1250}`}
@@ -1432,7 +1432,7 @@ export function AdminPanel() {
                       <span>28%</span>
                     </div>
                     <div className="progress-bar-track">
-                      <div className="progress-bar-fill" style={{ width: '28%', background: '#3b82f6' }} />
+                      <div className="progress-bar-fill" style={{ width: '28%', background: 'var(--accent)' }} />
                     </div>
                   </div>
                   <div className="progress-bar-container">
@@ -1441,7 +1441,7 @@ export function AdminPanel() {
                       <span>4%</span>
                     </div>
                     <div className="progress-bar-track">
-                      <div className="progress-bar-fill" style={{ width: '4%', background: '#8b5cf6' }} />
+                      <div className="progress-bar-fill" style={{ width: '4%', background: 'var(--p-light)' }} />
                     </div>
                   </div>
                 </div>

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { validateUrlForSsrf, getCachedOrFetchPdf } from '@/lib/pdfProxy';
+import { validateUrlForSsrf, fetchPdfStream } from '@/lib/pdfProxy';
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
@@ -22,41 +22,19 @@ export async function GET(request) {
   }
 
   try {
-    const { buffer, contentType, cached } = await getCachedOrFetchPdf(decoded);
-
     const range = request.headers.get('range');
-    if (range) {
-      const parts = range.replace(/bytes=/, '').split('-');
-      const start = parseInt(parts[0], 10);
-      const end = parts[1] ? parseInt(parts[1], 10) : buffer.length - 1;
-      const chunksize = end - start + 1;
-      const sliced = buffer.subarray(start, end + 1);
+    const { status, stream, headers } = await fetchPdfStream(decoded, range);
 
-      return new Response(sliced, {
-        status: 206,
-        headers: {
-          'Content-Type': contentType,
-          'Content-Range': `bytes ${start}-${end}/${buffer.length}`,
-          'Accept-Ranges': 'bytes',
-          'Content-Length': String(chunksize),
-          'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
-          'X-Proxy-Cache': cached ? 'HIT' : 'MISS',
-        },
-      });
-    }
-
-    return new Response(buffer, {
-      status: 200,
+    return new Response(stream, {
+      status,
       headers: {
-        'Content-Type': contentType,
-        'Content-Length': String(buffer.length),
-        'Accept-Ranges': 'bytes',
+        ...headers,
         'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
-        'X-Proxy-Cache': cached ? 'HIT' : 'MISS',
+        'X-Proxy-Mode': 'STREAM',
       },
     });
   } catch (err) {
-    console.error(`[API Proxy] Failed to fetch ${decoded}:`, err.message);
+    console.error(`[API Proxy] Failed to stream ${decoded}:`, err.message);
     return NextResponse.json(
       { error: 'Could not fetch PDF from source', details: err.message, url: decoded },
       { status: 502 }

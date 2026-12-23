@@ -141,3 +141,95 @@ export async function getCachedOrFetchPdf(decodedUrl) {
   pdfCache.set(decodedUrl, { buffer, contentType });
   return { buffer, contentType, cached: false };
 }
+
+/**
+ * Stream a PDF directly from upstream (forwarding Range headers) for fast TTFB on large files.
+ * Follows redirects and transparently falls back from R2 404s to official NCERT PDFs.
+ */
+export function fetchPdfStream(url, rangeHeader = null, redirectsLeft = 5) {
+  return new Promise((resolve, reject) => {
+    const lib = url.startsWith('https') ? https : http;
+    const parsed = new URL(url);
+
+    const headers = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+      'Accept': 'application/pdf,*/*;q=0.8',
+      'Accept-Encoding': 'identity',
+      'Referer': parsed.origin + '/',
+    };
+    if (rangeHeader) {
+      headers['Range'] = rangeHeader;
+    }
+
+    const req = lib.request({
+      hostname: parsed.hostname,
+      port: parsed.port || (url.startsWith('https') ? 443 : 80),
+      path: parsed.pathname + parsed.search,
+      method: 'GET',
+      timeout: 25000,
+      rejectUnauthorized: false,
+      headers,
+    }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
+        const nextUrl = new URL(res.headers.location, url).toString();
+        res.resume();
+        fetchPdfStream(nextUrl, rangeHeader, redirectsLeft - 1).then(resolve).catch(reject);
+        return;
+      }
+
+      if (res.statusCode === 404 && url.includes('r2.dev/ncert/')) {
+        const filename = url.split('/').pop();
+        if (filename && filename.endsWith('.pdf')) {
+          res.resume();
+          const fallbackNcert = `https://ncert.nic.in/textbook/pdf/${filename}`;
+          fetchPdfStream(fallbackNcert, rangeHeader, redirectsLeft - 1).then(resolve).catch(reject);
+          return;
+        }
+      }
+
+      if (res.statusCode !== 200 && res.statusCode !== 206) {
+        res.resume();
+        reject(new Error(`Upstream returned ${res.statusCode}`));
+        return;
+      }
+
+      const contentType = res.headers['content-type'] || 'application/pdf';
+      if (contentType.toLowerCase().includes('text/html')) {
+        res.resume();
+        reject(new Error('Payload received is not a valid PDF document (HTML returned)'));
+        return;
+      }
+
+      const stream = new ReadableStream({
+        start(controller) {
+          res.on('data', (chunk) => controller.enqueue(new Uint8Array(chunk)));
+          res.on('end', () => controller.close());
+          res.on('error', (err) => controller.error(err));
+        },
+        cancel() {
+          res.destroy();
+          req.destroy();
+        },
+      });
+
+      resolve({
+        status: res.statusCode,
+        stream,
+        headers: {
+          'Content-Type': contentType.includes('pdf') ? contentType : 'application/pdf',
+          ...(res.headers['content-length'] ? { 'Content-Length': String(res.headers['content-length']) } : {}),
+          ...(res.headers['content-range'] ? { 'Content-Range': String(res.headers['content-range']) } : {}),
+          'Accept-Ranges': res.headers['accept-ranges'] || 'bytes',
+        },
+      });
+    });
+
+    req.on('timeout', () => {
+      req.destroy();
+      reject(new Error('Upstream PDF request timed out'));
+    });
+
+    req.on('error', (err) => reject(err));
+    req.end();
+  });
+}

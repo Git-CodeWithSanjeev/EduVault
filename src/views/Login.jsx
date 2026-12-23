@@ -27,9 +27,11 @@ export function Login() {
     loadGoogleScript();
   }, []);
 
-  if (isLoggedIn) {
-    navigate(from, { replace: true });
-  }
+  useEffect(() => {
+    if (isLoggedIn) {
+      navigate(from, { replace: true });
+    }
+  }, [isLoggedIn, from, navigate]);
 
   const handleGoogleLogin = async () => {
     setError('');

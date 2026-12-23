@@ -313,17 +313,25 @@ export function VideoTheater() {
                     type="button"
                     className="action-btn active"
                     onClick={() => setHasPlayerError(false)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
-                    🔄 Retry Loading Video
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polyline points="23 4 23 10 17 10" />
+                      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                    </svg>
+                    <span>Retry Loading Video</span>
                   </button>
                   <a
                     href={`https://www.youtube.com/watch?v=${targetVidId}${playlistId ? `&list=${playlistId}` : ''}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="action-btn"
-                    style={{ textDecoration: 'none' }}
+                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
-                    ▶ Watch on YouTube
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <polygon points="6 4 20 12 6 20 6 4" />
+                    </svg>
+                    <span>Watch on YouTube</span>
                   </a>
                 </div>
               </div>
@@ -549,21 +557,30 @@ export function VideoTheater() {
           {/* Video Metadata Information */}
           <div style={{ background: 'var(--card)', padding: '20px', borderRadius: '12px', border: '1px solid var(--line)', margin: '16px 0' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 800, padding: '4px 10px', borderRadius: '6px', background: '#e6f7f3', color: 'var(--p-dark)' }}>
+              <span style={{ fontSize: '11px', fontWeight: 800, padding: '4px 10px', borderRadius: 'var(--radius-sm)', background: 'var(--tonal)', color: 'var(--ink)' }}>
                 {vid.category || 'Education'}
               </span>
-              <span style={{ fontSize: '11px', fontWeight: 800, padding: '4px 10px', borderRadius: '6px', background: '#ccfbf1', color: '#0f766e' }}>
+              <span className="home-bento-track-badge">
                 Level: {vid.level || 'Beginner to Advanced'}
               </span>
-              <span style={{ fontSize: '11px', fontStyle: 'normal', padding: '4px 10px', borderRadius: '6px', background: '#f1f5f9', color: 'var(--muted)', fontWeight: 700 }}>
-                🌐 {vid.language || 'English'}
+              <span style={{ fontSize: '11px', fontStyle: 'normal', padding: '4px 10px', borderRadius: 'var(--radius-sm)', background: 'var(--tonal)', color: 'var(--muted)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="2" y1="12" x2="22" y2="12" />
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+                <span>{vid.language || 'English'}</span>
               </span>
               {(() => {
                 const rawDur = activeLesson.duration || vid.duration;
                 if (!rawDur || rawDur === 'Video') return null;
                 return (
-                  <span style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 700 }}>
-                    ⏱ Runtime: {rawDur}
+                  <span style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    <span>Runtime: {rawDur}</span>
                   </span>
                 );
               })()}
@@ -725,8 +742,12 @@ export function VideoTheater() {
                       }}
                       style={{ cursor: 'pointer', minHeight: '18px' }}
                     />
-                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {isActive ? '▶ ' : `${idx + 1}. `}{les.title.replace(/^\d+\.\s*/, '')}
+                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      {isActive ? (
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
+                          <polygon points="6 4 20 12 6 20 6 4" />
+                        </svg>
+                      ) : `${idx + 1}. `}{les.title.replace(/^\d+\.\s*/, '')}
                     </span>
                     <span style={{ fontSize: '10px', opacity: 0.7 }}>{les.duration || 'Video'}</span>
                   </div>

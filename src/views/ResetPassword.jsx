@@ -326,10 +326,10 @@ export function ResetPassword() {
 
               {/* Password Requirement Checklist */}
               <div className="password-checklist" style={{ fontSize: '12px', margin: '4px 0 12px 0', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <span style={{ color: password.length >= 8 ? '#10b981' : 'var(--muted)' }}>
+                <span style={{ color: password.length >= 8 ? 'var(--success)' : 'var(--muted)' }}>
                   {password.length >= 8 ? '✓' : '○'} At least 8 characters
                 </span>
-                <span style={{ color: password && confirmPassword && password === confirmPassword ? '#10b981' : 'var(--muted)' }}>
+                <span style={{ color: password && confirmPassword && password === confirmPassword ? 'var(--success)' : 'var(--muted)' }}>
                   {password && confirmPassword && password === confirmPassword ? '✓' : '○'} Passwords match
                 </span>
               </div>

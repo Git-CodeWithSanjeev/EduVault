@@ -153,7 +153,14 @@ export function Profile() {
         <div
           className="profile-avatar-large"
           onClick={() => setShowAvatarModal(true)}
-          title="Click to edit 3D avatar"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setShowAvatarModal(true);
+            }
+          }}
+          title="Click to edit avatar"
+          aria-label="Edit profile avatar"
           role="button"
           tabIndex={0}
         >
@@ -168,11 +175,15 @@ export function Profile() {
           ) : (
             <span>{avatar || '🎓'}</span>
           )}
-          <div className="profile-avatar-hover-overlay">
-            <span>✏️</span>
+          <div className="profile-avatar-hover-overlay" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+            </svg>
           </div>
-          <div className="profile-avatar-edit-badge" title="Change Avatar">
-            ✏️
+          <div className="profile-avatar-edit-badge" title="Change Avatar" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+            </svg>
           </div>
         </div>
 

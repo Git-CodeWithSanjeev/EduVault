@@ -28,6 +28,7 @@ export const otherItems = [
     license: 'CC BY-NC-SA 4.0',
     category: 'Science',
     url: 'https://openstax.org/details/books/biology-2e',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/Biology-2e_-_WEB.pdf',
     description: 'Peer-reviewed biology textbook in web and PDF formats.',
   },
   {
@@ -40,6 +41,7 @@ export const otherItems = [
     license: 'CC BY-NC-SA 4.0',
     category: 'Science',
     url: 'https://openstax.org/details/books/chemistry-2e',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/chemistry-2e_-_WEB.pdf',
     description: 'General chemistry with examples and practice.',
   },
   {
@@ -52,6 +54,7 @@ export const otherItems = [
     license: 'CC BY-NC-SA 4.0',
     category: 'Science',
     url: 'https://openstax.org/details/books/college-physics-2e',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/college-physics-2e_-_WEB.pdf',
     description: 'Algebra-based physics textbook.',
   },
   {
@@ -77,6 +80,7 @@ export const otherItems = [
     license: 'CC BY 4.0',
     category: 'Computer Science & IT',
     url: 'https://openstax.org/details/books/introduction-python-programming',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/Introduction_to_Python_Programming-WEB.pdf',
     description: 'Complete introductory course to computer science and programming in Python.',
   },
   {
@@ -127,6 +131,7 @@ export const otherItems = [
     license: 'CC BY 4.0',
     category: 'Engineering',
     url: 'https://openstax.org/details/books/university-physics-volume-1',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/university-physics-volume-1_-_WEB.pdf',
     description: 'Calculus-based physics textbook tailored for engineering and physical science majors.',
   },
 
@@ -141,6 +146,7 @@ export const otherItems = [
     license: 'CC BY 4.0',
     category: 'Medical',
     url: 'https://openstax.org/details/books/anatomy-and-physiology-2e',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/AnatomyandPhysiology-OP.pdf',
     description: 'Comprehensive human anatomy and physiology textbook for pre-med and healthcare students.',
   },
   {
@@ -153,6 +159,7 @@ export const otherItems = [
     license: 'CC BY 4.0',
     category: 'Medical',
     url: 'https://openstax.org/details/books/microbiology',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/microbiology_-_WEB.pdf',
     description: 'Scope and sequence for single-semester microbiology for allied health majors.',
   },
 
@@ -193,6 +200,7 @@ export const otherItems = [
     license: 'CC BY-NC-SA 4.0',
     category: 'Commerce & Management',
     url: 'https://openstax.org/details/books/principles-financial-accounting',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/principles-financial-accounting_-_WEB.pdf',
     description: 'Financial accounting principles, double-entry bookkeeping, and corporate reporting.',
   },
   {
@@ -205,6 +213,7 @@ export const otherItems = [
     license: 'CC BY 4.0',
     category: 'Commerce & Management',
     url: 'https://openstax.org/details/books/principles-management',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/principles-management_-_WEB.pdf',
     description: 'Foundations of leadership, organizational behavior, strategic planning, and business operations.',
   },
 
@@ -219,6 +228,7 @@ export const otherItems = [
     license: 'CC BY 4.0',
     category: 'Arts & Humanities',
     url: 'https://openstax.org/details/books/psychology-2e',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/Psychology2e_WEB.pdf',
     description: 'Introductory psychology covering neuroscience, cognition, behavioral psychology, and therapy.',
   },
   {
@@ -231,6 +241,7 @@ export const otherItems = [
     license: 'CC BY 4.0',
     category: 'Arts & Humanities',
     url: 'https://openstax.org/details/books/introduction-sociology-3e',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/introduction-sociology-3e_-_WEB.pdf',
     description: 'Systematic study of social behavior, institutions, culture, and global social change.',
   },
 
@@ -309,6 +320,7 @@ export const otherItems = [
     license: 'CC BY-NC-SA 4.0',
     category: 'Science',
     url: 'https://openstax.org/details/books/calculus-volume-1',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/calculus-volume-1_-_WEB.pdf',
     description: 'Single-variable calculus, limits, derivatives, integration, and mathematical modeling.',
   },
   {
@@ -321,6 +333,7 @@ export const otherItems = [
     license: 'CC BY-NC-SA 4.0',
     category: 'Science',
     url: 'https://openstax.org/details/books/calculus-volume-2',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/calculus-volume-2_-_WEB.pdf',
     description: 'Integration techniques, differential equations, sequences, infinite series, and power series.',
   },
   {
@@ -345,6 +358,7 @@ export const otherItems = [
     license: 'CC BY 4.0',
     category: 'Commerce & Management',
     url: 'https://openstax.org/details/books/principles-microeconomics-3e',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/PrinciplesofMicroeconomics-OP.pdf',
     description: 'Supply and demand, consumer behavior, market structures, elasticity, and public policy.',
   },
   {
@@ -357,6 +371,7 @@ export const otherItems = [
     license: 'CC BY 4.0',
     category: 'Commerce & Management',
     url: 'https://openstax.org/details/books/principles-macroeconomics-3e',
+    pdfUrl: 'https://assets.openstax.org/oscms-prodcms/media/documents/PrinciplesofMacroeconomics-OP.pdf',
     description: 'National income, GDP growth, inflation, fiscal policy, monetary systems, and international trade.',
   },
   {
@@ -385,8 +400,14 @@ export const otherItems = [
   },
 ];
 
+export function isExternalOnlyArchive(item) {
+  if (!item) return false;
+  return item.source === 'Open Library' && Boolean(item.pdfUrl && item.pdfUrl.includes('archive.org/download/'));
+}
+
 export function hasAccessiblePdf(item) {
   if (!item) return false;
+  if (isExternalOnlyArchive(item)) return false;
   if (item.source === 'NCERT' && (item.chapters?.length || item.code || (item.url && item.url.includes('dd.zip')))) return true;
   if (item.source === 'OpenStax' && item.pdfUrl && item.pdfUrl.endsWith('.pdf')) return true;
   if (item.source === 'Open Library' && item.pdfUrl && item.pdfUrl.endsWith('.pdf')) return true;
@@ -397,7 +418,7 @@ export function hasAccessiblePdf(item) {
 export const items = [
   ...ncertBooks.filter(hasAccessiblePdf),
   ...openstaxBooks.filter(hasAccessiblePdf),
-  ...openlibraryBooks.filter(hasAccessiblePdf),
+  ...openlibraryBooks,
   ...otherItems,
 ];
 

@@ -8,6 +8,91 @@ import { searchOpenLibrary, fetchOpenLibrarySubject } from '../services/openLibr
 
 export { NCERT_CLASSES, subjectIcon, groupByClass };
 
+function LibIcon({ name, size = 15 }) {
+  const props = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: '2.2',
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': 'true',
+    style: { flexShrink: 0 },
+  };
+  if (name === 'openstax' || name === 'grad') {
+    return (
+      <svg {...props}>
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+        <path d="M6 12v5c3 3 9 3 12 0v-5" />
+      </svg>
+    );
+  }
+  if (name === 'openlib' || name === 'globe') {
+    return (
+      <svg {...props}>
+        <circle cx="12" cy="12" r="10" />
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </svg>
+    );
+  }
+  if (name === 'category' || name === 'folder') {
+    return (
+      <svg {...props}>
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      </svg>
+    );
+  }
+  if (name === 'search') {
+    return (
+      <svg {...props}>
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+    );
+  }
+  if (name === 'chevron-down') {
+    return (
+      <svg {...props} width={12} height={12}>
+        <polyline points="6 9 12 15 18 9" />
+      </svg>
+    );
+  }
+  if (name === 'chevron-up') {
+    return (
+      <svg {...props} width={12} height={12}>
+        <polyline points="18 15 12 9 6 15" />
+      </svg>
+    );
+  }
+  if (name === 'close') {
+    return (
+      <svg {...props} width={12} height={12}>
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    );
+  }
+  if (name === 'check') {
+    return (
+      <svg {...props} width={13} height={13} strokeWidth="2.6">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...props}>
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+    </svg>
+  );
+}
+
 const getSession = (key, fallback) => {
   if (typeof window === 'undefined') return fallback;
   try {
@@ -34,10 +119,10 @@ export function Library({ saved = [], toggle = () => {} }) {
   const [tabDropdownOpen, setTabDropdownOpen] = useState(false);
 
   const TAB_OPTIONS = [
-    { id: 'class', label: 'By Class (NCERT)', icon: '📚' },
-    { id: 'openstax', label: 'OpenStax College', icon: '🎓' },
-    { id: 'openlib', label: 'Open Library', icon: '🌐' },
-    { id: 'category', label: 'By Category', icon: '🗂️' },
+    { id: 'class', label: 'By Class (NCERT)', icon: 'class' },
+    { id: 'openstax', label: 'OpenStax College', icon: 'openstax' },
+    { id: 'openlib', label: 'Open Library', icon: 'openlib' },
+    { id: 'category', label: 'By Category', icon: 'category' },
   ];
 
   const currentTabObj = TAB_OPTIONS.find((t) => t.id === tab) || TAB_OPTIONS[0];
@@ -222,7 +307,7 @@ export function Library({ saved = [], toggle = () => {} }) {
                 <span>
                   {currentActiveSub === 'All' ? 'All Subjects' : currentActiveSub}
                 </span>
-                <span style={{ fontSize: '9px', opacity: 0.8, marginLeft: '2px' }}>{libFilterOpen ? '▲' : '▼'}</span>
+                <LibIcon name={libFilterOpen ? 'chevron-up' : 'chevron-down'} />
               </button>
 
               {/* Clear Filter button if a subject is active */}
@@ -232,8 +317,10 @@ export function Library({ saved = [], toggle = () => {} }) {
                   onClick={handleClearSubject}
                   className="lib-filter-clear-btn"
                   title="Reset active subject"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                 >
-                  ✕ Clear
+                  <LibIcon name="close" />
+                  <span>Clear</span>
                 </button>
               )}
             </div>
@@ -252,9 +339,9 @@ export function Library({ saved = [], toggle = () => {} }) {
                 aria-expanded={tabDropdownOpen}
                 aria-label="Select source curriculum"
               >
-                <span style={{ fontSize: '13px' }}>{currentTabObj.icon}</span>
+                <LibIcon name={currentTabObj.icon} size={14} />
                 <span>{currentTabObj.label}</span>
-                <span style={{ fontSize: '9px', opacity: 0.8, marginLeft: '2px' }}>{tabDropdownOpen ? '▲' : '▼'}</span>
+                <LibIcon name={tabDropdownOpen ? 'chevron-up' : 'chevron-down'} />
               </button>
 
               {/* Tab Dropdown Menu Popover */}
@@ -280,11 +367,11 @@ export function Library({ saved = [], toggle = () => {} }) {
                           }}
                           className={`lib-tab-dropdown-item ${isSelected ? 'selected' : ''}`}
                         >
-                          <span style={{ fontSize: '14px' }}>{opt.icon}</span>
+                          <LibIcon name={opt.icon} size={15} />
                           <span style={{ flex: 1, textAlign: 'left', fontWeight: isSelected ? 700 : 500 }}>
                             {opt.label}
                           </span>
-                          {isSelected && <span style={{ color: '#0F5E53', fontWeight: 800 }}>✓</span>}
+                          {isSelected && <span style={{ color: 'var(--accent)', display: 'inline-flex' }}><LibIcon name="check" /></span>}
                         </button>
                       );
                     })}
@@ -324,14 +411,17 @@ export function Library({ saved = [], toggle = () => {} }) {
                             fontSize: '12px',
                             fontWeight: isSelected ? 800 : 600,
                             cursor: 'pointer',
-                            background: isSelected ? 'var(--p-gradient)' : '#f1f5f9',
-                            color: isSelected ? '#ffffff' : 'var(--ink)',
-                            border: isSelected ? '1px solid transparent' : '1px solid rgba(13, 148, 136, 0.15)',
-                            boxShadow: isSelected ? '0 2px 8px var(--p-glow)' : 'none',
+                            background: isSelected ? 'var(--p)' : 'var(--tonal)',
+                            color: isSelected ? 'var(--on-primary)' : 'var(--ink)',
+                            border: isSelected ? '1px solid var(--p)' : '1px solid var(--line)',
                             transition: 'all 0.15s ease',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
                           }}
                         >
-                          {isSelected ? '✓ ' : ''}{opt.icon} {opt.label}
+                          <LibIcon name={isSelected ? 'check' : opt.icon} size={13} />
+                          <span>{opt.label}</span>
                         </button>
                       );
                     })}
@@ -372,14 +462,17 @@ export function Library({ saved = [], toggle = () => {} }) {
                               fontSize: '12px',
                               fontWeight: isClsActive ? 800 : 600,
                               cursor: 'pointer',
-                              background: isClsActive ? 'var(--p-gradient)' : '#f1f5f9',
-                              color: isClsActive ? '#ffffff' : 'var(--ink)',
-                              border: isClsActive ? '1px solid transparent' : '1px solid rgba(13, 148, 136, 0.15)',
-                              boxShadow: isClsActive ? '0 2px 8px var(--p-glow)' : 'none',
+                              background: isClsActive ? 'var(--p)' : 'var(--tonal)',
+                              color: isClsActive ? 'var(--on-primary)' : 'var(--ink)',
+                              border: isClsActive ? '1px solid var(--p)' : '1px solid var(--line)',
                               transition: 'all 0.15s ease',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
                             }}
                           >
-                            {isClsActive ? '✓ ' : ''}{cls}
+                            {isClsActive && <LibIcon name="check" />}
+                            <span>{cls}</span>
                           </button>
                         );
                       })}
@@ -433,17 +526,17 @@ export function Library({ saved = [], toggle = () => {} }) {
                           fontSize: '12px',
                           fontWeight: isActive ? 700 : 600,
                           cursor: 'pointer',
-                          background: isActive ? 'var(--p-gradient)' : '#f8fafc',
-                          color: isActive ? '#ffffff' : 'var(--ink)',
-                          border: isActive ? '1px solid transparent' : '1px solid rgba(13, 148, 136, 0.15)',
-                          boxShadow: isActive ? '0 3px 10px var(--p-glow)' : 'none',
+                          background: isActive ? 'var(--p)' : 'var(--surface-subtle)',
+                          color: isActive ? 'var(--on-primary)' : 'var(--ink)',
+                          border: isActive ? '1px solid var(--p)' : '1px solid var(--line)',
                           transition: 'all 0.15s ease',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '5px',
                         }}
                       >
-                        {isActive ? '✓ ' : (s !== 'All' ? subjectIcon(s) + ' ' : '')}{s}
+                        {isActive && <LibIcon name="check" />}
+                        <span>{s}</span>
                       </button>
                     );
                   })}
@@ -459,7 +552,10 @@ export function Library({ saved = [], toggle = () => {} }) {
       {tab === 'search' && (
         <div className="lib-content">
           <div className="lib-section-header">
-            <span>🔍 Search results for "<strong>{q}</strong>"</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <LibIcon name="search" size={16} />
+              <span>Search results for &ldquo;<strong>{q}</strong>&rdquo;</span>
+            </span>
             <span className="lib-count-badge">{searchResults.length} found</span>
           </div>
           {searchResults.length === 0
@@ -480,34 +576,37 @@ export function Library({ saved = [], toggle = () => {} }) {
               <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Active Subject Filter:</span>
               <span style={{
                 padding: '6px 14px',
-                background: 'var(--p-gradient)',
-                color: '#ffffff',
-                borderRadius: '20px',
+                background: 'var(--p)',
+                color: 'var(--on-primary)',
+                borderRadius: 'var(--radius-md)',
                 fontSize: '12px',
                 fontWeight: 700,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                boxShadow: '0 2px 8px var(--p-glow)',
               }}>
-                {subjectIcon(activeSub)} {activeSub}
+                <LibIcon name="class" size={13} />
+                <span>{activeSub}</span>
                 <button
                   type="button"
                   onClick={() => setActiveSub('All')}
-                  style={{ background: 'none', border: 0, color: '#ffffff', cursor: 'pointer', padding: 0, fontSize: '13px', marginLeft: '4px' }}
+                  style={{ background: 'none', border: 0, color: 'var(--on-primary)', cursor: 'pointer', padding: '2px', display: 'inline-flex', alignItems: 'center', marginLeft: '2px' }}
+                  aria-label="Remove active subject filter"
                   title="Remove filter"
                 >
-                  ✕
+                  <LibIcon name="close" />
                 </button>
               </span>
             </div>
           )}
 
           <div className="lib-section-header">
-            <span>
-              {subjectIcon(activeSub !== 'All' ? activeSub : 'Science')}&nbsp;
-              <strong>{activeClass}</strong>
-              {activeSub !== 'All' && ` · ${activeSub}`}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <LibIcon name="class" size={16} />
+              <span>
+                <strong>{activeClass}</strong>
+                {activeSub !== 'All' && ` · ${activeSub}`}
+              </span>
             </span>
             <span className="lib-count-badge">{classBooks.length} books</span>
           </div>
@@ -529,39 +628,43 @@ export function Library({ saved = [], toggle = () => {} }) {
               <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Active Subject Filter:</span>
               <span style={{
                 padding: '6px 14px',
-                background: 'var(--p-gradient)',
-                color: '#ffffff',
-                borderRadius: '20px',
+                background: 'var(--p)',
+                color: 'var(--on-primary)',
+                borderRadius: 'var(--radius-md)',
                 fontSize: '12px',
                 fontWeight: 700,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                boxShadow: '0 2px 8px var(--p-glow)',
               }}>
-                {subjectIcon(openstaxSub)} {openstaxSub}
+                <LibIcon name="openstax" size={13} />
+                <span>{openstaxSub}</span>
                 <button
                   type="button"
                   onClick={() => setOpenstaxSub('All')}
-                  style={{ background: 'none', border: 0, color: '#ffffff', cursor: 'pointer', padding: 0, fontSize: '13px', marginLeft: '4px' }}
+                  style={{ background: 'none', border: 0, color: 'var(--on-primary)', cursor: 'pointer', padding: '2px', display: 'inline-flex', alignItems: 'center', marginLeft: '2px' }}
+                  aria-label="Remove OpenStax subject filter"
                   title="Remove filter"
                 >
-                  ✕
+                  <LibIcon name="close" />
                 </button>
               </span>
             </div>
           )}
 
           <div className="lib-section-header">
-            <span>
-              📖 <strong>OpenStax College &amp; AP Textbooks</strong>
-              {openstaxSub !== 'All' && ` · ${openstaxSub}`}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <LibIcon name="openstax" size={16} />
+              <span>
+                <strong>OpenStax College &amp; AP Textbooks</strong>
+                {openstaxSub !== 'All' && ` · ${openstaxSub}`}
+              </span>
             </span>
             <span className="lib-count-badge">{filteredOpenstaxBooks.length} books</span>
           </div>
 
           {filteredOpenstaxBooks.length === 0 ? (
-            <div className="lib-empty">No OpenStax books found for subject "{openstaxSub}".</div>
+            <div className="lib-empty">No OpenStax books found for subject &ldquo;{openstaxSub}&rdquo;.</div>
           ) : (
             <Cards list={filteredOpenstaxBooks} saved={saved} toggle={toggle} />
           )}
@@ -575,21 +678,22 @@ export function Library({ saved = [], toggle = () => {} }) {
         <div className="lib-content">
           {/* Open Library Banner & Live Search Bar */}
           <div style={{
-            background: 'linear-gradient(135deg, rgba(13, 148, 136, 0.08) 0%, rgba(30, 41, 59, 0.04) 100%)',
-            border: '1px solid rgba(13, 148, 136, 0.2)',
-            borderRadius: '16px',
+            background: 'var(--surface-subtle)',
+            border: '1px solid var(--line)',
+            borderRadius: 'var(--radius-xl)',
             padding: '20px 24px',
             marginBottom: '24px',
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)',
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                  <span style={{ fontSize: '20px' }}>🌐</span>
+                  <span style={{ color: 'var(--accent)', display: 'inline-flex' }}>
+                    <LibIcon name="openlib" size={20} />
+                  </span>
                   <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--ink)' }}>
                     Open Library Digital Catalog
                   </h3>
-                  <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '12px', background: 'var(--p-gradient)', color: '#fff' }}>
+                  <span className="home-bento-track-badge">
                     Internet Archive
                   </span>
                 </div>
@@ -609,13 +713,13 @@ export function Library({ saved = [], toggle = () => {} }) {
                   }}
                   style={{
                     padding: '6px 14px',
-                    borderRadius: '20px',
+                    borderRadius: 'var(--radius-md)',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer',
-                    background: '#ffffff',
-                    color: 'var(--p)',
-                    border: '1px solid var(--p)',
+                    background: 'var(--card)',
+                    color: 'var(--ink)',
+                    border: '1px solid var(--line)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '4px',
@@ -642,12 +746,12 @@ export function Library({ saved = [], toggle = () => {} }) {
                 style={{
                   flex: 1,
                   padding: '11px 16px',
-                  borderRadius: '12px',
-                  border: '1px solid rgba(13, 148, 136, 0.25)',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--line)',
                   fontSize: '13.5px',
-                  background: '#ffffff',
+                  background: 'var(--card)',
+                  color: 'var(--ink)',
                   outline: 'none',
-                  boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
                 }}
               />
               <button
@@ -655,14 +759,13 @@ export function Library({ saved = [], toggle = () => {} }) {
                 disabled={openlibLoading}
                 style={{
                   padding: '11px 20px',
-                  borderRadius: '12px',
-                  background: 'var(--p-gradient)',
-                  color: '#ffffff',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--p)',
+                  color: 'var(--on-primary)',
                   fontWeight: 700,
                   fontSize: '13.5px',
                   border: 0,
                   cursor: 'pointer',
-                  boxShadow: '0 4px 12px var(--p-glow)',
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -676,26 +779,26 @@ export function Library({ saved = [], toggle = () => {} }) {
                 Quick Topics:
               </span>
               {[
-                { label: '💻 Computer Science', slug: 'computer_science' },
-                { label: '⚛️ Physics', slug: 'physics' },
-                { label: '📐 Mathematics', slug: 'mathematics' },
-                { label: '📜 Classic Literature', slug: 'classic_literature' },
-                { label: '🏛️ Philosophy', slug: 'philosophy' },
-                { label: '🌍 History', slug: 'history' },
-                { label: '🧠 Psychology', slug: 'psychology' },
-                { label: '📊 Economics', slug: 'economics' },
+                { label: 'Computer Science', slug: 'computer_science' },
+                { label: 'Physics', slug: 'physics' },
+                { label: 'Mathematics', slug: 'mathematics' },
+                { label: 'Classic Literature', slug: 'classic_literature' },
+                { label: 'Philosophy', slug: 'philosophy' },
+                { label: 'History', slug: 'history' },
+                { label: 'Psychology', slug: 'psychology' },
+                { label: 'Economics', slug: 'economics' },
               ].map(topic => (
                 <button
                   key={topic.slug}
                   type="button"
                   onClick={() => handleOpenlibLiveSubject(topic.slug)}
                   style={{
-                    padding: '4px 10px',
-                    borderRadius: '14px',
-                    fontSize: '11.5px',
+                    padding: '5px 12px',
+                    borderRadius: 'var(--radius-md)',
+                    fontSize: '12px',
                     fontWeight: 600,
-                    background: '#ffffff',
-                    border: '1px solid rgba(13, 148, 136, 0.18)',
+                    background: 'var(--card)',
+                    border: '1px solid var(--line)',
                     color: 'var(--ink)',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
@@ -709,22 +812,34 @@ export function Library({ saved = [], toggle = () => {} }) {
 
           {/* Section Header */}
           <div className="lib-section-header">
-            <span>
-              {openlibSearchActive
-                ? `🔍 Open Library Results for "${openlibLiveQ}"`
-                : (openlibSub !== 'All' ? `${subjectIcon(openlibSub)} Open Library · ${openlibSub}` : '📚 Curated Open Library Masterpieces')
-              }
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <LibIcon name={openlibSearchActive ? 'search' : 'openlib'} size={16} />
+              <span>
+                {openlibSearchActive
+                  ? `Open Library Results for "${openlibLiveQ}"`
+                  : (openlibSub !== 'All' ? `Open Library · ${openlibSub}` : 'Curated Open Library Masterpieces')
+                }
+              </span>
             </span>
             <span className="lib-count-badge">
               {openlibSearchActive ? `${openlibLiveResults.length} live results` : `${filteredOpenlibBooks.length} books`}
             </span>
           </div>
 
-          {/* Loading Indicator */}
+          {/* Shimmer Skeleton Loading Indicator */}
           {openlibLoading && (
-            <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--muted)' }}>
-              <div style={{ fontSize: '28px', marginBottom: '8px' }}>⏳</div>
-              <p style={{ fontWeight: 600 }}>Fetching books from Open Library API…</p>
+            <div className="resource-grid" aria-label="Loading books from Open Library" role="status">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="shimmer-card-skeleton">
+                  <div className="shimmer-block" style={{ width: '100%', aspectRatio: '3 / 4' }} />
+                  <div className="shimmer-block" style={{ width: '82%', height: '14px' }} />
+                  <div className="shimmer-block" style={{ width: '58%', height: '11px' }} />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginTop: '4px' }}>
+                    <div className="shimmer-block" style={{ height: '30px' }} />
+                    <div className="shimmer-block" style={{ height: '30px' }} />
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
@@ -772,7 +887,10 @@ export function Library({ saved = [], toggle = () => {} }) {
           {/* Category Panel */}
           <div className="lib-books-panel">
             <div className="lib-section-header">
-              <span>📂 <strong>{activeCat}</strong></span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                <LibIcon name="category" size={16} />
+                <strong>{activeCat}</strong>
+              </span>
               <span className="lib-count-badge">{catResults.length} items</span>
             </div>
 

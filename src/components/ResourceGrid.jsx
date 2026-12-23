@@ -61,18 +61,18 @@ export function Cards({ list = [], saved = [], toggle, initialCount = 16, pageSi
             className="load-more-btn"
             style={{
               padding: '12px 28px',
-              borderRadius: '99px',
-              border: '1.5px solid rgba(13, 148, 136, 0.3)',
-              background: '#ffffff',
-              color: 'var(--p-dark, #0f5e53)',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--line)',
+              background: 'var(--card)',
+              color: 'var(--ink)',
               fontSize: '14px',
               fontWeight: 700,
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '8px',
-              boxShadow: '0 4px 14px rgba(13, 148, 136, 0.08)',
-              transition: 'all 0.2s ease',
+              boxShadow: 'var(--shadow-sm)',
+              transition: 'background-color var(--transition-fast), border-color var(--transition-fast)',
             }}
           >
             <span>Load More Books</span>

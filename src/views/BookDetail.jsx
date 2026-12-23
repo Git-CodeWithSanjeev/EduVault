@@ -2,8 +2,9 @@
 
 import React from 'react';
 import { useParams, Link, useNavigate } from '../utils/routerCompat';
-import { items } from '../data/openItems';
+import { items, hasAccessiblePdf, isExternalOnlyArchive } from '../data/openItems';
 import { ExternalLink } from '../components/ResourceGrid';
+import { BookCover } from '../components/BookCover';
 import { useAuth } from '../context/AuthContext';
 import { triggerAuthPrompt } from '../utils/authPrompt';
 
@@ -13,6 +14,8 @@ export function Detail({ saved = [], toggle = () => {} }) {
   const { isLoggedIn } = useAuth();
   const b = items.find((x) => x.id === id);
   const isSaved = Array.isArray(saved) && b && saved.includes(b.id);
+  const canReadPdf = hasAccessiblePdf(b);
+  const isArchiveOnly = isExternalOnlyArchive(b);
 
   const handleToggleSaved = () => {
     if (!b || !toggle) return;
@@ -51,11 +54,18 @@ export function Detail({ saved = [], toggle = () => {} }) {
         ← Back to previous page
       </a>
 
-      <p className="eyebrow">
-        {b.source} · {b.license}
-      </p>
-      <h1>{b.title}</h1>
-      <p className="intro">{b.description}</p>
+      <div className="detail-hero-grid">
+        <div className="detail-cover-preview">
+          <BookCover item={b} />
+        </div>
+        <div>
+          <p className="eyebrow">
+            {b.source} · {b.license}
+          </p>
+          <h1>{b.title}</h1>
+          <p className="intro">{b.description}</p>
+        </div>
+      </div>
       <dl>
         <dt>Type</dt>
         <dd>{b.type}</dd>
@@ -84,23 +94,49 @@ export function Detail({ saved = [], toggle = () => {} }) {
         <dt>Hosting</dt>
         <dd>{b.source === 'Open Library' ? 'Internet Archive & Open Library' : 'Official external source'}</dd>
       </dl>
-      <div className="detail-actions flex flex-wrap items-center gap-3">
-        <Link className="detail-button detail-primary-cta inline-flex h-10 items-center whitespace-nowrap" to={'/read/' + b.id}>
-          📖 Read PDF on EduVault
-        </Link>
+      <div className="detail-actions">
+        {canReadPdf ? (
+          <Link className="detail-button detail-primary-cta" to={'/read/' + b.id} style={{ gap: '8px' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+            </svg>
+            <span>Read PDF on EduVault</span>
+          </Link>
+        ) : (
+          <ExternalLink item={b} className="detail-button detail-primary-cta">
+            {isArchiveOnly ? 'Read on Open Library ↗' : 'Open Official Resource ↗'}
+          </ExternalLink>
+        )}
         <button
           type="button"
-          className={`detail-button-secondary inline-flex h-10 items-center whitespace-nowrap ${isSaved ? 'saved-active' : ''}`}
+          className={`detail-button-secondary ${isSaved ? 'saved-active' : ''}`}
           onClick={handleToggleSaved}
-          style={isSaved ? { background: '#E6F4F1', color: '#0F5E53', borderColor: '#0F5E53', fontWeight: 700 } : {}}
+          aria-pressed={Boolean(isSaved)}
+          style={{
+            gap: '7px',
+            ...(isSaved ? { background: 'var(--p)', color: 'var(--on-primary)', border: '1px solid var(--p)', fontWeight: 700 } : {}),
+          }}
         >
-          {isSaved ? '✓ In My Library' : '＋ Save to my library'}
+          {isSaved ? (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          ) : (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          )}
+          <span>{isSaved ? 'In My Library' : 'Save to my library'}</span>
         </button>
-        <ExternalLink item={b} className="detail-button-secondary inline-flex h-10 items-center whitespace-nowrap">
-          {b.source === 'NCERT' ? 'Download from NCERT ↗' : (b.source === 'Open Library' ? 'Open on Open Library ↗' : 'Read at official source ↗')}
-        </ExternalLink>
+        {canReadPdf && (
+          <ExternalLink item={b} className="detail-button-secondary">
+            {b.source === 'NCERT' ? 'Download from NCERT ↗' : (b.source === 'Open Library' ? 'Open on Open Library ↗' : 'Read at official source ↗')}
+          </ExternalLink>
+        )}
         {b.catalog && (
-          <Link to="/go/ncert-catalog" className="detail-button-ghost inline-flex h-10 items-center whitespace-nowrap text-sm font-semibold">
+          <Link to="/go/ncert-catalog" className="detail-button-ghost">
             Browse NCERT catalog →
           </Link>
         )}

@@ -108,18 +108,19 @@ export function StaticInfoPage() {
       <div
         style={{
           background: 'var(--card, #ffffff)',
-          border: '1px solid var(--line)',
-          borderRadius: '16px',
-          padding: '28px 24px',
-          lineHeight: 1.7,
+          border: '1px solid rgba(15, 94, 83, 0.09)',
+          borderRadius: '20px',
+          padding: '28px 28px',
+          lineHeight: 1.75,
           color: 'var(--ink)',
+          boxShadow: 'var(--shadow-sm)',
         }}
       >
         {info.content}
       </div>
 
-      <div style={{ marginTop: '28px' }}>
-        <Link to="/" style={{ color: 'var(--p-dark)', fontWeight: 700, textDecoration: 'none' }}>
+      <div style={{ marginTop: '24px' }}>
+        <Link to="/" className="back">
           ← Back to EduVault Home
         </Link>
       </div>
