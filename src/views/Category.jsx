@@ -38,7 +38,7 @@ export function CategoryView({ title, categoryResources = [], categoryVideos = [
           <h2 className="u-0211c40">
             Textbooks &amp; Open Resources ({categoryResources.length})
           </h2>
-          <Cards list={categoryResources} saved={saved} toggle={toggle} />
+          <Cards list={categoryResources} saved={saved} toggle={toggle} groupBySubject />
         </div>
       )}
 

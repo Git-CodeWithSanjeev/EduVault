@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo, useCallback, useDeferredValue } fr
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { cats, rankSearch, buildSearchIndex } from '../lib/catalog';
 import { Cards } from '../components/ResourceGrid';
-import { NCERT_CLASSES, subjectIcon, groupByClass } from '../utils/subjects';
+import { NCERT_CLASSES, subjectIcon, groupByClass, listSubjects, normalizeSubject } from '../utils/subjects';
 import { searchOpenLibrary, fetchOpenLibrarySubject } from '../services/open-library';
 
 export { NCERT_CLASSES, subjectIcon, groupByClass };
@@ -117,7 +117,10 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
     const c = searchParams?.get('category');
     return cats.includes(c) ? c : cats[0];
   });
-  const [activeSub, setActiveSub] = useState(() => searchParams?.get('subject') || 'All');
+  const [activeSub, setActiveSub] = useState(() => {
+    const subject = searchParams?.get('subject') || 'All';
+    return subject === 'All' ? 'All' : normalizeSubject(subject);
+  });
   const [activeMedium, setActiveMedium] = useState(() => searchParams?.get('medium') || 'All');
   const [openstaxSub, setOpenstaxSub] = useState(() => searchParams?.get('subject') || 'All');
   const [openlibSub, setOpenlibSub] = useState(() => searchParams?.get('subject') || 'All');
@@ -125,7 +128,6 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
   const [openlibLiveResults, setOpenlibLiveResults] = useState([]);
   const [openlibLoading, setOpenlibLoading] = useState(false);
   const [openlibSearchActive, setOpenlibSearchActive] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(16);
 
   // Keep filters in the URL so a filtered library view can be shared or bookmarked.
   useEffect(() => {
@@ -217,11 +219,15 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
   /* ─── CLASS tab data ─── */
   const ncertOnly  = useMemo(() => items.filter(x => x.source === 'NCERT' && matchesMedium(x)), [items, matchesMedium]);
   const classGroup = useMemo(() => groupByClass(ncertOnly), [ncertOnly]);
-  const classBooks = useMemo(() => {
+  const classBooksAllSubjects = useMemo(() => {
     const subjectMap = classGroup[activeClass] || {};
-    if (activeSub === 'All') return Object.values(subjectMap).flat();
-    return subjectMap[activeSub] || [];
-  }, [classGroup, activeClass, activeSub]);
+    return Object.values(subjectMap).flat();
+  }, [classGroup, activeClass]);
+  const classSubjects = useMemo(() => listSubjects(classBooksAllSubjects), [classBooksAllSubjects]);
+  const classBooks = useMemo(() => {
+    if (activeSub === 'All') return classBooksAllSubjects;
+    return classBooksAllSubjects.filter((book) => normalizeSubject(book.subject) === activeSub);
+  }, [classBooksAllSubjects, activeSub]);
   /* ─── CATEGORY tab data ─── */
   const catResults = useMemo(() => {
     const slug = activeCat.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
@@ -236,8 +242,8 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
       if (slug === 'board-books') return x.source === 'NCERT';
       if (slug === 'undergraduate-ug') return x.level === 'Undergraduate' || x.source === 'OpenStax' || x.source === 'Open Library';
       return false;
-    }).slice(0, visibleCount);
-  }, [items, activeCat, visibleCount, matchesMedium]);
+    });
+  }, [items, activeCat, matchesMedium]);
 
 
   return (
@@ -247,7 +253,7 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
         <p className="eyebrow">RESOURCE LIBRARY</p>
         <h1 className="lib-hero-title">Free Books &amp; Study Material</h1>
         <p className="lib-hero-sub">
-          {stats.ncertTextbooks || 243} NCERT textbooks · {stats.storedNcertTextbooks || 109} stored on EduVault · OpenStax · Open License
+          {stats.ncertTextbooks || 238} NCERT textbooks · {stats.storedNcertTextbooks || 109} stored on EduVault · OpenStax · Open License
         </p>
 
         <div className="lib-discovery-bar">
@@ -283,22 +289,47 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
         </div>
 
         {tab === 'class' && (
-          <div className="lib-class-chips" role="group" aria-label="Filter by class">
-            {NCERT_CLASSES.map((cls) => (
-              <button
-                key={cls}
-                type="button"
-                aria-pressed={activeClass === cls}
-                onClick={() => {
-                  setActiveClass(cls);
-                  setActiveSub('All');
-                }}
-                className={`lib-class-chip ${activeClass === cls ? 'active' : ''}`}
-              >
-                {cls}
-              </button>
-            ))}
-          </div>
+          <>
+            <div className="lib-class-chips" role="group" aria-label="Filter by class">
+              {NCERT_CLASSES.map((cls) => (
+                <button
+                  key={cls}
+                  type="button"
+                  aria-pressed={activeClass === cls}
+                  onClick={() => {
+                    setActiveClass(cls);
+                    setActiveSub('All');
+                  }}
+                  className={`lib-class-chip ${activeClass === cls ? 'active' : ''}`}
+                >
+                  {cls}
+                </button>
+              ))}
+            </div>
+            {classSubjects.length > 0 && (
+              <div className="lib-class-chips lib-subject-chips" role="group" aria-label="Filter by subject">
+                <button
+                  type="button"
+                  aria-pressed={activeSub === 'All'}
+                  onClick={() => setActiveSub('All')}
+                  className={`lib-class-chip ${activeSub === 'All' ? 'active' : ''}`}
+                >
+                  All subjects
+                </button>
+                {classSubjects.map((subject) => (
+                  <button
+                    key={subject}
+                    type="button"
+                    aria-pressed={activeSub === subject}
+                    onClick={() => setActiveSub(subject)}
+                    className={`lib-class-chip ${activeSub === subject ? 'active' : ''}`}
+                  >
+                    {subject}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -316,7 +347,7 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
           </div>
           {searchResults.length === 0
             ? <div className="lib-empty">No results found. Try a different term.</div>
-            : <Cards list={searchResults} saved={saved} toggle={toggle} />
+            : <Cards list={searchResults} saved={saved} toggle={toggle} groupBySubject />
           }
         </div>
       )}
@@ -358,7 +389,7 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
 
           {classBooks.length === 0
             ? <div className="lib-empty">No books found for this selection.</div>
-            : <Cards list={classBooks} saved={saved} toggle={toggle} />
+            : <Cards list={classBooks} saved={saved} toggle={toggle} groupBySubject={activeSub === 'All'} />
           }
         </div>
       )}
@@ -400,7 +431,7 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
           {filteredOpenstaxBooks.length === 0 ? (
             <div className="lib-empty">No OpenStax books found for subject &ldquo;{openstaxSub}&rdquo;.</div>
           ) : (
-            <Cards list={filteredOpenstaxBooks} saved={saved} toggle={toggle} />
+            <Cards list={filteredOpenstaxBooks} saved={saved} toggle={toggle} groupBySubject={openstaxSub === 'All'} />
           )}
         </div>
       )}
@@ -533,13 +564,13 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
                   No books found on Open Library for "{openlibLiveQ}". Try searching another title or author.
                 </div>
               ) : (
-                <Cards list={openlibLiveResults} saved={saved} toggle={toggle} />
+                <Cards list={openlibLiveResults} saved={saved} toggle={toggle} groupBySubject />
               )
             ) : (
               filteredOpenlibBooks.length === 0 ? (
                 <div className="lib-empty">No Open Library books found for subject "{openlibSub}".</div>
               ) : (
-                <Cards list={filteredOpenlibBooks} saved={saved} toggle={toggle} />
+                <Cards list={filteredOpenlibBooks} saved={saved} toggle={toggle} groupBySubject={openlibSub === 'All'} />
               )
             )
           )}
@@ -559,7 +590,7 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
               <button
                 key={c}
                 className={`lib-class-btn ${activeCat === c ? 'active' : ''}`}
-                onClick={() => { setActiveCat(c); setVisibleCount(16); }}
+                onClick={() => { setActiveCat(c); }}
               >
                 {c}
               </button>
@@ -578,21 +609,8 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
 
             {catResults.length === 0
               ? <div className="lib-empty">No items in this category yet.</div>
-              : <Cards list={catResults} saved={saved} toggle={toggle} />
+              : <Cards list={catResults} saved={saved} toggle={toggle} groupBySubject />
             }
-
-            {/* Load more */}
-            {items.filter(x => {
-              const slug = activeCat.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-              const xSlug = (x.category || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-              return xSlug === slug;
-            }).length > visibleCount && (
-              <div className="load-more-wrap">
-                <button className="load-more-btn" onClick={() => setVisibleCount(v => v + 16)}>
-                  Load More ↓
-                </button>
-              </div>
-            )}
           </div>
         </div>
       )}

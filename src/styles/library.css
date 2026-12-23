@@ -426,6 +426,31 @@
     border-color: var(--p, #0f5e53);
     color: var(--on-primary, #ffffff);
 }
+.lib-subject-chips {
+    margin-top: 4px;
+}
+.lib-subject-section {
+    margin-bottom: 28px;
+}
+.lib-subject-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 14px;
+}
+.lib-subject-heading-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+}
+.lib-scroll-sentinel {
+    width: 100%;
+    height: 1px;
+}
 
 }
 

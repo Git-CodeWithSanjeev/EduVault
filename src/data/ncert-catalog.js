@@ -516,150 +516,6 @@ export const ncertCatalogByClassAndSubject = {
       }
     ],
     "Environmental Studies (EVS)": [
-      {
-        "id": "ncert-aevs1",
-        "code": "aevs1",
-        "title": "Our Wondrous World — Class 1 (EVS)",
-        "source": "NCERT",
-        "subject": "Environmental Studies (EVS)",
-        "level": "Class 1",
-        "classLevel": 1,
-        "type": "Official PDF",
-        "license": "Official",
-        "medium": "English",
-        "url": "https://ncert.nic.in/textbook/pdf/aevs1dd.zip",
-        "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-        "description": "Official NCERT Our Wondrous World — Class 1 (EVS) (English medium). Full curriculum covering all 7 chapters.",
-        "coverUrl": "https://ncert.nic.in/textbook/pdf/aevs1cc.jpg",
-        "chapters": [
-          {
-            "id": "ps",
-            "name": "0. Prelims & Index",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs1ps.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs1ps.pdf"
-          },
-          {
-            "id": "01",
-            "name": "1. All About Me and My Body",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs101.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs101.pdf"
-          },
-          {
-            "id": "02",
-            "name": "2. My Family and Friends",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs102.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs102.pdf"
-          },
-          {
-            "id": "03",
-            "name": "3. Water in Our Daily Life",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs103.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs103.pdf"
-          },
-          {
-            "id": "04",
-            "name": "4. Healthy Food We Eat",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs104.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs104.pdf"
-          },
-          {
-            "id": "05",
-            "name": "5. Animals Around Us",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs105.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs105.pdf"
-          },
-          {
-            "id": "06",
-            "name": "6. Plants in Our Neighborhood",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs106.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs106.pdf"
-          },
-          {
-            "id": "07",
-            "name": "7. Clean Habits and Good Living",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs107.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs107.pdf"
-          },
-          {
-            "id": "an",
-            "name": "8. Answers & Solutions",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs1an.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs1an.pdf"
-          }
-        ]
-      },
-      {
-        "id": "ncert-ahvs1",
-        "code": "ahvs1",
-        "title": "हमारा अद्भुत संसार — Class 1 (पर्यावरण अध्ययन)",
-        "source": "NCERT",
-        "subject": "Environmental Studies (EVS)",
-        "level": "Class 1",
-        "classLevel": 1,
-        "type": "Official PDF",
-        "license": "Official",
-        "medium": "Hindi",
-        "url": "https://ncert.nic.in/textbook/pdf/ahvs1dd.zip",
-        "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-        "description": "Official NCERT हमारा अद्भुत संसार — Class 1 (पर्यावरण अध्ययन) (Hindi medium). Full curriculum covering all 7 chapters.",
-        "coverUrl": "https://ncert.nic.in/textbook/pdf/ahvs1cc.jpg",
-        "chapters": [
-          {
-            "id": "ps",
-            "name": "0. Prelims & Index",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs1ps.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs1ps.pdf"
-          },
-          {
-            "id": "01",
-            "name": "1. मेरा परिचय और मेरा शरीर",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs101.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs101.pdf"
-          },
-          {
-            "id": "02",
-            "name": "2. मेरा परिवार और मेरे दोस्त",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs102.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs102.pdf"
-          },
-          {
-            "id": "03",
-            "name": "3. हमारे जीवन में जल",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs103.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs103.pdf"
-          },
-          {
-            "id": "04",
-            "name": "4. पौष्टिक भोजन",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs104.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs104.pdf"
-          },
-          {
-            "id": "05",
-            "name": "5. हमारे आस-पास के पशु-पक्षी",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs105.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs105.pdf"
-          },
-          {
-            "id": "06",
-            "name": "6. पेड़-पौधे",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs106.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs106.pdf"
-          },
-          {
-            "id": "07",
-            "name": "7. स्वच्छता और अच्छी आदतें",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs107.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs107.pdf"
-          },
-          {
-            "id": "an",
-            "name": "8. Answers & Solutions",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs1an.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs1an.pdf"
-          }
-        ]
-      }
     ]
   },
   "2": {
@@ -1036,78 +892,6 @@ export const ncertCatalogByClassAndSubject = {
       }
     ],
     "Environmental Studies (EVS)": [
-      {
-        "id": "ncert-bevs1",
-        "code": "bevs1",
-        "title": "Our Wondrous World — Class 2 (EVS)",
-        "source": "NCERT",
-        "subject": "Environmental Studies (EVS)",
-        "level": "Class 2",
-        "classLevel": 2,
-        "type": "Official PDF",
-        "license": "Official",
-        "medium": "English",
-        "url": "https://ncert.nic.in/textbook/pdf/bevs1dd.zip",
-        "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-        "description": "Official NCERT Our Wondrous World — Class 2 (EVS) (English medium). Full curriculum covering all 7 chapters.",
-        "coverUrl": "https://ncert.nic.in/textbook/pdf/bevs1cc.jpg",
-        "chapters": [
-          {
-            "id": "ps",
-            "name": "0. Prelims & Index",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs1ps.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs1ps.pdf"
-          },
-          {
-            "id": "01",
-            "name": "1. My Growing Body",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs101.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs101.pdf"
-          },
-          {
-            "id": "02",
-            "name": "2. My Home and Family",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs102.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs102.pdf"
-          },
-          {
-            "id": "03",
-            "name": "3. Clothes for Seasons",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs103.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs103.pdf"
-          },
-          {
-            "id": "04",
-            "name": "4. Air and Water",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs104.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs104.pdf"
-          },
-          {
-            "id": "05",
-            "name": "5. Animals and Their Homes",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs105.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs105.pdf"
-          },
-          {
-            "id": "06",
-            "name": "6. Going to Places",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs106.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs106.pdf"
-          },
-          {
-            "id": "07",
-            "name": "7. Safety and First Aid",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs107.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs107.pdf"
-          },
-          {
-            "id": "an",
-            "name": "8. Answers & Solutions",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs1an.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs1an.pdf"
-          }
-        ]
-      }
     ]
   },
   "3": {
@@ -1186,90 +970,6 @@ export const ncertCatalogByClassAndSubject = {
       }
     ],
     "Mathematics": [
-      {
-        "id": "ncert-cejm1",
-        "code": "cejm1",
-        "title": "Joyful Mathematics — Class 3",
-        "source": "NCERT",
-        "subject": "Mathematics",
-        "level": "Class 3",
-        "classLevel": 3,
-        "type": "Official PDF",
-        "license": "Official",
-        "medium": "English",
-        "url": "https://ncert.nic.in/textbook/pdf/cejm1dd.zip",
-        "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-        "description": "Official NCERT Joyful Mathematics — Class 3 (English medium). Full curriculum covering all 9 chapters.",
-        "coverUrl": "https://ncert.nic.in/textbook/pdf/cejm1cc.jpg",
-        "chapters": [
-          {
-            "id": "ps",
-            "name": "0. Prelims & Index",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm1ps.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm1ps.pdf"
-          },
-          {
-            "id": "01",
-            "name": "1. What's in a Name?",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm101.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm101.pdf"
-          },
-          {
-            "id": "02",
-            "name": "2. Toy Joy",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm102.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm102.pdf"
-          },
-          {
-            "id": "03",
-            "name": "3. Double Century",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm103.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm103.pdf"
-          },
-          {
-            "id": "04",
-            "name": "4. Vacation with My Nani Ma",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm104.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm104.pdf"
-          },
-          {
-            "id": "05",
-            "name": "5. Fun with Shapes",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm105.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm105.pdf"
-          },
-          {
-            "id": "06",
-            "name": "6. House of Hundreds",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm106.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm106.pdf"
-          },
-          {
-            "id": "07",
-            "name": "7. Raksha Bandhan",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm107.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm107.pdf"
-          },
-          {
-            "id": "08",
-            "name": "8. Fair Share",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm108.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm108.pdf"
-          },
-          {
-            "id": "09",
-            "name": "9. Mind Games",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm109.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm109.pdf"
-          },
-          {
-            "id": "an",
-            "name": "10. Answers & Solutions",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm1an.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm1an.pdf"
-          }
-        ]
-      }
     ],
     "Hindi": [
       {
@@ -1554,90 +1254,6 @@ export const ncertCatalogByClassAndSubject = {
   },
   "4": {
     "English": [
-      {
-        "id": "ncert-denm1",
-        "code": "denm1",
-        "title": "Marigold — Class 4",
-        "source": "NCERT",
-        "subject": "English",
-        "level": "Class 4",
-        "classLevel": 4,
-        "type": "Official PDF",
-        "license": "Official",
-        "medium": "English",
-        "url": "https://ncert.nic.in/textbook/pdf/denm1dd.zip",
-        "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-        "description": "Official NCERT Marigold — Class 4 (English medium). Full curriculum covering all 9 chapters.",
-        "coverUrl": "https://ncert.nic.in/textbook/pdf/denm1cc.jpg",
-        "chapters": [
-          {
-            "id": "ps",
-            "name": "0. Prelims & Index",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm1ps.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm1ps.pdf"
-          },
-          {
-            "id": "01",
-            "name": "1. Wake Up! & Neha's Alarm Clock",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm101.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm101.pdf"
-          },
-          {
-            "id": "02",
-            "name": "2. Noses & The Little Fir Tree",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm102.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm102.pdf"
-          },
-          {
-            "id": "03",
-            "name": "3. Run! & Nasruddin's Aim",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm103.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm103.pdf"
-          },
-          {
-            "id": "04",
-            "name": "4. Why? & Alice in Wonderland",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm104.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm104.pdf"
-          },
-          {
-            "id": "05",
-            "name": "5. Don't be Afraid of the Dark & Helen Keller",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm105.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm105.pdf"
-          },
-          {
-            "id": "06",
-            "name": "6. Hiawatha & The Scholar's Mother Tongue",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm106.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm106.pdf"
-          },
-          {
-            "id": "07",
-            "name": "7. A Watering Rhyme & The Giving Tree",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm107.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm107.pdf"
-          },
-          {
-            "id": "08",
-            "name": "8. Books & Going to Buy a Book",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm108.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm108.pdf"
-          },
-          {
-            "id": "09",
-            "name": "9. The Naughty Boy & Pinocchio",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm109.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm109.pdf"
-          },
-          {
-            "id": "an",
-            "name": "10. Answers & Solutions",
-            "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm1an.pdf",
-            "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm1an.pdf"
-          }
-        ]
-      }
     ],
     "Mathematics": [
       {
@@ -10076,150 +9692,6 @@ export const ncertStructuredBooks = [
     ]
   },
   {
-    "id": "ncert-aevs1",
-    "code": "aevs1",
-    "title": "Our Wondrous World — Class 1 (EVS)",
-    "source": "NCERT",
-    "subject": "Environmental Studies (EVS)",
-    "level": "Class 1",
-    "classLevel": 1,
-    "type": "Official PDF",
-    "license": "Official",
-    "medium": "English",
-    "url": "https://ncert.nic.in/textbook/pdf/aevs1dd.zip",
-    "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT Our Wondrous World — Class 1 (EVS) (English medium). Full curriculum covering all 7 chapters.",
-    "coverUrl": "https://ncert.nic.in/textbook/pdf/aevs1cc.jpg",
-    "chapters": [
-      {
-        "id": "ps",
-        "name": "0. Prelims & Index",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs1ps.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs1ps.pdf"
-      },
-      {
-        "id": "01",
-        "name": "1. All About Me and My Body",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs101.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs101.pdf"
-      },
-      {
-        "id": "02",
-        "name": "2. My Family and Friends",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs102.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs102.pdf"
-      },
-      {
-        "id": "03",
-        "name": "3. Water in Our Daily Life",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs103.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs103.pdf"
-      },
-      {
-        "id": "04",
-        "name": "4. Healthy Food We Eat",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs104.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs104.pdf"
-      },
-      {
-        "id": "05",
-        "name": "5. Animals Around Us",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs105.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs105.pdf"
-      },
-      {
-        "id": "06",
-        "name": "6. Plants in Our Neighborhood",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs106.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs106.pdf"
-      },
-      {
-        "id": "07",
-        "name": "7. Clean Habits and Good Living",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs107.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs107.pdf"
-      },
-      {
-        "id": "an",
-        "name": "8. Answers & Solutions",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/aevs1an.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/aevs1/aevs1an.pdf"
-      }
-    ]
-  },
-  {
-    "id": "ncert-ahvs1",
-    "code": "ahvs1",
-    "title": "हमारा अद्भुत संसार — Class 1 (पर्यावरण अध्ययन)",
-    "source": "NCERT",
-    "subject": "Environmental Studies (EVS)",
-    "level": "Class 1",
-    "classLevel": 1,
-    "type": "Official PDF",
-    "license": "Official",
-    "medium": "Hindi",
-    "url": "https://ncert.nic.in/textbook/pdf/ahvs1dd.zip",
-    "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT हमारा अद्भुत संसार — Class 1 (पर्यावरण अध्ययन) (Hindi medium). Full curriculum covering all 7 chapters.",
-    "coverUrl": "https://ncert.nic.in/textbook/pdf/ahvs1cc.jpg",
-    "chapters": [
-      {
-        "id": "ps",
-        "name": "0. Prelims & Index",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs1ps.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs1ps.pdf"
-      },
-      {
-        "id": "01",
-        "name": "1. मेरा परिचय और मेरा शरीर",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs101.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs101.pdf"
-      },
-      {
-        "id": "02",
-        "name": "2. मेरा परिवार और मेरे दोस्त",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs102.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs102.pdf"
-      },
-      {
-        "id": "03",
-        "name": "3. हमारे जीवन में जल",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs103.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs103.pdf"
-      },
-      {
-        "id": "04",
-        "name": "4. पौष्टिक भोजन",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs104.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs104.pdf"
-      },
-      {
-        "id": "05",
-        "name": "5. हमारे आस-पास के पशु-पक्षी",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs105.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs105.pdf"
-      },
-      {
-        "id": "06",
-        "name": "6. पेड़-पौधे",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs106.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs106.pdf"
-      },
-      {
-        "id": "07",
-        "name": "7. स्वच्छता और अच्छी आदतें",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs107.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs107.pdf"
-      },
-      {
-        "id": "an",
-        "name": "8. Answers & Solutions",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/ahvs1an.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/ahvs1/ahvs1an.pdf"
-      }
-    ]
-  },
-  {
     "id": "ncert-bemr1",
     "code": "bemr1",
     "title": "Mridang — Class 2",
@@ -10586,78 +10058,6 @@ export const ncertStructuredBooks = [
     ]
   },
   {
-    "id": "ncert-bevs1",
-    "code": "bevs1",
-    "title": "Our Wondrous World — Class 2 (EVS)",
-    "source": "NCERT",
-    "subject": "Environmental Studies (EVS)",
-    "level": "Class 2",
-    "classLevel": 2,
-    "type": "Official PDF",
-    "license": "Official",
-    "medium": "English",
-    "url": "https://ncert.nic.in/textbook/pdf/bevs1dd.zip",
-    "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT Our Wondrous World — Class 2 (EVS) (English medium). Full curriculum covering all 7 chapters.",
-    "coverUrl": "https://ncert.nic.in/textbook/pdf/bevs1cc.jpg",
-    "chapters": [
-      {
-        "id": "ps",
-        "name": "0. Prelims & Index",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs1ps.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs1ps.pdf"
-      },
-      {
-        "id": "01",
-        "name": "1. My Growing Body",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs101.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs101.pdf"
-      },
-      {
-        "id": "02",
-        "name": "2. My Home and Family",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs102.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs102.pdf"
-      },
-      {
-        "id": "03",
-        "name": "3. Clothes for Seasons",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs103.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs103.pdf"
-      },
-      {
-        "id": "04",
-        "name": "4. Air and Water",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs104.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs104.pdf"
-      },
-      {
-        "id": "05",
-        "name": "5. Animals and Their Homes",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs105.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs105.pdf"
-      },
-      {
-        "id": "06",
-        "name": "6. Going to Places",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs106.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs106.pdf"
-      },
-      {
-        "id": "07",
-        "name": "7. Safety and First Aid",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs107.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs107.pdf"
-      },
-      {
-        "id": "an",
-        "name": "8. Answers & Solutions",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/bevs1an.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/bevs1/bevs1an.pdf"
-      }
-    ]
-  },
-  {
     "id": "ncert-cemr1",
     "code": "cemr1",
     "title": "Santoor — Class 3",
@@ -10726,90 +10126,6 @@ export const ncertStructuredBooks = [
         "name": "8. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/cemr1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cemr1/cemr1an.pdf"
-      }
-    ]
-  },
-  {
-    "id": "ncert-cejm1",
-    "code": "cejm1",
-    "title": "Joyful Mathematics — Class 3",
-    "source": "NCERT",
-    "subject": "Mathematics",
-    "level": "Class 3",
-    "classLevel": 3,
-    "type": "Official PDF",
-    "license": "Official",
-    "medium": "English",
-    "url": "https://ncert.nic.in/textbook/pdf/cejm1dd.zip",
-    "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT Joyful Mathematics — Class 3 (English medium). Full curriculum covering all 9 chapters.",
-    "coverUrl": "https://ncert.nic.in/textbook/pdf/cejm1cc.jpg",
-    "chapters": [
-      {
-        "id": "ps",
-        "name": "0. Prelims & Index",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm1ps.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm1ps.pdf"
-      },
-      {
-        "id": "01",
-        "name": "1. What's in a Name?",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm101.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm101.pdf"
-      },
-      {
-        "id": "02",
-        "name": "2. Toy Joy",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm102.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm102.pdf"
-      },
-      {
-        "id": "03",
-        "name": "3. Double Century",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm103.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm103.pdf"
-      },
-      {
-        "id": "04",
-        "name": "4. Vacation with My Nani Ma",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm104.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm104.pdf"
-      },
-      {
-        "id": "05",
-        "name": "5. Fun with Shapes",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm105.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm105.pdf"
-      },
-      {
-        "id": "06",
-        "name": "6. House of Hundreds",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm106.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm106.pdf"
-      },
-      {
-        "id": "07",
-        "name": "7. Raksha Bandhan",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm107.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm107.pdf"
-      },
-      {
-        "id": "08",
-        "name": "8. Fair Share",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm108.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm108.pdf"
-      },
-      {
-        "id": "09",
-        "name": "9. Mind Games",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm109.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm109.pdf"
-      },
-      {
-        "id": "an",
-        "name": "10. Answers & Solutions",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/cejm1an.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/cejm1/cejm1an.pdf"
       }
     ]
   },
@@ -11086,90 +10402,6 @@ export const ncertStructuredBooks = [
         "name": "13. Answers & Solutions",
         "pdfUrl": "https://ncert.nic.in/textbook/pdf/chev1an.pdf",
         "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/chev1/chev1an.pdf"
-      }
-    ]
-  },
-  {
-    "id": "ncert-denm1",
-    "code": "denm1",
-    "title": "Marigold — Class 4",
-    "source": "NCERT",
-    "subject": "English",
-    "level": "Class 4",
-    "classLevel": 4,
-    "type": "Official PDF",
-    "license": "Official",
-    "medium": "English",
-    "url": "https://ncert.nic.in/textbook/pdf/denm1dd.zip",
-    "catalog": "https://ncert.nic.in/textbook.php/textbook/textbook/pdf/index.php?ln=en",
-    "description": "Official NCERT Marigold — Class 4 (English medium). Full curriculum covering all 9 chapters.",
-    "coverUrl": "https://ncert.nic.in/textbook/pdf/denm1cc.jpg",
-    "chapters": [
-      {
-        "id": "ps",
-        "name": "0. Prelims & Index",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm1ps.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm1ps.pdf"
-      },
-      {
-        "id": "01",
-        "name": "1. Wake Up! & Neha's Alarm Clock",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm101.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm101.pdf"
-      },
-      {
-        "id": "02",
-        "name": "2. Noses & The Little Fir Tree",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm102.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm102.pdf"
-      },
-      {
-        "id": "03",
-        "name": "3. Run! & Nasruddin's Aim",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm103.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm103.pdf"
-      },
-      {
-        "id": "04",
-        "name": "4. Why? & Alice in Wonderland",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm104.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm104.pdf"
-      },
-      {
-        "id": "05",
-        "name": "5. Don't be Afraid of the Dark & Helen Keller",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm105.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm105.pdf"
-      },
-      {
-        "id": "06",
-        "name": "6. Hiawatha & The Scholar's Mother Tongue",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm106.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm106.pdf"
-      },
-      {
-        "id": "07",
-        "name": "7. A Watering Rhyme & The Giving Tree",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm107.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm107.pdf"
-      },
-      {
-        "id": "08",
-        "name": "8. Books & Going to Buy a Book",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm108.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm108.pdf"
-      },
-      {
-        "id": "09",
-        "name": "9. The Naughty Boy & Pinocchio",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm109.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm109.pdf"
-      },
-      {
-        "id": "an",
-        "name": "10. Answers & Solutions",
-        "pdfUrl": "https://ncert.nic.in/textbook/pdf/denm1an.pdf",
-        "cloudUrl": "https://pub-54ce43e6ab02460299838f807b567083.r2.dev/ncert/denm1/denm1an.pdf"
       }
     ]
   },
@@ -19027,24 +18259,6 @@ export const NCERT_FULL_CHAPTER_NAMES = {
     "पकौड़ी",
     "रसोईघर"
   ],
-  "aevs1": [
-    "All About Me and My Body",
-    "My Family and Friends",
-    "Water in Our Daily Life",
-    "Healthy Food We Eat",
-    "Animals Around Us",
-    "Plants in Our Neighborhood",
-    "Clean Habits and Good Living"
-  ],
-  "ahvs1": [
-    "मेरा परिचय और मेरा शरीर",
-    "मेरा परिवार और मेरे दोस्त",
-    "हमारे जीवन में जल",
-    "पौष्टिक भोजन",
-    "हमारे आस-पास के पशु-पक्षी",
-    "पेड़-पौधे",
-    "स्वच्छता और अच्छी आदतें"
-  ],
   "bemr1": [
     "Welcome to School",
     "Picture Reading & Fun with Words",
@@ -19094,15 +18308,6 @@ export const NCERT_FULL_CHAPTER_NAMES = {
     "तितली",
     "बुलबुल"
   ],
-  "bevs1": [
-    "My Growing Body",
-    "My Home and Family",
-    "Clothes for Seasons",
-    "Air and Water",
-    "Animals and Their Homes",
-    "Going to Places",
-    "Safety and First Aid"
-  ],
   "cemr1": [
     "Colours",
     "Badal and Moti",
@@ -19111,17 +18316,6 @@ export const NCERT_FULL_CHAPTER_NAMES = {
     "Talking Toys",
     "Paper Boats",
     "The Big Turnip"
-  ],
-  "cejm1": [
-    "What's in a Name?",
-    "Toy Joy",
-    "Double Century",
-    "Vacation with My Nani Ma",
-    "Fun with Shapes",
-    "House of Hundreds",
-    "Raksha Bandhan",
-    "Fair Share",
-    "Mind Games"
   ],
   "chvn1": [
     "सीखो",
@@ -19170,17 +18364,6 @@ export const NCERT_FULL_CHAPTER_NAMES = {
     "पकाएँ, खाएँ",
     "यहाँ से वहाँ",
     "काम अपने-अपने"
-  ],
-  "denm1": [
-    "Wake Up! & Neha's Alarm Clock",
-    "Noses & The Little Fir Tree",
-    "Run! & Nasruddin's Aim",
-    "Why? & Alice in Wonderland",
-    "Don't be Afraid of the Dark & Helen Keller",
-    "Hiawatha & The Scholar's Mother Tongue",
-    "A Watering Rhyme & The Giving Tree",
-    "Books & Going to Buy a Book",
-    "The Naughty Boy & Pinocchio"
   ],
   "demh1": [
     "Building with Bricks",
@@ -20267,19 +19450,14 @@ export const NCERT_FULL_CHAPTER_COUNTS = {
   "aejm1": 13,
   "ahjm1": 13,
   "ahsr1": 14,
-  "aevs1": 7,
-  "ahvs1": 7,
   "bemr1": 9,
   "bejm1": 11,
   "bhjm1": 11,
   "bhsr1": 10,
-  "bevs1": 7,
   "cemr1": 7,
-  "cejm1": 9,
   "chvn1": 18,
   "ceev1": 12,
   "chev1": 12,
-  "denm1": 9,
   "demh1": 14,
   "dhrm1": 12,
   "deev1": 12,

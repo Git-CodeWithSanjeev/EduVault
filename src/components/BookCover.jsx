@@ -1,6 +1,14 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import Image from 'next/image';
 import { displayBookTitle } from '../lib/catalog';
+
+function ncertCoverSrc(item) {
+  if (!item || item.source !== 'NCERT') return '';
+  const fromCover = String(item.coverUrl || '').match(/\/pdf\/([a-z0-9]+)cc\.jpg/i);
+  const fromUrl = String(item.url || '').match(/\/pdf\/([a-z0-9]+)dd\.zip/i);
+  const code = String(item.code || fromCover?.[1] || fromUrl?.[1] || '').toLowerCase();
+  return /^[a-z0-9]{4,8}$/.test(code) ? `/ncert-covers/${code}.jpg` : '';
+}
 
 export const BookCover = React.memo(function BookCover({ item }) {
   const uid = useId().replace(/:/g, '');
@@ -8,20 +16,27 @@ export const BookCover = React.memo(function BookCover({ item }) {
   const chemBall1Id = `chemBall1-${uid}`;
   const chemBall2Id = `chemBall2-${uid}`;
   const chemBall3Id = `chemBall3-${uid}`;
-  const [imgError, setImgError] = React.useState(false);
+  const [imgError, setImgError] = useState(false);
   const s = ((item.subject || '') + ' ' + (item.category || '') + ' ' + (item.title || '')).toLowerCase();
+  const ncertSrc = ncertCoverSrc(item);
+  const externalSrc = item.coverUrl && !String(item.coverUrl).includes('ncert.nic.in') ? item.coverUrl : '';
+  const coverSrc = ncertSrc || externalSrc;
+  const isNcertCover = Boolean(ncertSrc);
 
-  // If a valid external cover image exists and is not ncert.nic.in
-  const hasValidExternalCover = item.coverUrl && !item.coverUrl.includes('ncert.nic.in') && !imgError;
+  useEffect(() => {
+    setImgError(false);
+  }, [coverSrc, item.id]);
+
+  const hasValidExternalCover = Boolean(coverSrc) && !imgError;
   const isOpenStax = item.source === 'OpenStax' || (item.coverUrl && item.coverUrl.includes('openstax.org'));
 
   if (hasValidExternalCover) {
     return (
       <div
-        className={`book-cover-frame book-cover-frame-image${isOpenStax ? ' is-openstax' : ''}`}
+        className={`book-cover-frame book-cover-frame-image${isOpenStax ? ' is-openstax' : ''}${isNcertCover ? ' is-ncert' : ''}`}
       >
         <Image className={`u-e55ebd6 ${(isOpenStax) ? 'u-d3c7ccc' : 'u-808de9a'}`}
-          src={item.coverUrl}
+          src={coverSrc}
           alt={displayBookTitle(item)}
           fill
           sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 220px"
