@@ -1,6 +1,8 @@
 import https from 'https';
 import http from 'http';
 import tls from 'tls';
+import dns from 'dns/promises';
+import net from 'net';
 import { validateUrlForSsrf as validateSsrf } from '@/lib/security';
 import { LETSENCRYPT_YE_CHAIN } from '@/lib/certs/letsencrypt-ye-chain';
 
@@ -18,12 +20,47 @@ let pdfCacheBytes = 0;
 const PDF_CACHE = 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400';
 const CDN_CACHE = 'public, s-maxage=2592000, stale-while-revalidate=86400';
 
+const DEFAULT_R2_HOST = 'pub-54ce43e6ab02460299838f807b567083.r2.dev';
 const ALLOWED_HOST_SUFFIXES = [
-  'r2.dev',
   'ncert.nic.in',
   'archive.org',
   'openstax.org',
 ];
+const PDF_NO_STORE = 'private, no-store';
+
+function allowedR2Host() {
+  const configured = process.env.NEXT_PUBLIC_R2_PUBLIC_URL || process.env.VITE_R2_PUBLIC_URL || process.env.R2_PUBLIC_URL || '';
+  try {
+    if (configured) return new URL(configured).hostname.toLowerCase();
+  } catch {}
+  return DEFAULT_R2_HOST;
+}
+
+function isAllowedDocumentHost(host) {
+  if (host === DEFAULT_R2_HOST || host === allowedR2Host()) return true;
+  return ALLOWED_HOST_SUFFIXES.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
+}
+
+function ipv4IsPrivateOrLinkLocal(ip) {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return true;
+  const [a, b] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  return false;
+}
+
+function ipIsPrivateOrLinkLocal(address) {
+  const ip = String(address || '').toLowerCase();
+  if (!ip) return true;
+  if (net.isIP(ip) === 4) return ipv4IsPrivateOrLinkLocal(ip);
+  if (ip.startsWith('::ffff:')) return ipv4IsPrivateOrLinkLocal(ip.slice(7));
+  if (ip === '::1' || ip === '::') return true;
+  if (ip.startsWith('fe80:') || ip.startsWith('fc') || ip.startsWith('fd')) return true;
+  return false;
+}
 
 function trustedCas() {
   const extras = [LETSENCRYPT_YE_CHAIN];
@@ -51,17 +88,38 @@ export class PdfProxyError extends Error {
 export function validateUrlForSsrf(rawUrl) {
   const result = validateSsrf(rawUrl);
   if (!result.valid) return result;
+  if (result.parsed.protocol !== 'https:') {
+    return { valid: false, reason: 'Only HTTPS document URLs are allowed.' };
+  }
   const host = result.parsed.hostname.toLowerCase();
-  const allowed = ALLOWED_HOST_SUFFIXES.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
-  if (!allowed) {
+  if (!isAllowedDocumentHost(host)) {
     return { valid: false, reason: 'This source is not an approved document host.' };
   }
   return result;
 }
 
-function assertAllowed(url) {
+export async function assertPublicResolvedHost(hostname) {
+  let records;
+  try {
+    records = await dns.lookup(hostname, { all: true, verbatim: true });
+  } catch {
+    throw new PdfProxyError('This source is not an approved document host.', 403);
+  }
+  if (!records.length || records.some((record) => ipIsPrivateOrLinkLocal(record.address))) {
+    throw new PdfProxyError('Access to private or link-local addresses is prohibited', 403);
+  }
+}
+
+async function assertAllowed(url) {
   const check = validateUrlForSsrf(url);
   if (!check.valid) throw new PdfProxyError(check.reason, 403);
+  await assertPublicResolvedHost(check.parsed.hostname);
+}
+
+function applyNoStorePdfHeaders(res) {
+  res.setHeader('Cache-Control', PDF_NO_STORE);
+  res.setHeader('CDN-Cache-Control', PDF_NO_STORE);
+  res.setHeader('Vercel-CDN-Cache-Control', PDF_NO_STORE);
 }
 
 function isTlsError(err) {
@@ -130,9 +188,9 @@ function looksLikeHtml(contentType) {
   return String(contentType || '').toLowerCase().includes('text/html');
 }
 
-function requestOnce(url, redirectsLeft = 5) {
+async function requestOnce(url, redirectsLeft = 5) {
+  await assertAllowed(url);
   return new Promise((resolve, reject) => {
-    assertAllowed(url);
     const parsed = new URL(url);
     const isHttps = parsed.protocol === 'https:';
     const lib = isHttps ? https : http;
@@ -334,9 +392,9 @@ export async function getCachedOrFetchPdf(decodedUrl) {
   return { ...document, cached: false };
 }
 
-export function probePdfHead(url, redirectsLeft = 5, fallbackTried = false) {
+export async function probePdfHead(url, redirectsLeft = 5, fallbackTried = false) {
+  await assertAllowed(url);
   return new Promise((resolve, reject) => {
-    assertAllowed(url);
     const parsed = new URL(url);
     const isHttps = parsed.protocol === 'https:';
     const lib = isHttps ? https : http;
@@ -389,9 +447,9 @@ export function probePdfHead(url, redirectsLeft = 5, fallbackTried = false) {
   });
 }
 
-export function streamPdf(url, req, res, redirectsLeft = 5, fallbackTried = false) {
+export async function streamPdf(url, req, res, redirectsLeft = 5, fallbackTried = false) {
+  await assertAllowed(url);
   return new Promise((resolve, reject) => {
-    assertAllowed(url);
     const parsed = new URL(url);
     const isHttps = parsed.protocol === 'https:';
     const lib = isHttps ? https : http;
@@ -456,7 +514,10 @@ export function streamPdf(url, req, res, redirectsLeft = 5, fallbackTried = fals
 
       const writePdfHeaders = () => {
         res.statusCode = status;
-        applyPdfCacheHeaders(res);
+        const noStore = req.method === 'HEAD' || Boolean(req.headers.range) || status === 206;
+        if (noStore) applyNoStorePdfHeaders(res);
+        else applyPdfCacheHeaders(res);
+        res.setHeader('Vary', 'Range');
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Accept-Ranges', 'bytes');
         res.setHeader('X-Proxy-Mode', 'STREAM');

@@ -16,9 +16,9 @@
     "@embedpdf/viewer": "3.9.0",
     "bcryptjs": "^3.0.3",
     "ioredis": "^6.0.0",
-    "mongoose": "^9.9.2",
+    "mongoose": "^9.13.6",
     "next": "^16.4.6",
-    "nodemailer": "^9.0.5",
+    "nodemailer": "^11.4.0",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   }

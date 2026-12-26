@@ -1,9 +1,11 @@
 import { checkRateLimit, getClientIp } from '@/lib/security';
 import {
   validateUrlForSsrf,
+  assertPublicResolvedHost,
   getCachedOrFetchPdf,
   streamPdf,
   probePdfHead,
+  parseByteRange,
   PdfProxyError,
 } from '@/lib/pdf-proxy';
 
@@ -21,6 +23,7 @@ function clientIp(req) {
 function applyBaseHeaders(res) {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Vary', 'Range');
 }
 
 function applyCacheHeaders(res, { miss = false } = {}) {
@@ -98,7 +101,25 @@ export async function handlePdfProxy(req, res) {
     return;
   }
 
-  let streamDirectly = req.method === 'HEAD' || Boolean(req.headers.range);
+  try {
+    await assertPublicResolvedHost(validation.parsed.hostname);
+  } catch (err) {
+    const reason = err instanceof PdfProxyError ? err.message : 'This source is not an approved document host.';
+    sendJson(req, res, 403, { error: `Security check failed: ${reason}` }, { noStore: true });
+    return;
+  }
+
+  const rangeHeader = typeof req.headers.range === 'string' ? req.headers.range.trim() : '';
+  if (req.headers.range && !/^bytes=\d*-\d*$/i.test(rangeHeader)) {
+    sendJson(req, res, 400, { error: 'Invalid Range header' }, { noStore: true });
+    return;
+  }
+  if (rangeHeader && (rangeHeader === 'bytes=-' || !/^bytes=(\d+-\d*|\d*-\d+)$/i.test(rangeHeader))) {
+    sendJson(req, res, 400, { error: 'Invalid Range header' }, { noStore: true });
+    return;
+  }
+
+  let streamDirectly = req.method === 'HEAD' || Boolean(rangeHeader);
 
   try {
     if (!streamDirectly) {
@@ -107,6 +128,29 @@ export async function handlePdfProxy(req, res) {
         if (meta.length > BUFFER_MAX_BYTES) streamDirectly = true;
       } catch {
         // Fall back to the buffered path when the origin does not answer HEAD.
+      }
+    }
+
+    if (rangeHeader) {
+      try {
+        const meta = await probePdfHead(decoded);
+        if (meta.length > 0) {
+          const parsedRange = parseByteRange(rangeHeader, meta.length);
+          if (!parsedRange) {
+            sendJson(req, res, 400, { error: 'Invalid Range header' }, { noStore: true });
+            return;
+          }
+          if (parsedRange.unsatisfiable) {
+            applyNoStoreHeaders(res);
+            res.statusCode = 416;
+            res.setHeader('Content-Range', `bytes */${meta.length}`);
+            res.setHeader('Accept-Ranges', 'bytes');
+            res.end();
+            return;
+          }
+        }
+      } catch {
+        // Stream the requested range when the origin does not answer HEAD.
       }
     }
 

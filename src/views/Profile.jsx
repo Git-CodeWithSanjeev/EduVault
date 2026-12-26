@@ -24,7 +24,11 @@ export function Profile() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordLoading, setPasswordLoading] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const canChangePassword = Boolean(user && user.provider !== 'google');
+  const deleteNeedsPassword = canChangePassword;
 
   const AVATAR_OPTIONS = [
     // ── 3D Realistic Pixar-Style Avatars ──
@@ -299,22 +303,63 @@ export function Profile() {
               </button>
             </form>
           )}
-          <button
-            type="button"
-            className="profile-logout-btn"
-            onClick={async () => {
-              if (!window.confirm('Delete your EduVault account and saved library? This cannot be undone.')) return;
-              setError('');
-              setSuccess('');
-              try {
-                await deleteAccount();
-              } catch (err) {
-                setError(err.message || 'Could not delete the account.');
-              }
-            }}
-          >
-            Delete Account
-          </button>
+          <div className="auth-form">
+            <h3 className="u-015a5e7">Delete Account</h3>
+            {deleteNeedsPassword ? (
+              <div className="auth-field">
+                <label htmlFor="delete-account-password">Current Password</label>
+                <PasswordInput
+                  id="delete-account-password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+              </div>
+            ) : (
+              <div className="auth-field">
+                <label htmlFor="delete-account-email">Type {user.email} to confirm</label>
+                <input
+                  id="delete-account-email"
+                  type="email"
+                  value={deleteConfirmation}
+                  onChange={(e) => setDeleteConfirmation(e.target.value)}
+                  placeholder={user.email}
+                  autoComplete="off"
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              className="profile-logout-btn"
+              disabled={deleteLoading}
+              onClick={async () => {
+                setError('');
+                setSuccess('');
+                if (deleteNeedsPassword && !deletePassword) {
+                  setError('Current password is required to delete this account.');
+                  return;
+                }
+                if (!deleteNeedsPassword && deleteConfirmation.trim().toLowerCase() !== String(user.email || '').toLowerCase()) {
+                  setError('Type your account email to confirm deletion.');
+                  return;
+                }
+                if (!window.confirm('Delete your EduVault account and saved library? This cannot be undone.')) return;
+                setDeleteLoading(true);
+                try {
+                  await deleteAccount({
+                    password: deletePassword,
+                    confirmation: deleteConfirmation.trim(),
+                  });
+                } catch (err) {
+                  setError(err.message || 'Could not delete the account.');
+                } finally {
+                  setDeleteLoading(false);
+                }
+              }}
+            >
+              {deleteLoading ? 'Deleting Account…' : 'Delete Account'}
+            </button>
+          </div>
         </div>
       </div>
 

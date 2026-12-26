@@ -79,6 +79,12 @@ function assert(condition, message) {
   const blockedPdf = await request(`/api/pdf?url=${encodeURIComponent('https://example.com/book.pdf')}`);
   assert(blockedPdf.status === 403, `unapproved PDF host expected 403, got ${blockedPdf.status}`);
 
+  const blockedR2 = await request(`/api/pdf?url=${encodeURIComponent('https://unrelated-bucket.r2.dev/x.pdf')}`);
+  assert(blockedR2.status === 403, `unrelated R2 host expected 403, got ${blockedR2.status}`);
+
+  const blockedHttp = await request(`/api/pdf?url=${encodeURIComponent('http://ncert.nic.in/textbook/pdf/jemh101.pdf')}`);
+  assert(blockedHttp.status === 403, `HTTP PDF URL expected 403, got ${blockedHttp.status}`);
+
   const youtubeViaPdf = await request(
     `/api/pdf?url=${encodeURIComponent('https://www.youtube.com/feeds/videos.xml?playlist_id=PLjxrf2q8roU23XGwz3Km7sQZFTdB996iG')}`
   );

@@ -430,7 +430,7 @@ export function AuthProvider({ children }) {
     return { success: true, user: updatedUser };
   };
 
-  const deleteAccount = async () => {
+  const deleteAccount = async ({ password = '', confirmation = '' } = {}) => {
     if (!user?.token) {
       throw new Error('You must be logged in to delete your account.');
     }
@@ -440,6 +440,7 @@ export function AuthProvider({ children }) {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${user.token}`,
       },
+      body: JSON.stringify({ password, confirmation }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.success) {
