@@ -34,7 +34,7 @@ let isConnecting = false;
 
 export function getRedisClient() {
   if (redisClient) return redisClient;
-  if (isConnecting) return null;
+  if (isConnecting) return redisClient;
 
   try {
     const options = {
@@ -167,6 +167,17 @@ export async function redisRateLimit(ipKey, limit = 60, windowSeconds = 60) {
   } catch (e) {
     return { allowed: true, current: 1, remaining: limit - 1 };
   }
+}
+
+export async function ensureRedisReady(timeoutMs = 2500) {
+  getRedisClient();
+  if (isRedisReady) return true;
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (isRedisReady) return true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return isRedisReady;
 }
 
 export function getRedisStatus() {

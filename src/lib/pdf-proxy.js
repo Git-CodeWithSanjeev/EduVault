@@ -30,7 +30,7 @@ const ALLOWED_HOST_SUFFIXES = [
   'googleapis.com',
 ];
 
-const BOT_UA = /googlebot|googleother|google-inspectiontool|storebot-google|bingbot|bingpreview|slurp|duckduckbot|baiduspider|yandex(?:bot|images)|facebookexternalhit|twitterbot|linkedinbot|semrush|ahrefs|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|ccbot|amazonbot|applebot|ia_archiver/i;
+const BOT_UA = /googlebot|googleother|google-inspectiontool|storebot-google|bingbot|bingpreview|slurp|duckduckbot|baiduspider|yandex(?:bot|images)|facebookexternalhit|twitterbot|linkedinbot|semrush|ahrefs|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|ccbot|amazonbot|applebot|ia_archiver|curl\/|wget\/|python-requests|python-urllib|aiohttp|go-http-client|java\/|scrapy|httpclient|libwww|phantomjs|headlesschrome/i;
 
 function trustedCas() {
   const extras = [LETSENCRYPT_YE_CHAIN];
@@ -67,7 +67,9 @@ export function validateUrlForSsrf(rawUrl) {
 }
 
 export function isBlockedBot(userAgent = '') {
-  return BOT_UA.test(String(userAgent || ''));
+  const ua = String(userAgent || '').trim();
+  if (!ua) return true;
+  return BOT_UA.test(ua);
 }
 
 function assertAllowed(url) {
@@ -119,16 +121,17 @@ function rememberPdf(url, value) {
 function requestOnce(url, redirectsLeft = 5) {
   return new Promise((resolve, reject) => {
     assertAllowed(url);
-    const lib = url.startsWith('https') ? https : http;
     const parsed = new URL(url);
+    const isHttps = parsed.protocol === 'https:';
+    const lib = isHttps ? https : http;
     const req = lib.request({
       hostname: parsed.hostname,
-      port: parsed.port || (url.startsWith('https') ? 443 : 80),
+      port: parsed.port || (isHttps ? 443 : 80),
       path: parsed.pathname + parsed.search,
       method: 'GET',
-      timeout: 20000,
+      timeout: 12000,
       rejectUnauthorized: true,
-      agent: url.startsWith('https') ? httpsAgent : httpAgent,
+      agent: isHttps ? httpsAgent : httpAgent,
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
         Accept: 'application/pdf,application/xml,text/xml,*/*;q=0.8',
@@ -149,23 +152,29 @@ function requestOnce(url, redirectsLeft = 5) {
 
       const chunks = [];
       let received = 0;
+      let settled = false;
+      const finish = (fn, value) => {
+        if (settled) return;
+        settled = true;
+        fn(value);
+      };
       res.on('data', (chunk) => {
         received += chunk.length;
         if (received > MAX_BYTES) {
           req.destroy();
-          reject(new PdfProxyError('PDF is too large to proxy', 413));
+          finish(reject, new PdfProxyError('PDF is too large to proxy', 413));
           return;
         }
         chunks.push(chunk);
       });
       res.on('end', () => {
-        resolve({
+        finish(resolve, {
           status: res.statusCode || 502,
           buffer: Buffer.concat(chunks),
           contentType: res.headers['content-type'] || 'application/octet-stream',
         });
       });
-      res.on('error', (err) => reject(err));
+      res.on('error', (err) => finish(reject, err));
     });
 
     req.on('timeout', () => {
@@ -285,6 +294,8 @@ async function fetchDocument(url) {
   throw new PdfProxyError('Payload received is not a valid PDF document', 502);
 }
 
+const inflight = new Map();
+
 export async function getCachedOrFetchPdf(decodedUrl) {
   if (pdfCache.has(decodedUrl)) {
     const cached = pdfCache.get(decodedUrl);
@@ -293,8 +304,21 @@ export async function getCachedOrFetchPdf(decodedUrl) {
     return { ...cached, cached: true };
   }
 
-  const document = await fetchDocument(decodedUrl);
-  rememberPdf(decodedUrl, document);
+  if (inflight.has(decodedUrl)) {
+    const document = await inflight.get(decodedUrl);
+    return { ...document, cached: true };
+  }
+
+  const pending = fetchDocument(decodedUrl)
+    .then((document) => {
+      rememberPdf(decodedUrl, document);
+      return document;
+    })
+    .finally(() => {
+      inflight.delete(decodedUrl);
+    });
+  inflight.set(decodedUrl, pending);
+  const document = await pending;
   return { ...document, cached: false };
 }
 

@@ -59,7 +59,7 @@ export function proxiedPdfUrl(value) {
 /** Prefer the R2 object itself so normal reading does not stream PDF bytes through Vercel. */
 export function pdfDeliveryUrl(value) {
   const original = originalPdfUrl(value);
-  if (isR2PdfUrl(original)) return original;
+  if (delivery.directR2 && isR2PdfUrl(original)) return original;
   return proxyUrl(original);
 }
 

@@ -304,35 +304,6 @@ export function AuthProvider({ children }) {
       }
     }
 
-    // Offline / demo fallback for reset password flow
-    if (endpoint === '/api/auth/forgot-password') {
-      const email = (payload?.email || '').trim().toLowerCase();
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      sessionStorage.setItem('demo_reset_otp_' + email, JSON.stringify({ otp, expiresAt: Date.now() + 600000 }));
-      return {
-        success: true,
-        message: `A 6-digit verification code has been sent to ${email}. Please check your inbox.`,
-      };
-    }
-
-    if (endpoint === '/api/auth/verify-reset-otp') {
-      const email = (payload?.email || '').trim().toLowerCase();
-      const raw = sessionStorage.getItem('demo_reset_otp_' + email);
-      if (raw) {
-        const stored = JSON.parse(raw);
-        if (stored.otp === (payload?.otp || '').trim() && stored.expiresAt > Date.now()) {
-          return { success: true, message: 'Verification code confirmed.' };
-        }
-      }
-      throw new Error('Invalid or expired verification code.');
-    }
-
-    if (endpoint === '/api/auth/reset-password') {
-      const email = (payload?.email || '').trim().toLowerCase();
-      sessionStorage.removeItem('demo_reset_otp_' + email);
-      return { success: true, message: 'Your password has been reset successfully! You can now log in.' };
-    }
-
     throw new Error(lastError?.message || 'Server error. Please try again.');
   };
 
