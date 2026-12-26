@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
-import { isDev } from '../utils/env';
 
 const AuthContext = createContext();
 const API_BASE = '';
@@ -132,7 +131,23 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const [pendingEmail, setPendingEmail] = useState('');
+  const [pendingEmail, setPendingEmailState] = useState('');
+
+  const setPendingEmail = (value) => {
+    const next = String(value || '').trim().toLowerCase();
+    setPendingEmailState(next);
+    try {
+      if (next) sessionStorage.setItem('eduvault-pending-email', next);
+      else sessionStorage.removeItem('eduvault-pending-email');
+    } catch {}
+  };
+
+  useEffect(() => {
+    try {
+      const stored = sessionStorage.getItem('eduvault-pending-email') || '';
+      if (stored) setPendingEmailState(stored);
+    } catch {}
+  }, []);
 
   /** 1. Direct MongoDB Email/Password Registration with OTP Verification */
   const register = async (name, email, password, honeypot = '') => {
@@ -147,6 +162,9 @@ export function AuthProvider({ children }) {
     }
     if (!password || password.length < 8) {
       throw new Error('Password must be at least 8 characters long.');
+    }
+    if (!/[a-zA-Z]/.test(password) || !/[0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password)) {
+      throw new Error('Password must include both letters and at least one number or special character.');
     }
 
     const data = await sendAuthRequest('/api/auth/register', {
@@ -177,7 +195,7 @@ export function AuthProvider({ children }) {
     const authUser = {
       ...data.user,
       token: data.token || '',
-      isVerified: true,
+      isVerified: data.user?.isVerified !== false,
       isGoogle: false,
     };
 
@@ -210,16 +228,22 @@ export function AuthProvider({ children }) {
       throw new Error('Please enter your password.');
     }
 
-    const data = await sendAuthRequest('/api/auth/login', {
-      email: cleanEmail,
-      password,
-      website_url_hp: honeypot,
-    });
+    let data;
+    try {
+      data = await sendAuthRequest('/api/auth/login', {
+        email: cleanEmail,
+        password,
+        website_url_hp: honeypot,
+      });
+    } catch (err) {
+      if (err.message === 'UNVERIFIED_EMAIL') setPendingEmail(cleanEmail);
+      throw err;
+    }
 
     const authUser = {
       ...data.user,
       token: data.token || '',
-      isVerified: true,
+      isVerified: data.user?.isVerified !== false,
       isGoogle: data.user.provider === 'google',
     };
 
@@ -254,9 +278,9 @@ export function AuthProvider({ children }) {
     const authUser = {
       ...data.user,
       token: data.token || '',
-      isVerified: true,
-      isGoogle: true,
-      provider: 'google',
+      isVerified: data.user?.isVerified !== false,
+      isGoogle: (data.user?.provider || 'google') === 'google',
+      provider: data.user?.provider || 'google',
     };
 
     // Purge admin console tokens on Google auth
@@ -269,42 +293,25 @@ export function AuthProvider({ children }) {
 
   /** Helper to safely send auth POST requests with JSON validation & multi-host retry */
   const sendAuthRequest = async (endpoint, payload) => {
-    const urlsToTry = [
-      endpoint,
-      ...(isDev ? [`http://localhost:3001${endpoint}`] : []),
-    ];
+    const token = user?.token || '';
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
 
-    let lastError = null;
-
-    for (const url of urlsToTry) {
-      try {
-        const token = user?.token || '';
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify(payload),
-        });
-
-        const contentType = res.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-          const data = await res.json();
-          if (!res.ok || !data.success) {
-            throw new Error(data.error || 'Request failed. Please check your details.');
-          }
-          return data;
-        }
-      } catch (err) {
-        if (err.message && !err.message.includes('JSON') && !err.message.includes('fetch') && !err.message.includes('Failed to fetch')) {
-          throw err;
-        }
-        lastError = err;
-      }
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error('Server error. Please try again.');
     }
-
-    throw new Error(lastError?.message || 'Server error. Please try again.');
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Request failed. Please check your details.');
+    }
+    return data;
   };
 
   /** 4. Request Password Reset OTP */
@@ -346,20 +353,33 @@ export function AuthProvider({ children }) {
     if (!newPassword || newPassword.length < 8) {
       throw new Error('New password must be at least 8 characters long.');
     }
+    if (!/[a-zA-Z]/.test(newPassword) || !/[0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(newPassword)) {
+      throw new Error('Password must include both letters and at least one number or special character.');
+    }
 
     return await sendAuthRequest('/api/auth/reset-password', { email: cleanEmail, otp: cleanOtp, newPassword });
   };
 
   /** 7. Update Password (Logged-in user) */
-  const updatePassword = async (newPassword) => {
+  const updatePassword = async (currentPassword, newPassword) => {
     if (!user || !user.email) {
       throw new Error('You must be logged in to update your password.');
+    }
+    if (!currentPassword) {
+      throw new Error('Current password is required.');
     }
     if (!newPassword || newPassword.length < 8) {
       throw new Error('New password must be at least 8 characters long.');
     }
+    if (!/[a-zA-Z]/.test(newPassword) || !/[0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(newPassword)) {
+      throw new Error('Password must include both letters and at least one number or special character.');
+    }
 
-    const data = await sendAuthRequest('/api/auth/update-password', { email: user.email, newPassword });
+    const data = await sendAuthRequest('/api/auth/update-password', {
+      email: user.email,
+      currentPassword,
+      newPassword,
+    });
     if (data?.token) {
       syncUser({ ...user, token: data.token });
     }
@@ -433,8 +453,16 @@ export function AuthProvider({ children }) {
   const logout = () => {
     syncUser(null);
     sessionStorage.removeItem('eduvault-redirect-after-auth');
+    sessionStorage.removeItem('eduvault-login-notice');
+    sessionStorage.removeItem('eduvault-pending-email');
     sessionStorage.removeItem('eduvault_admin_auth');
     sessionStorage.removeItem('eduvault_admin_token');
+    try {
+      localStorage.removeItem('eduvault-saved');
+      localStorage.removeItem('eduvault-video-saved');
+      localStorage.removeItem('eduvault-progress');
+      localStorage.removeItem('eduvault-recent');
+    } catch {}
   };
 
   const contextValue = useMemo(() => ({

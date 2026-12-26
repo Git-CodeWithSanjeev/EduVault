@@ -7,26 +7,45 @@
 import Redis from 'ioredis';
 import fs from 'fs';
 
-if (!process.env.REDIS_URL && fs.existsSync('.env')) {
+function stripEnvValue(value) {
+  return String(value || '').trim().replace(/^['"]|['"]$/g, '');
+}
+
+if ((!process.env.REDIS_URL || !process.env.UPSTASH_REDIS_REST_URL) && fs.existsSync('.env')) {
   try {
     const envContent = fs.readFileSync('.env', 'utf-8');
     for (const line of envContent.split('\n')) {
       const trimmed = line.trim();
       if (trimmed && !trimmed.startsWith('#') && trimmed.includes('=')) {
         const [key, ...vals] = trimmed.split('=');
-        process.env[key.trim()] = vals.join('=').trim();
+        const envKey = key.trim();
+        if (!process.env[envKey]) {
+          process.env[envKey] = stripEnvValue(vals.join('='));
+        }
       }
     }
   } catch (e) {}
 }
 
 function resolveRedisUrl() {
-  const rawUrl = String(process.env.REDIS_URL || '').trim();
-  if (!rawUrl) return '';
-  if (rawUrl.includes('upstash.io') && rawUrl.startsWith('redis://')) {
-    return rawUrl.replace('redis://', 'rediss://');
+  const rawUrl = stripEnvValue(process.env.REDIS_URL);
+  if (rawUrl) {
+    if (rawUrl.includes('upstash.io') && rawUrl.startsWith('redis://')) {
+      return rawUrl.replace('redis://', 'rediss://');
+    }
+    return rawUrl;
   }
-  return rawUrl;
+
+  const restUrl = stripEnvValue(process.env.UPSTASH_REDIS_REST_URL);
+  const restToken = stripEnvValue(process.env.UPSTASH_REDIS_REST_TOKEN);
+  if (!restUrl || !restToken) return '';
+  try {
+    const host = new URL(restUrl).hostname;
+    if (!host) return '';
+    return `rediss://default:${encodeURIComponent(restToken)}@${host}:6379`;
+  } catch {
+    return '';
+  }
 }
 
 const REDIS_URL = resolveRedisUrl();
@@ -193,16 +212,27 @@ export async function redisDeleteByPrefix(prefix) {
   }
 }
 
+const INCR_EXPIRE_LUA = `
+local current = redis.call('INCR', KEYS[1])
+if current == 1 then
+  redis.call('EXPIRE', KEYS[1], ARGV[1])
+end
+return current
+`;
+
+async function incrWithExpire(client, key, ttlSeconds) {
+  const ttl = Math.max(1, Number(ttlSeconds) || 1);
+  const current = await client.eval(INCR_EXPIRE_LUA, 1, key, String(ttl));
+  return Number(current);
+}
+
 export async function redisRateLimit(ipKey, limit = 60, windowSeconds = 60) {
   const ready = await ensureRedisReady();
   const client = getRedisClient();
   if (!ready || !client) return null;
   try {
     const key = `ratelimit:${ipKey}`;
-    const current = await client.incr(key);
-    if (current === 1) {
-      await client.expire(key, windowSeconds);
-    }
+    const current = await incrWithExpire(client, key, windowSeconds);
     const remaining = Math.max(0, limit - current);
     return {
       allowed: current <= limit,
@@ -220,11 +250,7 @@ export async function redisIncrWithExpire(key, ttlSeconds = 900) {
   const client = getRedisClient();
   if (!ready || !client) return null;
   try {
-    const current = await client.incr(key);
-    if (current === 1 && ttlSeconds > 0) {
-      await client.expire(key, ttlSeconds);
-    }
-    return current;
+    return await incrWithExpire(client, key, ttlSeconds);
   } catch (e) {
     return null;
   }
@@ -234,15 +260,19 @@ export async function ensureRedisReady(timeoutMs = 2500) {
   if (!REDIS_URL) return false;
   if (isRedisReady) return true;
 
-  const started = Date.now();
-  await connectRedis();
-  if (isRedisReady) return true;
-
-  while (Date.now() - started < timeoutMs) {
-    if (isRedisReady) return true;
-    await new Promise((resolve) => setTimeout(resolve, 50));
+  let timer = null;
+  try {
+    const connected = await Promise.race([
+      connectRedis(),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(false), timeoutMs);
+      }),
+    ]);
+    if (!connected) return false;
+    return Boolean(isRedisReady);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  return isRedisReady;
 }
 
 export function getRedisStatus() {

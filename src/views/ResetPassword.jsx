@@ -7,7 +7,7 @@ import { useNavigate, Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { PasswordInput, AuthAlert } from '../components/FormElements';
 import { OtpInput } from '../components/OtpInput';
-import { isValidEmail } from '../utils/validation';
+import { isValidEmail, getPasswordRequirements, isStrongPassword } from '../utils/validation';
 
 export function ResetPassword() {
   const { requestPasswordReset, verifyResetOtp, resetPasswordWithOtp, isLoggedIn } = useAuth();
@@ -122,8 +122,8 @@ export function ResetPassword() {
     setError('');
     setSuccess('');
 
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters long');
+    if (!isStrongPassword(password)) {
+      setError('Password must include both letters and at least one number or special character.');
       return;
     }
     if (password !== confirmPassword) {
@@ -330,6 +330,12 @@ export function ResetPassword() {
                 <span className={(password.length >= 8) ? 'u-5a45298' : 'u-57f9e31'}>
                   {password.length >= 8 ? '✓' : '○'} At least 8 characters
                 </span>
+                <span className={getPasswordRequirements(password).passHasLetter ? 'u-5a45298' : 'u-57f9e31'}>
+                  {getPasswordRequirements(password).passHasLetter ? '✓' : '○'} Contains a letter
+                </span>
+                <span className={getPasswordRequirements(password).passHasNumberOrSymbol ? 'u-5a45298' : 'u-57f9e31'}>
+                  {getPasswordRequirements(password).passHasNumberOrSymbol ? '✓' : '○'} Contains a number or symbol
+                </span>
                 <span className={(password && confirmPassword && password === confirmPassword) ? 'u-5a45298' : 'u-57f9e31'}>
                   {password && confirmPassword && password === confirmPassword ? '✓' : '○'} Passwords match
                 </span>
@@ -338,7 +344,7 @@ export function ResetPassword() {
               <button
                 type="submit"
                 className="auth-submit-btn"
-                disabled={loading || password.length < 8 || password !== confirmPassword}
+                disabled={loading || !isStrongPassword(password) || password !== confirmPassword}
               >
                 {loading ? 'Updating Password…' : 'Save New Password & Sign In →'}
               </button>

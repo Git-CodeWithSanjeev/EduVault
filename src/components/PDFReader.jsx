@@ -121,6 +121,118 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
   const [isChapterDrawerOpen, setIsChapterDrawerOpen] = useState(false);
+  const progressSyncTimer = useRef(null);
+  const preMountLocalUpdatedAtRef = useRef(null);
+  if (preMountLocalUpdatedAtRef.current === null) {
+    try {
+      const progressMap = typeof window !== 'undefined'
+        ? JSON.parse(localStorage.getItem('eduvault-progress') || '{}')
+        : {};
+      preMountLocalUpdatedAtRef.current = Date.parse(progressMap?.[book?.id]?.updatedAt || 0) || 0;
+    } catch (_) {
+      preMountLocalUpdatedAtRef.current = 0;
+    }
+  }
+  const remoteHydrationPendingRef = useRef((() => {
+    try {
+      if (typeof window === 'undefined') return false;
+      const saved = JSON.parse(localStorage.getItem('eduvault_auth_user') || 'null');
+      return Boolean(saved?.token);
+    } catch (_) {
+      return false;
+    }
+  })());
+  const userChangedProgressRef = useRef(false);
+  const [progressReady, setProgressReady] = useState(() => !remoteHydrationPendingRef.current);
+
+  const queueProgressSync = useCallback((payload) => {
+    if (!isLoggedIn || !user?.token || !payload?.bookId) return;
+    if (progressSyncTimer.current) clearTimeout(progressSyncTimer.current);
+    progressSyncTimer.current = setTimeout(() => {
+      fetch('/api/pdf/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+        body: JSON.stringify(payload),
+      }).catch(() => { });
+    }, 700);
+  }, [isLoggedIn, user?.token]);
+
+  useEffect(() => () => {
+    if (progressSyncTimer.current) clearTimeout(progressSyncTimer.current);
+  }, []);
+
+  useEffect(() => {
+    if (!b) return undefined;
+    if (!isLoggedIn || !user?.token) {
+      try {
+        const saved = JSON.parse(localStorage.getItem('eduvault_auth_user') || 'null');
+        if (!saved?.token) {
+          remoteHydrationPendingRef.current = false;
+          setProgressReady(true);
+        }
+      } catch (_) {
+        remoteHydrationPendingRef.current = false;
+        setProgressReady(true);
+      }
+      return undefined;
+    }
+    remoteHydrationPendingRef.current = true;
+    let cancelled = false;
+    const settleHydration = () => {
+      if (cancelled) return;
+      remoteHydrationPendingRef.current = false;
+      setProgressReady(true);
+    };
+    fetch(`/api/pdf/progress?bookId=${encodeURIComponent(b.id)}`, {
+      headers: { Authorization: `Bearer ${user.token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const remote = data?.progress;
+        if (remote) {
+          try {
+            const progressMap = JSON.parse(localStorage.getItem('eduvault-progress') || '{}');
+            const local = progressMap[b.id] || {};
+            const localTime = preMountLocalUpdatedAtRef.current || 0;
+            const remoteTime = Date.parse(remote.updatedAt || 0) || 0;
+            if (remoteTime >= localTime) {
+              const nextPage = Number(remote.page);
+              const remotePageInChapter = Number(remote.pageInChapter);
+              const chapterId = Number.isInteger(nextPage) && nextPage >= 1
+                ? (chapters[nextPage - 1]?.id || String(nextPage - 1))
+                : null;
+              const chapterPageMap = local.chapterPageMap && typeof local.chapterPageMap === 'object'
+                ? { ...local.chapterPageMap }
+                : {};
+              if (chapterId && Number.isInteger(remotePageInChapter) && remotePageInChapter >= 1) {
+                chapterPageMap[chapterId] = remotePageInChapter;
+              }
+              progressMap[b.id] = {
+                ...local,
+                ...remote,
+                page: Number.isInteger(nextPage) && nextPage >= 1 ? nextPage : local.page,
+                chapterPageMap,
+              };
+              localStorage.setItem('eduvault-progress', JSON.stringify(progressMap));
+              if (!initialChapterId && Number.isInteger(nextPage) && nextPage >= 1 && nextPage <= chapters.length) {
+                setActiveChapIdx(nextPage - 1);
+              }
+              if (Number.isInteger(remotePageInChapter) && remotePageInChapter >= 1) {
+                setResumePage(remotePageInChapter);
+              }
+            }
+          } catch (_) {}
+        }
+        settleHydration();
+      })
+      .catch(() => {
+        settleHydration();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [b?.id, isLoggedIn, user?.token, chapters.length, initialChapterId]);
 
   useEffect(() => {
     const syncTheme = () => {
@@ -157,14 +269,10 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Track recently opened books, reading progress & daily study streak
-  useEffect(() => {
+  const persistChapterProgress = useCallback(() => {
     if (!b) return;
+    if ((!progressReady || remoteHydrationPendingRef.current) && !userChangedProgressRef.current) return;
     try {
-      const prev = JSON.parse(localStorage.getItem('eduvault-recent') || '[]');
-      const updated = [b.id, ...prev.filter((x) => x !== b.id)].slice(0, 6);
-      localStorage.setItem('eduvault-recent', JSON.stringify(updated));
-
       const chaps = chapters;
       const total = Math.max(chaps.length, 1);
       const activeCh = chaps[activeChapIdx] ?? chaps[0];
@@ -190,20 +298,27 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
         updatedAt: new Date().toISOString(),
       };
       localStorage.setItem('eduvault-progress', JSON.stringify(progressMap));
-      if (isLoggedIn && user?.token) {
-        fetch('/api/pdf/progress', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
-          body: JSON.stringify({
-            bookId: b.id,
-            page: activeChapIdx + 1,
-            totalPages: total,
-            percentage,
-          }),
-        }).catch(() => { });
-      }
+      queueProgressSync({
+        bookId: b.id,
+        page: activeChapIdx + 1,
+        totalPages: total,
+        percentage,
+        pageInChapter: remembered,
+        chapterName: activeCh?.name || '',
+      });
     } catch (_) { }
-  }, [b?.id, activeChapIdx, isLoggedIn, user?.token]);
+  }, [b, chapters, activeChapIdx, queueProgressSync, progressReady]);
+
+  // Track recently opened books, reading progress & daily study streak
+  useEffect(() => {
+    if (!b) return;
+    try {
+      const prev = JSON.parse(localStorage.getItem('eduvault-recent') || '[]');
+      const updated = [b.id, ...prev.filter((x) => x !== b.id)].slice(0, 6);
+      localStorage.setItem('eduvault-recent', JSON.stringify(updated));
+      persistChapterProgress();
+    } catch (_) { }
+  }, [b?.id, persistChapterProgress, progressReady]);
 
   // Count only the time the reader is actually visible.
   useEffect(() => {
@@ -242,6 +357,7 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
 
   const handlePageChange = useCallback((pageInChapter, chapterPages) => {
     if (!b) return;
+    if ((!progressReady || remoteHydrationPendingRef.current) && !userChangedProgressRef.current) return;
     try {
       const progressMap = JSON.parse(localStorage.getItem('eduvault-progress') || '{}');
       const current = progressMap[b.id] || {};
@@ -255,8 +371,16 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
         updatedAt: new Date().toISOString(),
       };
       localStorage.setItem('eduvault-progress', JSON.stringify(progressMap));
+      queueProgressSync({
+        bookId: b.id,
+        page: activeChapIdx + 1,
+        totalPages: Math.max(chapters.length, 1),
+        percentage: Number(progressMap[b.id]?.percentage || 0),
+        pageInChapter,
+        chapterName: chapters[activeChapIdx]?.name || '',
+      });
     } catch (_) {}
-  }, [b, activeChapIdx, chapters]);
+  }, [b, activeChapIdx, chapters, queueProgressSync, progressReady]);
 
   // Warm the next chapter once the current one has had time to open.
   useEffect(() => {
@@ -363,12 +487,17 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
     return `Ch. ${activeChapInfo.num} of ${totalRealChapters}`;
   };
 
+  const selectChapter = (idx) => {
+    userChangedProgressRef.current = true;
+    setActiveChapIdx(idx);
+  };
+
   const handlePrevChapter = () => {
-    if (activeChapIdx > 0) setActiveChapIdx(activeChapIdx - 1);
+    if (activeChapIdx > 0) selectChapter(activeChapIdx - 1);
   };
 
   const handleNextChapter = () => {
-    if (activeChapIdx < chapterPdfs.length - 1) setActiveChapIdx(activeChapIdx + 1);
+    if (activeChapIdx < chapterPdfs.length - 1) selectChapter(activeChapIdx + 1);
   };
 
   return (
@@ -511,7 +640,7 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
             <button
               key={ch.id}
               className={`mobile-chap-pill ${activeChapIdx === idx ? 'active' : ''}`}
-              onClick={() => setActiveChapIdx(idx)}
+              onClick={() => selectChapter(idx)}
             >
               {ch.name}
             </button>
@@ -548,7 +677,7 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
                 <div
                   key={ch.id}
                   className={`chapter-nav-item ${activeChapIdx === idx ? 'active' : ''}`}
-                  onClick={() => setActiveChapIdx(idx)}
+                  onClick={() => selectChapter(idx)}
                 >
                   <span className="chapter-nav-name">{ch.name}</span>
                   <span className="chapter-badge">PDF</span>
@@ -616,7 +745,7 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
                     key={ch.id}
                     className={`mobile-sheet-item ${isActive ? 'active' : ''}`}
                     onClick={() => {
-                      setActiveChapIdx(idx);
+                      selectChapter(idx);
                       setIsChapterDrawerOpen(false);
                     }}
                   >

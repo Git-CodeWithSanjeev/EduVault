@@ -1,10 +1,16 @@
-import { getEnv } from './env';
-
 /**
  * Direct Google Authentication Helper using Google Identity Services SDK
+ *
+ * NEXT_PUBLIC_ values must be read with a static property access so Next.js
+ * can inline them into the browser bundle. Dynamic process.env[key] lookups
+ * are not replaced at build time.
  */
 
-const GOOGLE_CLIENT_ID = getEnv('GOOGLE_CLIENT_ID') || getEnv('NEXT_PUBLIC_GOOGLE_CLIENT_ID');
+const GOOGLE_CLIENT_ID = String(
+  process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+    (typeof window === 'undefined' ? process.env.GOOGLE_CLIENT_ID : '') ||
+    ''
+).trim();
 
 /**
  * Loads the Google Identity Services SDK script dynamically if not present

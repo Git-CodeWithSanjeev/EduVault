@@ -9,6 +9,7 @@ import {
   sanitizeEmail,
   validatePasswordStrength,
   checkEmailCooldown,
+  recordEmailSend,
   generateSecureOtp,
   enforceAuthRateLimit,
   clearOtpFailures,
@@ -86,6 +87,7 @@ export async function POST(request) {
     if (!mail?.sent) {
       return NextResponse.json({ error: 'Could not send the verification email. Please try again shortly.' }, { status: 503 });
     }
+    await recordEmailSend(cleanEmail);
 
     return NextResponse.json({
       success: true,

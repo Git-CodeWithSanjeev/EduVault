@@ -74,6 +74,31 @@ const INFO_PAGES = {
       </>
     ),
   },
+  '/disclaimer': {
+    eyebrow: 'LEGAL & TRUST',
+    title: 'Disclaimer',
+    intro: 'EduVault indexes open educational resources and does not replace official publishers, schools, or exam authorities.',
+    content: (
+      <>
+        <h3>Educational Use Only</h3>
+        <p>
+          Materials on EduVault are provided for personal study, teaching, and academic reference. Always confirm syllabus details, editions, and exam rules with the official publisher or institution.
+        </p>
+        <h3>Third-Party Content</h3>
+        <p>
+          Textbooks, PDFs, and videos remain the property of their authors and publishers, including NCERT, OpenStax, Open Library, Internet Archive, and independent educators. EduVault does not claim ownership of those works.
+        </p>
+        <h3>Availability &amp; Accuracy</h3>
+        <p>
+          Links, chapter files, and video playlists can change or become unavailable. We work to keep the catalog accurate, but we cannot guarantee that every file, page count, or external page will remain online.
+        </p>
+        <h3>No Professional Advice</h3>
+        <p>
+          EduVault is not a school, university, or examination board. Nothing on this site is legal, medical, financial, or admissions advice.
+        </p>
+      </>
+    ),
+  },
   '/contact': {
     eyebrow: 'GET IN TOUCH',
     title: 'Contact EduVault',

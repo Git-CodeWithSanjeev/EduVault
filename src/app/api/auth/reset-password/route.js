@@ -45,6 +45,9 @@ export async function POST(request) {
     }
 
     const lock = await getOtpLockState('reset', cleanEmail);
+    if (lock.unavailable) {
+      return NextResponse.json({ error: lock.error }, { status: 503 });
+    }
     if (lock.locked) {
       return NextResponse.json({ error: lock.error }, { status: 429 });
     }
@@ -57,6 +60,9 @@ export async function POST(request) {
 
     if (!timingSafeMatch(String(stored.otp).trim(), cleanOtp)) {
       const failure = await recordOtpFailure('reset', cleanEmail, `reset_otp:${cleanEmail}`);
+      if (failure.unavailable) {
+        return NextResponse.json({ error: failure.error }, { status: 503 });
+      }
       return NextResponse.json(
         { error: failure.locked ? failure.error : 'Invalid verification code.' },
         { status: failure.locked ? 429 : 400 }

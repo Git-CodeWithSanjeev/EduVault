@@ -39,6 +39,9 @@ export async function POST(request) {
     }
 
     const lock = await getOtpLockState('signup', cleanEmail);
+    if (lock.unavailable) {
+      return NextResponse.json({ error: lock.error }, { status: 503 });
+    }
     if (lock.locked) {
       return NextResponse.json({ error: lock.error }, { status: 429 });
     }
@@ -46,11 +49,14 @@ export async function POST(request) {
     const pending = await redisGet(`signup_otp:${cleanEmail}`);
 
     if (!pending || (pending.expiresAt && pending.expiresAt < Date.now())) {
-      return NextResponse.json({ error: 'Verification code has expired. Please sign up again.' }, { status: 400 });
+      return NextResponse.json({ error: 'Verification code has expired. Please request a new code.' }, { status: 400 });
     }
 
     if (!timingSafeMatch(String(pending.otp).trim(), cleanOtp)) {
       const failure = await recordOtpFailure('signup', cleanEmail, `signup_otp:${cleanEmail}`);
+      if (failure.unavailable) {
+        return NextResponse.json({ error: failure.error }, { status: 503 });
+      }
       return NextResponse.json(
         { error: failure.locked ? failure.error : 'Invalid verification code. Please check your email and try again.' },
         { status: failure.locked ? 429 : 400 }
@@ -60,6 +66,53 @@ export async function POST(request) {
     await clearOtpFailures('signup', cleanEmail);
 
     await connectToDatabase();
+
+    const userPayload = (account) => ({
+      id: account._id.toString(),
+      name: account.name,
+      email: account.email,
+      avatar: account.avatar || '🎓',
+      bio: account.bio || '',
+      grade: account.grade || 'Student',
+      provider: account.provider || 'email',
+      isVerified: true,
+      savedBooks: account.savedBooks || [],
+      joinedDate: account.createdAt
+        ? new Date(account.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+        : 'Recently',
+    });
+
+    let existingUser = null;
+    if (pending.existingUserId) {
+      existingUser = await User.findById(pending.existingUserId);
+      if (!existingUser || String(existingUser.email).toLowerCase() !== cleanEmail) {
+        return NextResponse.json({ error: 'Unable to verify this account. Please sign in again.' }, { status: 400 });
+      }
+    } else {
+      existingUser = await User.findOne({ email: cleanEmail });
+    }
+
+    if (existingUser) {
+      if (existingUser.isVerified !== false) {
+        return NextResponse.json({ error: 'This account is already verified. Please sign in.' }, { status: 409 });
+      }
+      existingUser.isVerified = true;
+      await existingUser.save();
+      await redisDel(`signup_otp:${cleanEmail}`);
+      const token = signAuthToken({
+        userId: existingUser._id.toString(),
+        email: existingUser.email,
+        name: existingUser.name,
+        tokenVersion: existingUser.tokenVersion || 0,
+      });
+      return NextResponse.json({
+        success: true,
+        token,
+        message: 'Account verified successfully!',
+        user: userPayload(existingUser),
+      });
+    }
+
     const newUser = await User.create({
       name: pending.name || cleanEmail.split('@')[0],
       email: cleanEmail,
@@ -86,24 +139,14 @@ export async function POST(request) {
         success: true,
         token,
         message: 'Account verified successfully!',
-        user: {
-          id: newUser._id.toString(),
-          name: newUser.name,
-          email: newUser.email,
-          avatar: newUser.avatar,
-          bio: newUser.bio || '',
-          grade: newUser.grade || 'Student',
-          provider: 'email',
-          isVerified: true,
-          savedBooks: newUser.savedBooks || [],
-          joinedDate: newUser.createdAt
-            ? new Date(newUser.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-            : 'Recently',
-        },
+        user: userPayload(newUser),
       },
       { status: 201 }
     );
   } catch (err) {
+    if (err?.code === 11000) {
+      return NextResponse.json({ error: 'An account with this email already exists. Please sign in.' }, { status: 409 });
+    }
     console.error('[Next.js Verify Signup OTP Error]:', err);
     return NextResponse.json({ error: 'Verification failed' }, { status: 500 });
   }

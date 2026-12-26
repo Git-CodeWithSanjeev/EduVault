@@ -7,6 +7,20 @@ import { BookCover } from './BookCover';
 import { useAuth } from '../context/AuthContext';
 import { triggerAuthPrompt } from '../utils/auth-prompt';
 
+function safeExternalBookUrl(item) {
+  const candidates = [item?.readUrl, item?.url].filter(Boolean);
+  for (const candidate of candidates) {
+    try {
+      const parsed = new URL(candidate);
+      const host = parsed.hostname.toLowerCase();
+      if (parsed.protocol === 'https:' && (host === 'openlibrary.org' || host.endsWith('.openlibrary.org') || host === 'archive.org' || host.endsWith('.archive.org'))) {
+        return parsed.toString();
+      }
+    } catch {}
+  }
+  return '';
+}
+
 export const BookCard = React.memo(function BookCard({ item, isSaved, onSaveToggle, className }) {
   const { isLoggedIn } = useAuth();
   const sourceName = item.author || item.source || 'NCERT';
@@ -14,6 +28,7 @@ export const BookCard = React.memo(function BookCard({ item, isSaved, onSaveTogg
   const levelText = item.level || (item.classNum ? `Class ${item.classNum}` : (item.grade ? `Class ${item.grade}` : (item.tier || 'NCERT')));
   const canReadPdf = hasAccessiblePdf(item);
   const isArchiveOnly = isExternalOnlyArchive(item);
+  const liveExternalUrl = item.liveExternal ? safeExternalBookUrl(item) : '';
 
   return (
     <article
@@ -21,9 +36,15 @@ export const BookCard = React.memo(function BookCard({ item, isSaved, onSaveTogg
     >
       {/* 3:4 Subject-Coded Book Cover */}
       <div className="u-d461c96">
-        <Link className="u-b988596" to={canReadPdf ? '/read/' + item.id : '/resource/' + item.id}>
-          <BookCover item={item} />
-        </Link>
+        {liveExternalUrl ? (
+          <a className="u-b988596" href={liveExternalUrl} target="_blank" rel="noopener noreferrer">
+            <BookCover item={item} />
+          </a>
+        ) : (
+          <Link className="u-b988596" to={canReadPdf ? '/read/' + item.id : '/resource/' + item.id}>
+            <BookCover item={item} />
+          </Link>
+        )}
         {onSaveToggle && (
           <button
             type="button"
@@ -67,9 +88,15 @@ export const BookCard = React.memo(function BookCard({ item, isSaved, onSaveTogg
       <div className="u-877191e">
         {/* Title */}
         <h3 className="book-card-title" title={title}>
-          <Link className="u-7bb4174" to={'/resource/' + item.id}>
-            {title}
-          </Link>
+          {liveExternalUrl ? (
+            <a className="u-7bb4174" href={liveExternalUrl} target="_blank" rel="noopener noreferrer">
+              {title}
+            </a>
+          ) : (
+            <Link className="u-7bb4174" to={'/resource/' + item.id}>
+              {title}
+            </Link>
+          )}
         </h3>
 
         {/* Source & Subject Metadata Row */}
@@ -92,7 +119,11 @@ export const BookCard = React.memo(function BookCard({ item, isSaved, onSaveTogg
         {/* Action Buttons */}
         <div
           className="book-card-actions book-card-actions-grid">
-          {canReadPdf ? (
+          {liveExternalUrl ? (
+            <a href={liveExternalUrl} target="_blank" rel="noopener noreferrer" className="book-card-btn-read">
+              Open Site
+            </a>
+          ) : canReadPdf ? (
             <Link to={'/read/' + item.id} className="book-card-btn-read">
               Read PDF
             </Link>
@@ -101,9 +132,15 @@ export const BookCard = React.memo(function BookCard({ item, isSaved, onSaveTogg
               {isArchiveOnly ? 'Open Archive' : 'Open Site'}
             </Link>
           )}
-          <Link to={'/resource/' + item.id} className="book-card-btn-details">
-            Details
-          </Link>
+          {liveExternalUrl ? (
+            <a href={item.url || liveExternalUrl} target="_blank" rel="noopener noreferrer" className="book-card-btn-details">
+              Details
+            </a>
+          ) : (
+            <Link to={'/resource/' + item.id} className="book-card-btn-details">
+              Details
+            </Link>
+          )}
         </div>
       </div>
     </article>

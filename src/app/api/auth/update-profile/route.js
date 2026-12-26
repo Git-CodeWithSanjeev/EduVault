@@ -64,7 +64,7 @@ export async function POST(request) {
         bio: user.bio || '',
         grade: user.grade || 'Student',
         provider: user.provider || 'email',
-        isVerified: true,
+        isVerified: user.isVerified !== false,
         savedBooks: user.savedBooks || [],
         joinedDate: user.createdAt
           ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })

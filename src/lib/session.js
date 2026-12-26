@@ -17,6 +17,7 @@ export async function getAuthSession(request) {
   const claimed = Number(payload.tokenVersion || 0);
   const current = Number(user.tokenVersion || 0);
   if (claimed !== current) return null;
+  if (user.isVerified === false) return null;
 
   return { ...payload, user };
 }

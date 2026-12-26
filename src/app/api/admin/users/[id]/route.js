@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { requireAdmin } from '@/lib/admin-auth';
 import { sanitizeInput, validatePasswordStrength } from '@/lib/security';
 import { connectMongo, User } from '@/lib/mongodb';
+import { readJsonBody } from '@/lib/read-json';
 
 export async function PATCH(request, context) {
   const unauthorized = requireAdmin(request);
@@ -11,8 +12,11 @@ export async function PATCH(request, context) {
   try {
     const { params } = context;
     const { id } = await params;
-    const body = await request.json().catch(() => ({}));
-    const { role, isVerified, name, newPassword } = body || {};
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+    const { role, isVerified, name, newPassword } = parsed.body || {};
 
     await connectMongo();
     const userDoc = await User.findById(id);

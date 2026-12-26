@@ -3,6 +3,14 @@ import { redisGet, redisSet } from '@/lib/redis';
 import { getAuthSession } from '@/lib/session';
 import { readJsonBody } from '@/lib/read-json';
 
+function asBoundedInt(value, { min = 0, max = 20000 } = {}) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return null;
+  const rounded = Math.round(num);
+  if (rounded < min || rounded > max) return null;
+  return rounded;
+}
+
 export async function POST(request) {
   const session = await getAuthSession(request);
   if (!session) {
@@ -13,13 +21,30 @@ export async function POST(request) {
     if (!parsed.ok) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
-    const { bookId, page, totalPages, percentage } = parsed.body;
-    if (!bookId) {
+    const { bookId, page, totalPages, percentage, pageInChapter, chapterName } = parsed.body;
+    if (!bookId || typeof bookId !== 'string' || bookId.length > 200) {
       return NextResponse.json({ error: 'Missing bookId' }, { status: 400 });
     }
+    const safePage = asBoundedInt(page, { min: 1, max: 5000 });
+    const safeTotal = asBoundedInt(totalPages, { min: 1, max: 5000 });
+    const safePercentage = asBoundedInt(percentage, { min: 0, max: 100 });
+    const safePageInChapter = pageInChapter == null ? 1 : asBoundedInt(pageInChapter, { min: 1, max: 20000 });
+    if (safePage == null || safeTotal == null || safePercentage == null || safePageInChapter == null) {
+      return NextResponse.json({ error: 'Invalid reading progress values.' }, { status: 400 });
+    }
     const key = `progress:${session.email}:${bookId}`;
-    const payload = JSON.stringify({ page, totalPages, percentage, updatedAt: new Date().toISOString() });
-    await redisSet(key, payload, 86400 * 30);
+    const payload = {
+      page: safePage,
+      totalPages: safeTotal,
+      percentage: safePercentage,
+      pageInChapter: safePageInChapter,
+      chapterName: typeof chapterName === 'string' ? chapterName.slice(0, 180) : '',
+      updatedAt: new Date().toISOString(),
+    };
+    const stored = await redisSet(key, payload, 86400 * 30);
+    if (!stored) {
+      return NextResponse.json({ error: 'Could not save reading progress.' }, { status: 503 });
+    }
     return NextResponse.json({ success: true });
   } catch (e) {
     return NextResponse.json({ error: 'Could not save reading progress.' }, { status: 500 });

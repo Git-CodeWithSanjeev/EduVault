@@ -361,15 +361,31 @@ export async function checkEmailCooldown(rawEmail, cooldownSecs = 60, maxPerHour
   try {
     const stored = await redisGet(key);
     const result = evaluateEmailCooldown(stored && typeof stored === 'object' ? stored : null, cooldownSecs, maxPerHour);
-    if (result.allowed) {
-      const saved = await redisSet(key, result.entry, 3600);
-      if (!saved) {
-        return { allowed: false, unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
-      }
-    }
     return { allowed: result.allowed, error: result.error, remainingPerHour: result.remainingPerHour };
   } catch {
     return { allowed: false, unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
+  }
+}
+
+export async function recordEmailSend(rawEmail, cooldownSecs = 60, maxPerHour = 5) {
+  const email = sanitizeEmail(rawEmail);
+  if (!email) return { saved: false, unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
+
+  const key = `otp_cooldown:${email}`;
+  if (!(await redisAuthReady())) {
+    return { saved: false, unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
+  }
+
+  try {
+    const stored = await redisGet(key);
+    const result = evaluateEmailCooldown(stored && typeof stored === 'object' ? stored : null, cooldownSecs, maxPerHour);
+    const saved = await redisSet(key, result.entry, 3600);
+    if (!saved) {
+      return { saved: false, unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
+    }
+    return { saved: true };
+  } catch {
+    return { saved: false, unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
   }
 }
 
@@ -543,8 +559,6 @@ export function validatePasswordStrength(password) {
   return { valid: true };
 }
 
-const otpAttemptMemory = new Map();
-
 function otpAttemptKey(scope, email) {
   return `otp_fail:${scope}:${email}`;
 }
@@ -552,10 +566,12 @@ function otpAttemptKey(scope, email) {
 export async function getOtpLockState(scope, email, maxAttempts = 5) {
   const cleanEmail = sanitizeEmail(email);
   if (!cleanEmail) return { locked: false, attempts: 0 };
+  if (!(await redisAuthReady())) {
+    return { locked: false, unavailable: true, attempts: 0, error: REDIS_AUTH_UNAVAILABLE };
+  }
   const key = otpAttemptKey(scope, cleanEmail);
 
   try {
-    await ensureRedisReady(800);
     const stored = await redisGet(key);
     const attempts = Number(stored) || 0;
     if (attempts >= maxAttempts) {
@@ -565,61 +581,45 @@ export async function getOtpLockState(scope, email, maxAttempts = 5) {
         error: 'Too many invalid verification attempts. Please request a new code.',
       };
     }
-    if (stored !== null && stored !== undefined) {
-      return { locked: false, attempts };
-    }
-  } catch {}
-
-  const memory = otpAttemptMemory.get(key);
-  const attempts = memory?.attempts || 0;
-  if (attempts >= maxAttempts) {
-    return {
-      locked: true,
-      attempts,
-      error: 'Too many invalid verification attempts. Please request a new code.',
-    };
+    return { locked: false, attempts };
+  } catch {
+    return { locked: false, unavailable: true, attempts: 0, error: REDIS_AUTH_UNAVAILABLE };
   }
-  return { locked: false, attempts };
 }
 
 export async function recordOtpFailure(scope, email, otpRedisKey, maxAttempts = 5, lockSecs = 900) {
   const cleanEmail = sanitizeEmail(email);
   if (!cleanEmail) return { locked: false, attempts: 0 };
+  if (!(await redisAuthReady())) {
+    return { locked: false, unavailable: true, attempts: 0, error: REDIS_AUTH_UNAVAILABLE };
+  }
   const key = otpAttemptKey(scope, cleanEmail);
-  let attempts = 0;
 
   try {
-    await ensureRedisReady(800);
     const redisCount = await redisIncrWithExpire(key, lockSecs);
-    if (typeof redisCount === 'number') attempts = redisCount;
-  } catch {}
-
-  if (!attempts) {
-    const memory = otpAttemptMemory.get(key) || { attempts: 0 };
-    memory.attempts += 1;
-    otpAttemptMemory.set(key, memory);
-    attempts = memory.attempts;
-  }
-
-  if (attempts >= maxAttempts) {
-    if (otpRedisKey) {
-      try { await redisDel(otpRedisKey); } catch {}
+    if (typeof redisCount !== 'number') {
+      return { locked: false, unavailable: true, attempts: 0, error: REDIS_AUTH_UNAVAILABLE };
     }
-    return {
-      locked: true,
-      attempts,
-      error: 'Too many invalid verification attempts. Please request a new code.',
-    };
+    if (redisCount >= maxAttempts) {
+      if (otpRedisKey) {
+        try { await redisDel(otpRedisKey); } catch {}
+      }
+      return {
+        locked: true,
+        attempts: redisCount,
+        error: 'Too many invalid verification attempts. Please request a new code.',
+      };
+    }
+    return { locked: false, attempts: redisCount };
+  } catch {
+    return { locked: false, unavailable: true, attempts: 0, error: REDIS_AUTH_UNAVAILABLE };
   }
-
-  return { locked: false, attempts };
 }
 
 export async function clearOtpFailures(scope, email) {
   const cleanEmail = sanitizeEmail(email);
   if (!cleanEmail) return;
   const key = otpAttemptKey(scope, cleanEmail);
-  otpAttemptMemory.delete(key);
   try { await redisDel(key); } catch {}
 }
 

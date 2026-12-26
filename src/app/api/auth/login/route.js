@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { connectToDatabase, User } from '@/lib/mongodb';
+import { redisSet } from '@/lib/redis';
+import { sendSignupOtpEmail } from '@/lib/email';
 import {
   checkHoneypot,
   sanitizeEmail,
@@ -11,8 +13,34 @@ import {
   signAuthToken,
   isAuthConfigured,
   enforceAuthRateLimit,
+  checkEmailCooldown,
+  recordEmailSend,
+  generateSecureOtp,
+  clearOtpFailures,
 } from '@/lib/security';
 import { readJsonBody } from '@/lib/read-json';
+
+async function sendExistingUserVerificationOtp(user, cleanEmail) {
+  try {
+    const cooldown = await checkEmailCooldown(cleanEmail);
+    if (!cooldown.allowed) return;
+    const otp = generateSecureOtp();
+    const pendingData = {
+      existingUserId: user._id.toString(),
+      email: cleanEmail,
+      name: user.name,
+      otp,
+      expiresAt: Date.now() + 600000,
+    };
+    const stored = await redisSet(`signup_otp:${cleanEmail}`, pendingData, 600);
+    if (!stored) return;
+    await clearOtpFailures('signup', cleanEmail);
+    const mail = await sendSignupOtpEmail(cleanEmail, otp, user.name);
+    if (mail?.sent) await recordEmailSend(cleanEmail);
+  } catch {
+    // Login still returns UNVERIFIED_EMAIL; the user can request a code from /verify-email.
+  }
+}
 
 export async function POST(request) {
   try {
@@ -76,6 +104,11 @@ export async function POST(request) {
       return NextResponse.json({ error: cleared.error }, { status: 503 });
     }
 
+    if (user.isVerified === false) {
+      await sendExistingUserVerificationOtp(user, cleanEmail);
+      return NextResponse.json({ error: 'UNVERIFIED_EMAIL' }, { status: 403 });
+    }
+
     user.lastLogin = new Date();
     await user.save();
 
@@ -97,7 +130,7 @@ export async function POST(request) {
         bio: user.bio || '',
         grade: user.grade || 'Student',
         provider: user.provider || 'email',
-        isVerified: true,
+        isVerified: user.isVerified !== false,
         savedBooks: user.savedBooks || [],
         joinedDate: user.createdAt
           ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })

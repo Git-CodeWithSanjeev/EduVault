@@ -12,9 +12,15 @@ export function isValidEmail(email) {
 /** Password requirements evaluation */
 export function getPasswordRequirements(password = '') {
   return {
-    passLength: password.length >= 8,
-    passHasNumber: /\d/.test(password),
+    passLength: password.length >= 8 && password.length <= 128,
+    passHasLetter: /[a-zA-Z]/.test(password),
+    passHasNumberOrSymbol: /[0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password),
   };
+}
+
+export function isStrongPassword(password = '') {
+  const requirements = getPasswordRequirements(password);
+  return requirements.passLength && requirements.passHasLetter && requirements.passHasNumberOrSymbol;
 }
 
 /** Validate full name string */

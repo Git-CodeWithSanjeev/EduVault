@@ -215,19 +215,15 @@ export function AdminPanel() {
     SMTP_PASS: '',
     EMAIL_FROM: '',
     REDIS_URL: '',
-    VITE_GOOGLE_CLIENT_ID: '',
     GOOGLE_CLIENT_ID: '',
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID: '',
     GOOGLE_CLIENT_SECRET: '',
     VITE_YOUTUBE_API_KEY: '',
-    VITE_ADOBE_CLIENT_ID: '',
-    VITE_ADOBE_CLIENT_ID_PROD: '',
   });
   const [configured, setConfigured] = useState({});
 
-  const [initialConfig, setInitialConfig] = useState({});
   const [systemStats, setSystemStats] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState('');
   const [saveError, setSaveError] = useState('');
 
@@ -339,7 +335,7 @@ export function AdminPanel() {
         ADMIN_USERNAME: statusMap.ADMIN_USERNAME ? 'Configured' : '',
         ADMIN_PASSWORD: statusMap.ADMIN_PASSWORD ? 'Configured' : '',
         MONGODB_URI: statusMap.MONGODB_URI ? 'Configured' : '',
-        SMTP_USER: statusMap.SMTP_USER ? 'Configured' : '',
+        SMTP_USER: statusMap.SMTP_USER ? 'Configured' : 'Not configured',
         SMTP_PASS: statusMap.SMTP_PASS ? 'Configured' : '',
         REDIS_URL: statusMap.REDIS_URL ? 'Configured' : '',
         GOOGLE_CLIENT_SECRET: statusMap.GOOGLE_CLIENT_SECRET ? 'Configured' : '',
@@ -348,7 +344,6 @@ export function AdminPanel() {
         VITE_YOUTUBE_API_KEY: statusMap.YOUTUBE_API_KEY ? 'Configured' : '',
       };
       setConfig((prev) => ({ ...prev, ...nextConfig }));
-      setInitialConfig(nextConfig);
       if (data.system) setSystemStats(data.system);
     } catch (err) {
       console.error(err);
@@ -460,14 +455,6 @@ export function AdminPanel() {
     setTimeout(() => setCopiedKey(''), 2000);
   };
 
-  const hasUnsavedChanges = Object.keys(config).some(
-    (key) => (config[key] || '') !== (initialConfig[key] || '')
-  );
-
-  const handleSave = async () => {
-    setSaveError('Environment variables cannot be changed from the admin console. Set them in the host dashboard or local .env file.');
-  };
-
   // Test MongoDB
   const handleTestDb = async () => {
     setDbTestLoading(true);
@@ -495,7 +482,7 @@ export function AdminPanel() {
       const res = await fetch('/api/admin/test-email', {
         method: 'POST',
         headers: getAdminHeaders(),
-        body: JSON.stringify({ toEmail: smtpTestEmail || config.SMTP_USER }),
+        body: JSON.stringify({ toEmail: smtpTestEmail.trim() }),
       });
       const data = await res.json();
       setSmtpTestResult(data);
@@ -532,15 +519,23 @@ export function AdminPanel() {
         headers: getAdminHeaders(),
         body: JSON.stringify(updates),
       });
-      const data = await res.json();
-      if (data.success) {
-        setUserActionFeedback(data.message || 'User updated successfully');
-        setTimeout(() => setUserActionFeedback(''), 3000);
-        fetchUsers();
-        fetchAnalytics();
+      if (res.status === 401) {
+        handleLockConsole('Admin session has expired or is unauthorized. Please log in.');
+        return;
       }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setUserActionFeedback(data.error || 'Could not update this user.');
+        setTimeout(() => setUserActionFeedback(''), 4000);
+        return;
+      }
+      setUserActionFeedback(data.message || 'User updated successfully');
+      setTimeout(() => setUserActionFeedback(''), 3000);
+      fetchUsers();
+      fetchAnalytics();
     } catch (err) {
-      console.error(err);
+      setUserActionFeedback(err.message || 'Could not update this user.');
+      setTimeout(() => setUserActionFeedback(''), 4000);
     }
   };
 
@@ -556,6 +551,10 @@ export function AdminPanel() {
         headers: getAdminHeaders(),
         body: JSON.stringify({ newPassword: newPasswordInput.trim() }),
       });
+      if (res.status === 401) {
+        handleLockConsole('Admin session has expired or is unauthorized. Please log in.');
+        return;
+      }
       const data = await res.json();
       if (data.success) {
         setUserActionFeedback(`Password reset successfully for ${resetModalUser.email}`);
@@ -584,15 +583,23 @@ export function AdminPanel() {
         method: 'DELETE',
         headers: getAdminHeaders(),
       });
-      const data = await res.json();
-      if (data.success) {
-        setUserActionFeedback(`User ${userEmail} deleted successfully`);
-        setTimeout(() => setUserActionFeedback(''), 3000);
-        fetchUsers();
-        fetchAnalytics();
+      if (res.status === 401) {
+        handleLockConsole('Admin session has expired or is unauthorized. Please log in.');
+        return;
       }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setUserActionFeedback(data.error || `Could not delete ${userEmail}.`);
+        setTimeout(() => setUserActionFeedback(''), 4000);
+        return;
+      }
+      setUserActionFeedback(`User ${userEmail} deleted successfully`);
+      setTimeout(() => setUserActionFeedback(''), 3000);
+      fetchUsers();
+      fetchAnalytics();
     } catch (err) {
-      console.error(err);
+      setUserActionFeedback(err.message || `Could not delete ${userEmail}.`);
+      setTimeout(() => setUserActionFeedback(''), 4000);
     }
   };
 
@@ -756,7 +763,7 @@ export function AdminPanel() {
               fetchUsers();
               fetchAnalytics();
             }}
-            disabled={loading || saving}
+            disabled={loading}
             title="Reload from .env & database"
           >
             <IconRefresh size={14} />
@@ -765,7 +772,6 @@ export function AdminPanel() {
           <button
             type="button"
             className="admin-btn primary"
-            onClick={handleSave}
             disabled
             title="Secrets are managed outside this console"
           >
@@ -841,7 +847,7 @@ export function AdminPanel() {
           >
             <span className="admin-nav-icon"><IconEmail /></span>
             <span>Gmail / SMTP OTP</span>
-            <span className={`admin-status-dot ${config.SMTP_USER && config.SMTP_PASS ? 'online' : 'offline'}`} />
+            <span className={`admin-status-dot ${configured.SMTP_USER && configured.SMTP_PASS ? 'online' : 'offline'}`} />
           </button>
           <button
             type="button"
@@ -942,16 +948,12 @@ export function AdminPanel() {
                       <strong>{systemStats.platform}</strong>
                     </div>
                     <div>
-                      <small>Process Uptime</small>
-                      <strong>{Math.floor(systemStats.uptime / 60)} mins</strong>
+                      <small>MongoDB</small>
+                      <strong>{systemStats.dbConnected ? 'Connected' : 'Unavailable'}</strong>
                     </div>
                     <div>
-                      <small>Memory Heap Used</small>
-                      <strong>
-                        {systemStats.memoryUsage?.heapUsed
-                          ? `${Math.round(systemStats.memoryUsage.heapUsed / 1024 / 1024)} MB`
-                          : 'N/A'}
-                      </strong>
+                      <small>Redis</small>
+                      <strong>{systemStats.redisReady ? 'Ready' : 'Not ready'}</strong>
                     </div>
                   </div>
                 </div>
@@ -1183,17 +1185,27 @@ export function AdminPanel() {
                           required
                           autoFocus
                         />
+                        <small className="admin-field-hint">
+                          Use 8–128 characters, including at least one letter and one number or special character. Common passwords are rejected.
+                        </small>
                       </div>
 
                       <div className="u-c12dff4">
                         <button
                           type="button"
-                          className="admin-btn secondary admin-btn-equal">
+                          className="admin-btn secondary admin-btn-equal"
+                          onClick={() => {
+                            setResetModalUser(null);
+                            setNewPasswordInput('');
+                          }}
+                        >
                           Cancel
                         </button>
                         <button
                           type="submit"
-                          className="admin-btn primary admin-btn-equal">
+                          className="admin-btn primary admin-btn-equal"
+                          disabled={resetLoading}
+                        >
                           {resetLoading ? 'Updating…' : 'Save Password'}
                         </button>
                       </div>
@@ -1446,10 +1458,6 @@ export function AdminPanel() {
                   Database username and password stay inside <code>MONGODB_URI</code>. This console only reports whether that URI is configured.
                 </small>
               </div>
-
-              <p className="admin-field-hint">
-                Database username and password stay inside <code>MONGODB_URI</code>. This console only reports whether that URI is configured.
-              </p>
             </div>
           )}
 
@@ -1535,10 +1543,10 @@ export function AdminPanel() {
                 <div className="admin-form-group">
                   <label>SMTP_USER (Sender Email Address)</label>
                   <input
-                    type="email"
-                    value={config.SMTP_USER || ''}
-                    readOnly onChange={(e) => handleFieldChange('SMTP_USER', e.target.value)}
-                    placeholder="e.g. tzk7865@gmail.com"
+                    type="text"
+                    value={config.SMTP_USER || 'Not configured'}
+                    readOnly
+                    placeholder="Configured in host environment"
                   />
                 </div>
                 <div className="admin-form-group">
@@ -1598,7 +1606,7 @@ export function AdminPanel() {
                   {redisTestResult.success ? (
                     <div>
                       <strong>Redis Operational</strong>
-                      <p>{redisTestResult.message} (Status: <code>{redisTestResult.status}</code>)</p>
+                      <p>{redisTestResult.message} (Status: <code>{redisTestResult.status?.ready ? 'Ready' : 'Not ready'}</code>)</p>
                     </div>
                   ) : (
                     <div>
@@ -1636,7 +1644,7 @@ export function AdminPanel() {
                     <span>Google Cloud &amp; 3rd-Party APIs</span>
                   </h3>
                   <p className="admin-section-subtitle">
-                    OAuth Client credentials for 1-click Google Sign-In, YouTube search, and Adobe PDF Viewer SDK.
+                    OAuth Client credentials for 1-click Google Sign-In and optional YouTube Data API access.
                   </p>
                 </div>
               </div>
@@ -1662,24 +1670,20 @@ export function AdminPanel() {
                 </div>
 
                 <div className="admin-form-group">
-                  <label>VITE_GOOGLE_CLIENT_ID (Frontend OAuth Client ID)</label>
+                  <label>NEXT_PUBLIC_GOOGLE_CLIENT_ID (Frontend OAuth Client ID)</label>
                   <div className="admin-input-wrapper">
                     <input
                       type="text"
-                      value={config.GOOGLE_CLIENT_ID || config.VITE_GOOGLE_CLIENT_ID || ''}
+                      value={config.NEXT_PUBLIC_GOOGLE_CLIENT_ID || config.GOOGLE_CLIENT_ID || ''}
                       readOnly
-                      onChange={(e) => {
-                        handleFieldChange('VITE_GOOGLE_CLIENT_ID', e.target.value);
-                        handleFieldChange('GOOGLE_CLIENT_ID', e.target.value);
-                      }}
                       placeholder="e.g. 627819986888-...apps.googleusercontent.com"
                     />
                     <button
                       type="button"
                       className="admin-field-btn"
-                      onClick={() => copyToClipboard('VITE_GOOGLE_CLIENT_ID', config.VITE_GOOGLE_CLIENT_ID)}
+                      onClick={() => copyToClipboard('GOOGLE_CLIENT_ID', config.NEXT_PUBLIC_GOOGLE_CLIENT_ID || config.GOOGLE_CLIENT_ID)}
                     >
-                      {copiedKey === 'VITE_GOOGLE_CLIENT_ID' ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                      {copiedKey === 'GOOGLE_CLIENT_ID' ? <IconCheck size={14} /> : <IconCopy size={14} />}
                     </button>
                   </div>
                 </div>
@@ -1721,44 +1725,6 @@ export function AdminPanel() {
                       value={config.VITE_YOUTUBE_API_KEY || 'Not configured'}
                       readOnly
                       placeholder="Configured in host environment"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Adobe PDF SDK Section */}
-              <div className="admin-subcard">
-                <div className="admin-subcard-title">
-                  <span className="u-015a5e7">
-                    <IconFileText size={17} />
-                    Adobe PDF Embed API (View SDK)
-                  </span>
-                  <a
-                    href="https://developer.adobe.com/document-services/apis/pdf-embed/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="admin-external-link">
-                    Adobe Developer Console ↗
-                  </a>
-                </div>
-
-                <div className="admin-grid-2col">
-                  <div className="admin-form-group">
-                    <label>VITE_ADOBE_CLIENT_ID (Dev Key)</label>
-                    <input
-                      type="text"
-                      value={config.VITE_ADOBE_CLIENT_ID || ''}
-                      readOnly onChange={(e) => handleFieldChange('VITE_ADOBE_CLIENT_ID', e.target.value)}
-                      placeholder="Localhost Client ID"
-                    />
-                  </div>
-                  <div className="admin-form-group">
-                    <label>VITE_ADOBE_CLIENT_ID_PROD (Prod Key)</label>
-                    <input
-                      type="text"
-                      value={config.VITE_ADOBE_CLIENT_ID_PROD || ''}
-                      readOnly onChange={(e) => handleFieldChange('VITE_ADOBE_CLIENT_ID_PROD', e.target.value)}
-                      placeholder="Production Domain Client ID"
                     />
                   </div>
                 </div>

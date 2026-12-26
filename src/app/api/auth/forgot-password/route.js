@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase, User } from '@/lib/mongodb';
 import { ensureRedisReady, redisSet } from '@/lib/redis';
 import { sendPasswordResetEmail } from '@/lib/email';
-import { checkEmailCooldown, generateSecureOtp, enforceAuthRateLimit, clearOtpFailures, sanitizeEmail } from '@/lib/security';
+import { checkEmailCooldown, recordEmailSend, generateSecureOtp, enforceAuthRateLimit, clearOtpFailures, sanitizeEmail } from '@/lib/security';
 import { readJsonBody } from '@/lib/read-json';
 
 const GENERIC_RESET_MESSAGE = 'If an account exists for that email, a verification code has been sent.';
@@ -57,6 +57,7 @@ export async function POST(request) {
     if (!mail?.sent) {
       return NextResponse.json({ error: 'Could not send the reset email. Please try again shortly.' }, { status: 503 });
     }
+    await recordEmailSend(cleanEmail);
 
     return NextResponse.json({
       success: true,

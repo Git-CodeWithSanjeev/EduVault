@@ -6,10 +6,17 @@ import { LETSENCRYPT_YE_CHAIN } from '@/lib/certs/letsencrypt-ye-chain';
 
 const pdfCache = new Map();
 const missCache = new Map();
-const CACHE_MAX = 40;
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const CACHE_MAX = IS_SERVERLESS ? 4 : 8;
+const CACHE_MAX_BYTES = IS_SERVERLESS ? 16 * 1024 * 1024 : 40 * 1024 * 1024;
+const MISS_CACHE_MAX = 200;
 const MISS_TTL_MS = 60 * 60 * 1000;
 const MAX_BYTES = 20 * 1024 * 1024;
 const STREAM_MAX_BYTES = 512 * 1024 * 1024;
+let pdfCacheBytes = 0;
+
+const PDF_CACHE = 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400';
+const CDN_CACHE = 'public, s-maxage=2592000, stale-while-revalidate=86400';
 
 const ALLOWED_HOST_SUFFIXES = [
   'r2.dev',
@@ -77,6 +84,10 @@ function ncertFallbackUrl(url) {
 }
 
 function rememberMiss(url, error) {
+  if (missCache.size >= MISS_CACHE_MAX) {
+    const oldestKey = missCache.keys().next().value;
+    missCache.delete(oldestKey);
+  }
   missCache.set(url, { at: Date.now(), error });
 }
 
@@ -90,12 +101,33 @@ function readMiss(url) {
   return hit.error;
 }
 
+function pdfEntryBytes(value) {
+  return value?.buffer?.length || 0;
+}
+
 function rememberPdf(url, value) {
-  if (pdfCache.size >= CACHE_MAX) {
+  const nextBytes = pdfEntryBytes(value);
+  if (pdfCache.has(url)) {
+    pdfCacheBytes -= pdfEntryBytes(pdfCache.get(url));
+    pdfCache.delete(url);
+  }
+  while (pdfCache.size >= CACHE_MAX || (pdfCache.size > 0 && pdfCacheBytes + nextBytes > CACHE_MAX_BYTES)) {
     const oldestKey = pdfCache.keys().next().value;
+    pdfCacheBytes -= pdfEntryBytes(pdfCache.get(oldestKey));
     pdfCache.delete(oldestKey);
   }
   pdfCache.set(url, value);
+  pdfCacheBytes += nextBytes;
+}
+
+function applyPdfCacheHeaders(res) {
+  res.setHeader('Cache-Control', PDF_CACHE);
+  res.setHeader('CDN-Cache-Control', CDN_CACHE);
+  res.setHeader('Vercel-CDN-Cache-Control', CDN_CACHE);
+}
+
+function looksLikeHtml(contentType) {
+  return String(contentType || '').toLowerCase().includes('text/html');
 }
 
 function requestOnce(url, redirectsLeft = 5) {
@@ -302,7 +334,7 @@ export async function getCachedOrFetchPdf(decodedUrl) {
   return { ...document, cached: false };
 }
 
-export function probePdfHead(url, redirectsLeft = 5) {
+export function probePdfHead(url, redirectsLeft = 5, fallbackTried = false) {
   return new Promise((resolve, reject) => {
     assertAllowed(url);
     const parsed = new URL(url);
@@ -330,14 +362,22 @@ export function probePdfHead(url, redirectsLeft = 5) {
           reject(new PdfProxyError('Too many redirects', 502));
           return;
         }
-        probePdfHead(redirectUrl, redirectsLeft - 1).then(resolve).catch(reject);
+        probePdfHead(redirectUrl, redirectsLeft - 1, fallbackTried).then(resolve).catch(reject);
         return;
       }
       incoming.resume();
+      const status = incoming.statusCode || 502;
+      const contentType = String(incoming.headers['content-type'] || '');
+      const fallback = ncertFallbackUrl(url);
+      if (!fallbackTried && fallback && (status === 404 || looksLikeHtml(contentType))) {
+        probePdfHead(fallback, 5, true).then(resolve).catch(reject);
+        return;
+      }
       resolve({
-        status: incoming.statusCode || 502,
+        status,
         length: Number(incoming.headers['content-length'] || 0),
         acceptRanges: String(incoming.headers['accept-ranges'] || ''),
+        contentType,
       });
     });
     req.on('timeout', () => {
@@ -349,7 +389,7 @@ export function probePdfHead(url, redirectsLeft = 5) {
   });
 }
 
-export function streamPdf(url, req, res, redirectsLeft = 5) {
+export function streamPdf(url, req, res, redirectsLeft = 5, fallbackTried = false) {
   return new Promise((resolve, reject) => {
     assertAllowed(url);
     const parsed = new URL(url);
@@ -362,6 +402,14 @@ export function streamPdf(url, req, res, redirectsLeft = 5) {
       Referer: parsed.origin + '/',
     };
     if (req.headers.range) headers.Range = req.headers.range;
+
+    const tryFallback = (incoming) => {
+      const fallback = ncertFallbackUrl(url);
+      if (fallbackTried || !fallback) return false;
+      incoming.resume();
+      streamPdf(fallback, req, res, 5, true).then(resolve).catch(reject);
+      return true;
+    };
 
     const upstream = lib.request({
       hostname: parsed.hostname,
@@ -380,7 +428,22 @@ export function streamPdf(url, req, res, redirectsLeft = 5) {
           reject(new PdfProxyError('Too many redirects', 502));
           return;
         }
-        streamPdf(redirectUrl, req, res, redirectsLeft - 1).then(resolve).catch(reject);
+        streamPdf(redirectUrl, req, res, redirectsLeft - 1, fallbackTried).then(resolve).catch(reject);
+        return;
+      }
+
+      const status = incoming.statusCode || 502;
+      const contentType = String(incoming.headers['content-type'] || '');
+      if (status === 404 || looksLikeHtml(contentType)) {
+        if (tryFallback(incoming)) return;
+        incoming.resume();
+        reject(new PdfProxyError(status === 404 ? 'PDF not found' : 'Upstream returned a non-PDF document', status === 404 ? 404 : 502));
+        return;
+      }
+
+      if (status !== 200 && status !== 206) {
+        incoming.resume();
+        reject(new PdfProxyError(`Upstream returned ${status}`, status >= 400 && status < 600 ? status : 502));
         return;
       }
 
@@ -391,21 +454,42 @@ export function streamPdf(url, req, res, redirectsLeft = 5) {
         return;
       }
 
-      res.statusCode = incoming.statusCode || 502;
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Accept-Ranges', 'bytes');
-      res.setHeader('X-Proxy-Mode', 'STREAM');
-      if (incoming.headers['content-length']) res.setHeader('Content-Length', incoming.headers['content-length']);
-      if (incoming.headers['content-range']) res.setHeader('Content-Range', incoming.headers['content-range']);
+      const writePdfHeaders = () => {
+        res.statusCode = status;
+        applyPdfCacheHeaders(res);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Accept-Ranges', 'bytes');
+        res.setHeader('X-Proxy-Mode', 'STREAM');
+        if (incoming.headers['content-length']) res.setHeader('Content-Length', incoming.headers['content-length']);
+        if (incoming.headers['content-range']) res.setHeader('Content-Range', incoming.headers['content-range']);
+      };
 
       if (req.method === 'HEAD') {
         incoming.resume();
+        writePdfHeaders();
         res.end();
         resolve();
         return;
       }
 
       let received = 0;
+      let started = false;
+      const ranged = Boolean(req.headers.range) || status === 206;
+      const pendingChunks = [];
+      let pendingBytes = 0;
+
+      const failInvalidPdf = () => {
+        incoming.destroy();
+        if (tryFallback({ resume() {} })) return;
+        reject(new PdfProxyError('Payload received is not a valid PDF document', 502));
+      };
+
+      const startPdfStream = (firstBytes) => {
+        started = true;
+        writePdfHeaders();
+        if (firstBytes?.length) res.write(firstBytes);
+      };
+
       incoming.on('data', (chunk) => {
         received += chunk.length;
         if (received > STREAM_MAX_BYTES) {
@@ -417,10 +501,45 @@ export function streamPdf(url, req, res, redirectsLeft = 5) {
             res.end();
             resolve();
           }
+          return;
         }
+        if (!started) {
+          if (ranged) {
+            startPdfStream(chunk);
+            return;
+          }
+          pendingChunks.push(chunk);
+          pendingBytes += chunk.length;
+          if (pendingBytes < 4) return;
+          const buffered = Buffer.concat(pendingChunks, pendingBytes);
+          pendingChunks.length = 0;
+          pendingBytes = 0;
+          if (buffered.slice(0, 4).toString('ascii') !== '%PDF') {
+            failInvalidPdf();
+            return;
+          }
+          startPdfStream(buffered);
+          return;
+        }
+        res.write(chunk);
       });
-      incoming.pipe(res);
-      incoming.on('end', resolve);
+      incoming.on('end', () => {
+        if (!started) {
+          if (!ranged && pendingBytes >= 4) {
+            const buffered = Buffer.concat(pendingChunks, pendingBytes);
+            if (buffered.slice(0, 4).toString('ascii') === '%PDF') {
+              startPdfStream(buffered);
+              res.end();
+              resolve();
+              return;
+            }
+          }
+          failInvalidPdf();
+          return;
+        }
+        res.end();
+        resolve();
+      });
       incoming.on('error', reject);
     });
 

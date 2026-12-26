@@ -136,11 +136,27 @@ export function EmbedPdfViewer({
   const [nativePage, setNativePage] = useState(() => Math.max(1, Number(initialPage) || 1));
   const [nativeTotal, setNativeTotal] = useState(0);
   const [nativePageInput, setNativePageInput] = useState(() => String(Math.max(1, Number(initialPage) || 1)));
+  const [isMobileBrowser, setIsMobileBrowser] = useState(false);
+
+  useEffect(() => {
+    const detectMobile = () => {
+      const narrow = window.innerWidth < 768;
+      const ua = navigator.userAgent || '';
+      setIsMobileBrowser(narrow || /Android|iPhone|iPad|iPod|Mobile/i.test(ua));
+    };
+    detectMobile();
+    window.addEventListener('resize', detectMobile);
+    return () => window.removeEventListener('resize', detectMobile);
+  }, []);
   const elementRef = useRef(null);
   const initialPageRef = useRef(initialPage);
   const onPageChangeRef = useRef(onPageChange);
   const onReadyRef = useRef(onReady);
   const onErrorRef = useRef(onError);
+  const userNavigatedRef = useRef(false);
+  const applyingHydratedPageRef = useRef(false);
+  const expectedPageRef = useRef(Math.max(1, Number(initialPage) || 1));
+  const viewerRef = useRef(null);
   onPageChangeRef.current = onPageChange;
   onReadyRef.current = onReady;
   onErrorRef.current = onError;
@@ -198,6 +214,36 @@ export function EmbedPdfViewer({
     };
   }, [activePdfSource, retryNonce]);
 
+  useEffect(() => {
+    userNavigatedRef.current = false;
+  }, [activePdfSource, retryNonce]);
+
+  useEffect(() => {
+    if (userNavigatedRef.current) return undefined;
+    const wanted = Math.max(1, Number(initialPage) || 1);
+    expectedPageRef.current = wanted;
+    if (useNativeViewer) {
+      setNativePage(wanted);
+      setNativePageInput(String(wanted));
+      return undefined;
+    }
+    const viewer = viewerRef.current || elementRef.current?.viewer;
+    const stage = viewer?.tryGet?.('stage');
+    if (!stage) return undefined;
+    const total = stage.getPageCount?.() || 0;
+    const current = (stage.getCurrentPageIndex?.() ?? 0) + 1;
+    const target = total > 0 ? Math.min(wanted, total) : wanted;
+    expectedPageRef.current = target;
+    if (target === current) return undefined;
+    applyingHydratedPageRef.current = true;
+    try {
+      stage.goToPage(target - 1);
+      if (onPageChangeRef.current) onPageChangeRef.current(target, total);
+    } catch {}
+    applyingHydratedPageRef.current = false;
+    return undefined;
+  }, [initialPage, useNativeViewer, sizeChecked, isScriptReady]);
+
   // 2. Load EmbedPDF script asynchronously
   useEffect(() => {
     if (!sizeChecked || useNativeViewer) return undefined;
@@ -237,6 +283,7 @@ export function EmbedPdfViewer({
 
     const attach = (viewer) => {
       if (!viewer || stopWatch) return;
+      viewerRef.current = viewer;
       if (onReadyRef.current) onReadyRef.current(viewer);
       try {
         stopWatch = viewer.watch(
@@ -266,16 +313,28 @@ export function EmbedPdfViewer({
             if (!restored && stage) {
               restored = true;
               const wanted = Math.min(Math.max(Number(initialPageRef.current) || 1, 1), state.total);
+              expectedPageRef.current = wanted;
               if (wanted > 1 && state.page !== wanted) {
                 try {
+                  applyingHydratedPageRef.current = true;
                   stage.goToPage(wanted - 1);
                   lastPage = wanted;
                   if (onPageChangeRef.current) onPageChangeRef.current(wanted, state.total);
+                  applyingHydratedPageRef.current = false;
                   return;
-                } catch {}
+                } catch {
+                  applyingHydratedPageRef.current = false;
+                }
               }
             }
             if (state.page !== lastPage) {
+              if (
+                restored &&
+                !applyingHydratedPageRef.current &&
+                state.page !== expectedPageRef.current
+              ) {
+                userNavigatedRef.current = true;
+              }
               lastPage = state.page;
               if (onPageChangeRef.current) onPageChangeRef.current(state.page, state.total);
             }
@@ -304,6 +363,7 @@ export function EmbedPdfViewer({
         el.removeEventListener('epdf:ready', handleReady);
         el.removeEventListener('error', handleError);
         if (typeof stopWatch === 'function') stopWatch();
+        viewerRef.current = null;
       };
     } catch (err) {
       console.warn('[EmbedPDF] Config error:', err);
@@ -365,6 +425,7 @@ export function EmbedPdfViewer({
   const goNativePage = (nextPage) => {
     const maxPage = nativeTotal > 0 ? nativeTotal : Number.POSITIVE_INFINITY;
     const safePage = Math.min(Math.max(1, Number(nextPage) || 1), maxPage);
+    userNavigatedRef.current = true;
     setNativePage(safePage);
     setNativePageInput(String(safePage));
     if (onPageChangeRef.current) onPageChangeRef.current(safePage, nativeTotal || 0);
@@ -400,6 +461,19 @@ export function EmbedPdfViewer({
             Next
           </button>
         </div>
+        {isMobileBrowser && (
+          <div className="native-pdf-mobile-fallback">
+            <p>This large PDF may not display inside the page on some phones. Open or download it if the preview stays blank.</p>
+            <div className="native-pdf-mobile-actions">
+              <a href={nativePdfSrc(activePdfSource, nativePage)} target="_blank" rel="noopener noreferrer">
+                Open PDF
+              </a>
+              <a href={activePdfSource} download>
+                Download PDF
+              </a>
+            </div>
+          </div>
+        )}
         <iframe
           key={`${retryNonce}-${nativePage}`}
           title={title || 'PDF document'}

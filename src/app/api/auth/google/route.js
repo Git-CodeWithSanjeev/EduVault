@@ -83,11 +83,12 @@ export async function POST(request) {
 
     let user = await User.findOne({ email: cleanEmail });
     if (user) {
-      user.name = profile.name || user.name;
-      if (profile.avatar) user.avatar = profile.avatar;
+      if (!user.name) user.name = profile.name || user.email.split('@')[0];
+      if (!user.avatar || user.avatar === '🎓') user.avatar = profile.avatar || user.avatar || '🎓';
       if (profile.googleId) user.googleId = profile.googleId;
       user.lastLogin = new Date();
       if (!user.password) user.provider = 'google';
+      if (user.isVerified === false) user.isVerified = true;
       await user.save();
     } else {
       user = await User.create({
@@ -124,7 +125,7 @@ export async function POST(request) {
         email: user.email,
         avatar: user.avatar,
         provider: user.provider || 'google',
-        isVerified: true,
+        isVerified: user.isVerified !== false,
         savedBooks: user.savedBooks || [],
         joinedDate,
       },

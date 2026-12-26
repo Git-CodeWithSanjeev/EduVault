@@ -36,7 +36,6 @@ export function AuthCallback() {
         const credential = hashParams.get('credential') || searchParams.get('credential');
         const idToken = hashParams.get('id_token') || searchParams.get('id_token');
         const accessToken = hashParams.get('access_token') || searchParams.get('access_token');
-        const token = searchParams.get('token');
 
         if (credential || idToken) {
           await loginWithGoogle(credential || idToken);
@@ -54,8 +53,6 @@ export function AuthCallback() {
             googleId: profile.sub,
             accessToken,
           });
-        } else if (token) {
-          await loginWithGoogle({ token });
         } else {
           // Check if session was already set in localStorage
           const stored = localStorage.getItem('eduvault_auth_user');

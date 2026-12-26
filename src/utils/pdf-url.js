@@ -1,6 +1,4 @@
-import { getEnv } from './env.js';
-
-const PROXY_BASE = getEnv('PROXY_URL', '/api/pdf');
+const PROXY_BASE = '/api/pdf';
 const DEFAULT_R2_HOST = 'pub-54ce43e6ab02460299838f807b567083.r2.dev';
 
 let delivery = { directR2: false, r2Host: DEFAULT_R2_HOST };

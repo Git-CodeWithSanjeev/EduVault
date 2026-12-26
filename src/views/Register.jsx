@@ -6,7 +6,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { PasswordInput, AuthAlert, GoogleAuthButton, AuthDivider } from '../components/FormElements';
-import { isValidEmail, isValidName, getPasswordRequirements } from '../utils/validation';
+import { isValidEmail, isValidName, getPasswordRequirements, isStrongPassword } from '../utils/validation';
 import { triggerDirectGoogleLogin, loadGoogleScript } from '../utils/google-auth';
 import { BrandLogo } from '../components/BrandLogo';
 
@@ -36,7 +36,7 @@ export function Register() {
   }, [isLoggedIn, navigate]);
 
   // Password requirements checks
-  const { passLength, passHasNumber } = getPasswordRequirements(password);
+  const { passLength, passHasLetter, passHasNumberOrSymbol } = getPasswordRequirements(password);
   const passMatch = password && password === confirmPassword;
 
   const handleGoogleSignup = async () => {
@@ -76,8 +76,8 @@ export function Register() {
       setError('Please enter a valid email address');
       return;
     }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters long');
+    if (!isStrongPassword(password)) {
+      setError('Password must include both letters and at least one number or special character.');
       return;
     }
     if (password !== confirmPassword) {
@@ -101,8 +101,8 @@ export function Register() {
     <div className="auth-page-container">
       <div className="auth-page-card">
         <div className="auth-header u-91a8701">
+          <link rel="preconnect" href="https://accounts.google.com" />
           <Link className="u-2f6566a" to="/">
-            <link rel="preconnect" href="https://accounts.google.com" />
             <BrandLogo height={42} />
           </Link>
           <h2>Create Account</h2>
@@ -181,8 +181,11 @@ export function Register() {
               <span className={passLength ? 'valid' : ''}>
                 {passLength ? '✓' : '•'} At least 8 characters
               </span>
-              <span className={passHasNumber ? 'valid' : ''}>
-                {passHasNumber ? '✓' : '•'} Contains a number
+              <span className={passHasLetter ? 'valid' : ''}>
+                {passHasLetter ? '✓' : '•'} Contains a letter
+              </span>
+              <span className={passHasNumberOrSymbol ? 'valid' : ''}>
+                {passHasNumberOrSymbol ? '✓' : '•'} Contains a number or symbol
               </span>
             </div>
           </div>

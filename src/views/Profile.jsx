@@ -5,11 +5,12 @@ import '../styles/mobile.css';
 import React, { useState, useEffect } from 'react';
 import { Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
-import { AuthAlert } from '../components/FormElements';
+import { AuthAlert, PasswordInput } from '../components/FormElements';
 import { AvatarImage } from '../components/AvatarImage';
+import { isStrongPassword } from '../utils/validation';
 
 export function Profile() {
-  const { user, logout, updateProfile, deleteAccount } = useAuth();
+  const { user, logout, updateProfile, updatePassword, deleteAccount } = useAuth();
 
   const [name, setName] = useState(user?.name || '');
   const [avatar, setAvatar] = useState(user?.avatar || '🎓');
@@ -19,6 +20,11 @@ export function Profile() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [profileLoading, setProfileLoading] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordLoading, setPasswordLoading] = useState(false);
+  const canChangePassword = Boolean(user && user.provider !== 'google');
 
   const AVATAR_OPTIONS = [
     // ── 3D Realistic Pixar-Style Avatars ──
@@ -226,6 +232,73 @@ export function Profile() {
               {profileLoading ? 'Saving Profile…' : '💾 Save Profile Changes'}
             </button>
           </form>
+          {canChangePassword && (
+            <form
+              className="auth-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setError('');
+                setSuccess('');
+                if (!currentPassword) {
+                  setError('Current password is required.');
+                  return;
+                }
+                if (!isStrongPassword(newPassword)) {
+                  setError('Password must include both letters and at least one number or special character.');
+                  return;
+                }
+                if (newPassword !== confirmPassword) {
+                  setError('Passwords do not match.');
+                  return;
+                }
+                setPasswordLoading(true);
+                try {
+                  await updatePassword(currentPassword, newPassword);
+                  setCurrentPassword('');
+                  setNewPassword('');
+                  setConfirmPassword('');
+                  setSuccess('Password updated successfully.');
+                } catch (err) {
+                  setError(err.message || 'Could not update password.');
+                } finally {
+                  setPasswordLoading(false);
+                }
+              }}
+              noValidate
+            >
+              <h3 className="u-015a5e7">Change Password</h3>
+              <div className="auth-field">
+                <label htmlFor="current-password">Current Password</label>
+                <PasswordInput
+                  id="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+              </div>
+              <div className="auth-field">
+                <label htmlFor="new-password">New Password</label>
+                <PasswordInput
+                  id="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  autoComplete="new-password"
+                />
+              </div>
+              <div className="auth-field">
+                <label htmlFor="confirm-new-password">Confirm New Password</label>
+                <PasswordInput
+                  id="confirm-new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                />
+              </div>
+              <button type="submit" className="auth-submit-btn" disabled={passwordLoading}>
+                {passwordLoading ? 'Updating Password…' : 'Update Password'}
+              </button>
+            </form>
+          )}
           <button
             type="button"
             className="profile-logout-btn"

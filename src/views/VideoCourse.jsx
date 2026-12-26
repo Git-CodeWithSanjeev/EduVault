@@ -753,6 +753,10 @@ export function VideoTheater({ course = null, related = [], lessons: initialLess
                       checked={completed}
                       onChange={(e) => {
                         e.stopPropagation();
+                        if (!isLoggedIn) {
+                          navigate('/login');
+                          return;
+                        }
                         toggleLessonCompleted(vid.id || primaryVidId, idx);
                       }}
                     />

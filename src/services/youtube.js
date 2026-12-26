@@ -4,15 +4,15 @@
  * Includes paginated fetching (nextPageToken) to retrieve ALL videos in a playlist,
  * in-memory caching, RSS feed fallback, diagnostic key testing, and strict thumbnail validation.
  *
- * API key is loaded from server/client env when available.
+ * API key is loaded from server env when available.
  * Browser localStorage is not used for the API key.
  * Never hardcode the key in source files committed to version control.
+ * The YouTube Data API key must stay server-only; the browser uses the RSS fallback.
  */
 
-import { getEnv } from '../utils/env';
-
-// Loaded from .env at build time — never committed to git
-const ENV_API_KEY = getEnv('YOUTUBE_API_KEY');
+// Server-only. Client bundles must not receive YOUTUBE_API_KEY.
+const ENV_API_KEY =
+  typeof window === 'undefined' ? String(process.env.YOUTUBE_API_KEY || process.env.VITE_YOUTUBE_API_KEY || '').trim() : '';
 
 // In-memory cache for playlist items & metadata to reduce quota usage
 const playlistCache = new Map();

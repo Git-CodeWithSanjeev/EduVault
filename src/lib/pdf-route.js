@@ -111,7 +111,7 @@ export async function handlePdfProxy(req, res) {
     }
 
     if (streamDirectly) {
-      applyCacheHeaders(res);
+      applyNoStoreHeaders(res);
       await streamPdf(decoded, req, res);
       return;
     }
@@ -126,7 +126,7 @@ export async function handlePdfProxy(req, res) {
   } catch (err) {
     if (err instanceof PdfProxyError && err.status === 413) {
       try {
-        applyCacheHeaders(res);
+        applyNoStoreHeaders(res);
         await streamPdf(decoded, req, res);
         return;
       } catch (streamErr) {

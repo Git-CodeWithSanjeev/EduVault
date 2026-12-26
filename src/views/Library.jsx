@@ -193,7 +193,7 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {},
     setOpenlibSearchActive(true);
     try {
       const res = await searchOpenLibrary(targetQ, 1, 24);
-      setOpenlibLiveResults(res.docs || []);
+      setOpenlibLiveResults((res.docs || []).map((book) => ({ ...book, liveExternal: true })));
     } catch (err) {
       console.warn('Open Library search failed:', err);
     } finally {
@@ -207,7 +207,7 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {},
     setOpenlibLiveQ(`Subject: ${subjectSlug}`);
     try {
       const res = await fetchOpenLibrarySubject(subjectSlug, 24);
-      setOpenlibLiveResults(res.works || []);
+      setOpenlibLiveResults((res.works || []).map((book) => ({ ...book, liveExternal: true })));
     } catch (err) {
       console.warn('Open Library subject fetch failed:', err);
     } finally {

@@ -54,6 +54,9 @@ export async function GET(request) {
     for (const key of TRACKED_KEYS) {
       configured[key] = Boolean(envValue(key));
     }
+    configured.REDIS_URL = Boolean(
+      envValue('REDIS_URL') || (envValue('UPSTASH_REDIS_REST_URL') && envValue('UPSTASH_REDIS_REST_TOKEN'))
+    );
 
     for (const key of PUBLIC_KEYS) {
       config[key] = envValue(key);

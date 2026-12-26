@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { redisGet, redisSet } from '@/lib/redis';
+import { connectToDatabase, User } from '@/lib/mongodb';
 import { sendSignupOtpEmail } from '@/lib/email';
 import {
   sanitizeEmail,
   checkEmailCooldown,
+  recordEmailSend,
   generateSecureOtp,
   enforceAuthRateLimit,
   clearOtpFailures,
@@ -37,10 +39,19 @@ export async function POST(request) {
       return NextResponse.json({ error: cooldown.error }, { status: 429 });
     }
 
-    const pending = await redisGet(`signup_otp:${cleanEmail}`);
+    let pending = await redisGet(`signup_otp:${cleanEmail}`);
 
     if (!pending) {
-      return NextResponse.json({ error: 'No pending registration found. Please sign up again.' }, { status: 400 });
+      await connectToDatabase();
+      const existingUser = await User.findOne({ email: cleanEmail });
+      if (!existingUser || existingUser.isVerified !== false) {
+        return NextResponse.json({ error: 'No pending registration found. Please sign up again.' }, { status: 400 });
+      }
+      pending = {
+        existingUserId: existingUser._id.toString(),
+        email: cleanEmail,
+        name: existingUser.name,
+      };
     }
 
     const newOtp = generateSecureOtp();
@@ -57,6 +68,7 @@ export async function POST(request) {
     if (!mail?.sent) {
       return NextResponse.json({ error: 'Could not send the verification email. Please try again shortly.' }, { status: 503 });
     }
+    await recordEmailSend(cleanEmail);
 
     return NextResponse.json({
       success: true,

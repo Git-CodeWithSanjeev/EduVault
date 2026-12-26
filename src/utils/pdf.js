@@ -4,7 +4,6 @@
 
 import { NCERT_FULL_CHAPTER_NAMES, NCERT_FULL_CHAPTER_COUNTS } from '../data/ncert-catalog.js';
 import { STORED_NCERT_CODE_SET } from '../data/stored-ncert-codes.js';
-import { getEnv } from './env.js';
 import { proxyUrl } from './pdf-url.js';
 
 export { proxyUrl };
@@ -151,7 +150,13 @@ export const NCERT_CHAPTER_NAMES = {
   ],
 };
 
-const CLOUD_R2_BASE = (getEnv('R2_PUBLIC_URL', 'https://pub-54ce43e6ab02460299838f807b567083.r2.dev')).replace(/\/+$/, '');
+const CLOUD_R2_BASE = (
+  process.env.NEXT_PUBLIC_R2_PUBLIC_URL ||
+  (typeof window === 'undefined'
+    ? process.env.R2_PUBLIC_URL || process.env.VITE_R2_PUBLIC_URL
+    : '') ||
+  'https://pub-54ce43e6ab02460299838f807b567083.r2.dev'
+).replace(/\/+$/, '');
 const NCERT_PDF_BASE = 'https://ncert.nic.in/textbook/pdf';
 
 function ncertCodeFromBook(book) {

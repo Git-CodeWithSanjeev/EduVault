@@ -4,25 +4,63 @@ import React from 'react';
 import NextLink from 'next/link';
 import { useRouter, usePathname, useSearchParams, useParams as useNextParams } from 'next/navigation';
 
-export function Link({ to, href, className, children, ...props }) {
+const AUTH_REDIRECT_KEY = 'eduvault-redirect-after-auth';
+const AUTH_NOTICE_KEY = 'eduvault-login-notice';
+
+function persistNavState(state) {
+  if (!state || typeof window === 'undefined') return;
+  try {
+    if (typeof state.from === 'string' && state.from.startsWith('/')) {
+      sessionStorage.setItem(AUTH_REDIRECT_KEY, state.from);
+    }
+    if (typeof state.notice === 'string' && state.notice.trim()) {
+      sessionStorage.setItem(AUTH_NOTICE_KEY, state.notice.trim());
+    }
+  } catch {}
+}
+
+function stripRouterProps(props = {}) {
+  const { state, replace, preventScrollReset, relative, reloadDocument, ...rest } = props;
+  return { state, rest };
+}
+
+export function Link({ to, href, className, children, onClick, ...props }) {
   const target = to || href || '#';
+  const { state, rest } = stripRouterProps(props);
   return (
-    <NextLink href={target} className={className} {...props}>
+    <NextLink
+      href={target}
+      className={className}
+      {...rest}
+      onClick={(event) => {
+        persistNavState(state);
+        if (typeof onClick === 'function') onClick(event);
+      }}
+    >
       {children}
     </NextLink>
   );
 }
 
-export function NavLink({ to, href, className, activeClassName = 'active', children, end, ...props }) {
+export function NavLink({ to, href, className, activeClassName = 'active', children, end, onClick, ...props }) {
   const target = to || href || '#';
   const pathname = usePathname();
   const isActive = end ? pathname === target : pathname.startsWith(target);
-  const resolvedClass = typeof className === 'function' 
-    ? className({ isActive }) 
+  const resolvedClass = typeof className === 'function'
+    ? className({ isActive })
     : `${className || ''} ${isActive ? activeClassName : ''}`.trim();
+  const { state, rest } = stripRouterProps(props);
 
   return (
-    <NextLink href={target} className={resolvedClass} {...props}>
+    <NextLink
+      href={target}
+      className={resolvedClass}
+      {...rest}
+      onClick={(event) => {
+        persistNavState(state);
+        if (typeof onClick === 'function') onClick(event);
+      }}
+    >
       {children}
     </NextLink>
   );
@@ -37,6 +75,7 @@ export function useNavigate() {
       }
       return;
     }
+    persistNavState(options?.state);
     if (options?.replace) {
       router.replace(to);
     } else {

@@ -11,14 +11,13 @@ import { VideoCard } from '../components/VideoCard';
 
 export function SavedPage({ items = [], videos = [], saved = [], toggle = () => {} }) {
   const { isLoggedIn } = useAuth();
-  const { savedVideos, bookmarkedVideos } = useVideoLearning();
+  const { savedVideos } = useVideoLearning();
   const [activeTab, setActiveTab] = useState('all'); // 'all', 'books', 'videos'
 
   // Filter saved books
   const savedBooksList = items.filter((x) => (Array.isArray(saved) ? saved : []).includes(x.id));
 
-  // Combine saved & bookmarked video IDs
-  const allSavedVideoIds = Array.from(new Set([...savedVideos, ...bookmarkedVideos]));
+  const allSavedVideoIds = Array.from(new Set(savedVideos));
   const allVideos = videos;
 
   const savedVideosList = allSavedVideoIds.map((id) => {

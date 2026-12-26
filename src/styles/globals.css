@@ -76,7 +76,6 @@
 
     /* iOS Liquid Glass Surface Tokens */
     --glass-bg: rgba(255, 255, 255, 0.46);
-    --glass-bg-strong: rgba(255, 255, 255, 0.64);
     --glass-bg-strong: rgba(255, 255, 255, 0.78);
     --glass-border: rgba(255, 255, 255, 0.90);
     --glass-line: rgba(15, 94, 83, 0.12);
@@ -178,7 +177,6 @@
         --hero-amber-ink: #FCD34D;
 
         --glass-bg: rgba(15, 26, 25, 0.48);
-        --glass-bg-strong: rgba(15, 26, 25, 0.66);
         --glass-bg-strong: rgba(15, 26, 25, 0.78);
         --glass-border: rgba(94, 234, 212, 0.24);
         --glass-line: rgba(255, 255, 255, 0.10);
@@ -251,7 +249,6 @@
     --hero-amber-ink: #FCD34D;
 
     --glass-bg: rgba(15, 26, 25, 0.48);
-    --glass-bg-strong: rgba(15, 26, 25, 0.66);
     --glass-bg-strong: rgba(15, 26, 25, 0.78);
     --glass-border: rgba(94, 234, 212, 0.24);
     --glass-line: rgba(255, 255, 255, 0.10);
@@ -7339,6 +7336,29 @@ html[data-theme="dark"] .brand-logo-dark {
     flex: 1;
     min-height: 0;
     height: auto;
+}
+.native-pdf-mobile-fallback {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--tonal);
+    color: var(--ink);
+    font-size: 13px;
+}
+.native-pdf-mobile-fallback p {
+    margin: 0 0 8px;
+}
+.native-pdf-mobile-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.native-pdf-mobile-actions a {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: inherit;
+    border-radius: 8px;
+    padding: 6px 10px;
+    text-decoration: none;
 }
 [data-fade=''] {
     -webkit-mask-image: linear-gradient(to right, black 0%, black 0px, black 100%, black 100%);

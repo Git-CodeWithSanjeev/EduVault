@@ -13,8 +13,17 @@ import { BrandLogo } from '../components/BrandLogo';
 export function Login() {
   const { login, loginWithGoogle, isLoggedIn } = useAuth();
   const navigate = useNavigate();
-  const from = '/';
-  const redirectNotice = null;
+  const [from, setFrom] = useState('/');
+  const [redirectNotice, setRedirectNotice] = useState(null);
+
+  useEffect(() => {
+    try {
+      const storedFrom = sessionStorage.getItem('eduvault-redirect-after-auth');
+      const storedNotice = sessionStorage.getItem('eduvault-login-notice');
+      if (storedFrom && storedFrom.startsWith('/')) setFrom(storedFrom);
+      if (storedNotice) setRedirectNotice(storedNotice);
+    } catch {}
+  }, []);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -48,6 +57,10 @@ export function Login() {
       setGoogleStage('Signing in…');
       await loginWithGoogle(googleProfile);
       setGoogleStage('Redirecting…');
+      try {
+        sessionStorage.removeItem('eduvault-redirect-after-auth');
+        sessionStorage.removeItem('eduvault-login-notice');
+      } catch {}
       navigate(from, { replace: true });
     } catch (err) {
       console.warn('[Google Login Warning]:', err.message);
@@ -87,6 +100,10 @@ export function Login() {
 
     try {
       await login(cleanInput, password, honeypot);
+      try {
+        sessionStorage.removeItem('eduvault-redirect-after-auth');
+        sessionStorage.removeItem('eduvault-login-notice');
+      } catch {}
       navigate(from, { replace: true });
     } catch (err) {
       if (err.message === 'UNVERIFIED_EMAIL') {
@@ -103,8 +120,8 @@ export function Login() {
     <div className="auth-page-container">
       <div className="auth-page-card">
         <div className="auth-header u-91a8701">
+          <link rel="preconnect" href="https://accounts.google.com" />
           <Link className="u-2f6566a" to="/">
-            <link rel="preconnect" href="https://accounts.google.com" />
             <BrandLogo height={42} />
           </Link>
           <h2>Sign In to EduVault</h2>

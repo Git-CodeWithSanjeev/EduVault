@@ -326,7 +326,7 @@ export { isExternalOnlyArchive, hasAccessiblePdf, cats, getCategorySlug } from '
 
 export const items = [
   ...ncertBooks.filter(hasAccessiblePdf),
-  ...openstaxBooks.filter(hasAccessiblePdf),
+  ...openstaxBooks.filter((book) => book.bookState === 'live' && hasAccessiblePdf(book)),
   ...openlibraryBooks,
   ...otherItems,
 ];
