@@ -5,18 +5,34 @@ import {
   sanitizeEmail,
   checkEmailCooldown,
   generateSecureOtp,
+  enforceAuthRateLimit,
+  clearOtpFailures,
 } from '@/lib/security';
+import { readJsonBody } from '@/lib/read-json';
 
 export async function POST(request) {
   try {
-    const body = await request.json();
-    const { email } = body || {};
+    const rate = await enforceAuthRateLimit(request, 'auth_resend_otp', 5, 60);
+    if (rate.unavailable) {
+      return NextResponse.json({ error: rate.error }, { status: 503 });
+    }
+    if (!rate.allowed) {
+      return NextResponse.json({ error: `Too many verification requests. Please wait ${rate.resetIn} seconds.` }, { status: 429 });
+    }
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+    const { email } = parsed.body;
     const cleanEmail = sanitizeEmail(email);
     if (!cleanEmail) {
       return NextResponse.json({ error: 'Valid email is required' }, { status: 400 });
     }
 
-    const cooldown = checkEmailCooldown(cleanEmail);
+    const cooldown = await checkEmailCooldown(cleanEmail);
+    if (cooldown.unavailable) {
+      return NextResponse.json({ error: cooldown.error }, { status: 503 });
+    }
     if (!cooldown.allowed) {
       return NextResponse.json({ error: cooldown.error }, { status: 429 });
     }
@@ -31,11 +47,16 @@ export async function POST(request) {
     pending.otp = newOtp;
     pending.expiresAt = Date.now() + 600000;
 
-    await redisSet(`signup_otp:${cleanEmail}`, pending, 600);
+    const stored = await redisSet(`signup_otp:${cleanEmail}`, pending, 600);
+    if (!stored) {
+      return NextResponse.json({ error: 'Could not refresh the verification code. Please try again shortly.' }, { status: 503 });
+    }
+    await clearOtpFailures('signup', cleanEmail);
 
-    sendSignupOtpEmail(cleanEmail, newOtp, pending.name).catch((mailErr) => {
-      console.error('[Background Resend Email Error]:', mailErr.message);
-    });
+    const mail = await sendSignupOtpEmail(cleanEmail, newOtp, pending.name);
+    if (!mail?.sent) {
+      return NextResponse.json({ error: 'Could not send the verification email. Please try again shortly.' }, { status: 503 });
+    }
 
     return NextResponse.json({
       success: true,
@@ -43,6 +64,6 @@ export async function POST(request) {
     });
   } catch (err) {
     console.error('[Next.js Resend Signup OTP Error]:', err);
-    return NextResponse.json({ error: err.message || 'Failed to resend verification code' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to resend verification code' }, { status: 500 });
   }
 }

@@ -2,9 +2,9 @@ import { handlePdfProxy } from '@/lib/pdf-route';
 
 export const config = {
   api: {
-    responseLimit: '20mb',
+    responseLimit: false,
   },
-  maxDuration: 30,
+  maxDuration: 120,
 };
 
 export default function handler(req, res) {

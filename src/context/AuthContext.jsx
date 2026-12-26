@@ -359,7 +359,11 @@ export function AuthProvider({ children }) {
       throw new Error('New password must be at least 8 characters long.');
     }
 
-    return await sendAuthRequest('/api/auth/update-password', { email: user.email, newPassword });
+    const data = await sendAuthRequest('/api/auth/update-password', { email: user.email, newPassword });
+    if (data?.token) {
+      syncUser({ ...user, token: data.token });
+    }
+    return data;
   };
 
   /** 8. Update Profile Details (Name, Avatar, Bio, Grade) */
@@ -406,6 +410,25 @@ export function AuthProvider({ children }) {
     return { success: true, user: updatedUser };
   };
 
+  const deleteAccount = async () => {
+    if (!user?.token) {
+      throw new Error('You must be logged in to delete your account.');
+    }
+    const res = await fetch('/api/auth/delete-account', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${user.token}`,
+      },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Could not delete the account.');
+    }
+    logout();
+    return data;
+  };
+
   /** 9. Logout */
   const logout = () => {
     syncUser(null);
@@ -433,6 +456,7 @@ export function AuthProvider({ children }) {
         resetPasswordWithOtp,
         updatePassword,
         updateProfile,
+        deleteAccount,
         logout,
       }), [user, isAuthLoading, pendingEmail, user?.token]);
 

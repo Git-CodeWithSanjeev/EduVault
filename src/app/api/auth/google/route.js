@@ -1,22 +1,33 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase, User } from '@/lib/mongodb';
-import { signAuthToken } from '@/lib/security';
+import { signAuthToken, isAuthConfigured, enforceAuthRateLimit } from '@/lib/security';
+import { readJsonBody } from '@/lib/read-json';
 
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '627819986888-a9uamfrp25u162ei4dn6a25fohhoqd2u.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID = String(
+  process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
+).trim();
+
+function audienceMatches(payload) {
+  const audiences = [payload?.aud, payload?.azp].filter(Boolean).map(String);
+  return audiences.includes(GOOGLE_CLIENT_ID);
+}
+
+function emailVerified(payload) {
+  return payload?.email_verified === true || payload?.email_verified === 'true';
+}
 
 async function profileFromAccessToken(accessToken) {
-  const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-    headers: { Authorization: `Bearer ${accessToken}` },
+  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`, {
     cache: 'no-store',
   });
   if (!res.ok) return null;
-  const profile = await res.json();
-  if (!profile?.email) return null;
+  const payload = await res.json();
+  if (!payload?.email || !audienceMatches(payload) || !emailVerified(payload)) return null;
   return {
-    email: profile.email,
-    name: profile.name || profile.given_name || profile.email.split('@')[0],
-    avatar: profile.picture || '🎓',
-    googleId: profile.sub || '',
+    email: payload.email,
+    name: payload.name || payload.given_name || payload.email.split('@')[0],
+    avatar: payload.picture || '🎓',
+    googleId: payload.sub || payload.user_id || '',
   };
 }
 
@@ -26,9 +37,7 @@ async function profileFromIdToken(credential) {
   });
   if (!res.ok) return null;
   const payload = await res.json();
-  if (!payload?.email) return null;
-  if (payload.aud !== GOOGLE_CLIENT_ID) return null;
-  if (payload.email_verified !== 'true' && payload.email_verified !== true) return null;
+  if (!payload?.email || !audienceMatches(payload) || !emailVerified(payload)) return null;
   return {
     email: payload.email,
     name: payload.name || payload.given_name || payload.email.split('@')[0],
@@ -39,14 +48,30 @@ async function profileFromIdToken(credential) {
 
 export async function POST(request) {
   try {
-    const body = await request.json();
-    const { credential, accessToken } = body || {};
+    if (!isAuthConfigured()) {
+      return NextResponse.json({ error: 'Authentication is not configured on the server.' }, { status: 500 });
+    }
+    const rate = await enforceAuthRateLimit(request, 'auth_google', 10, 60);
+    if (rate.unavailable) {
+      return NextResponse.json({ error: rate.error }, { status: 503 });
+    }
+    if (!rate.allowed) {
+      return NextResponse.json({ error: `Too many Google sign-in attempts. Please wait ${rate.resetIn} seconds.` }, { status: 429 });
+    }
+    if (!GOOGLE_CLIENT_ID) {
+      return NextResponse.json({ error: 'Google sign-in is not configured on the server.' }, { status: 500 });
+    }
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+    const { credential, accessToken } = parsed.body;
 
     let profile = null;
-    if (typeof accessToken === 'string' && accessToken.trim()) {
-      profile = await profileFromAccessToken(accessToken.trim());
-    } else if (typeof credential === 'string' && credential.trim()) {
+    if (typeof credential === 'string' && credential.trim()) {
       profile = await profileFromIdToken(credential.trim());
+    } else if (typeof accessToken === 'string' && accessToken.trim()) {
+      profile = await profileFromAccessToken(accessToken.trim());
     }
 
     if (!profile?.email) {
@@ -56,31 +81,34 @@ export async function POST(request) {
     const cleanEmail = profile.email.toLowerCase().trim();
     await connectToDatabase();
 
-    const user = await User.findOneAndUpdate(
-      { email: cleanEmail },
-      {
-        $set: {
-          name: profile.name || cleanEmail.split('@')[0],
-          avatar: profile.avatar || '🎓',
-          provider: 'google',
-          ...(profile.googleId ? { googleId: profile.googleId } : {}),
-          lastLogin: new Date(),
-        },
-        $setOnInsert: {
-          password: '',
-          savedBooks: [],
-          role: 'student',
-          isVerified: true,
-          createdAt: new Date(),
-        },
-      },
-      { new: true, upsert: true }
-    ).lean();
+    let user = await User.findOne({ email: cleanEmail });
+    if (user) {
+      user.name = profile.name || user.name;
+      if (profile.avatar) user.avatar = profile.avatar;
+      if (profile.googleId) user.googleId = profile.googleId;
+      user.lastLogin = new Date();
+      if (!user.password) user.provider = 'google';
+      await user.save();
+    } else {
+      user = await User.create({
+        name: profile.name || cleanEmail.split('@')[0],
+        email: cleanEmail,
+        password: '',
+        avatar: profile.avatar || '🎓',
+        provider: 'google',
+        googleId: profile.googleId || '',
+        role: 'student',
+        isVerified: true,
+        savedBooks: [],
+        lastLogin: new Date(),
+      });
+    }
 
     const token = signAuthToken({
       userId: user._id.toString(),
       email: user.email,
       name: user.name,
+      tokenVersion: user.tokenVersion || 0,
     });
 
     const joinedDate = user.createdAt
@@ -95,7 +123,7 @@ export async function POST(request) {
         name: user.name,
         email: user.email,
         avatar: user.avatar,
-        provider: 'google',
+        provider: user.provider || 'google',
         isVerified: true,
         savedBooks: user.savedBooks || [],
         joinedDate,

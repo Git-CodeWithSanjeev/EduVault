@@ -1,9 +1,9 @@
 import '@/styles/globals.css';
 import '@/styles/mobile.css';
-import { Suspense } from 'react';
 import { Quicksand } from 'next/font/google';
 import { Providers } from './providers';
 import { Shell } from '@/components/Shell';
+import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL, googleVerification } from '@/lib/seo';
 
 const quicksand = Quicksand({
   subsets: ['latin'],
@@ -13,12 +13,17 @@ const quicksand = Quicksand({
 });
 
 export const metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://edvault-psi.vercel.app'),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'EduVault — Free Books & Study Material',
+    default: 'EduVault — Free NCERT Books, OpenStax & Video Courses',
     template: '%s · EduVault',
   },
-  description: '238 NCERT textbooks, OpenStax, and video lectures.',
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: 'education',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -27,11 +32,25 @@ export const metadata = {
     apple: '/apple-touch-icon.png',
   },
   openGraph: {
-    title: 'EduVault — Free Books & Study Material',
-    description: '238 NCERT textbooks, OpenStax, and video lectures.',
+    title: 'EduVault — Free NCERT Books, OpenStax & Video Courses',
+    description: DEFAULT_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    locale: 'en_IN',
     images: ['/og-image.png'],
     type: 'website',
   },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'EduVault — Free NCERT Books, OpenStax & Video Courses',
+    description: DEFAULT_DESCRIPTION,
+    images: ['/og-image.png'],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+  verification: googleVerification(),
 };
 
 export const viewport = {
@@ -52,11 +71,9 @@ export default function RootLayout({ children }) {
       </head>
       <body className={quicksand.className}>
         <Providers>
-          <Suspense fallback={<div className="route-loading" role="status">Loading EduVault…</div>}>
-            <Shell>
-              {children}
-            </Shell>
-          </Suspense>
+          <Shell>
+            {children}
+          </Shell>
         </Providers>
       </body>
     </html>

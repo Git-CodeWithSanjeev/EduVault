@@ -13,10 +13,12 @@ export function Form({ report = false }) {
   const [confirmed, setConfirmed] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSubmitted(false);
 
     if (!email.trim() || !resourceTitle.trim() || !details.trim()) {
       setError('Please complete all required fields before submitting.');
@@ -27,11 +29,33 @@ export function Form({ report = false }) {
       return;
     }
 
-    setSubmitted(true);
-    setEmail('');
-    setResourceTitle('');
-    setDetails('');
-    setConfirmed(false);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/contribute', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: report ? 'copyright' : 'contribute',
+          email: email.trim(),
+          title: resourceTitle.trim(),
+          details: details.trim(),
+          confirmed,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Could not submit right now.');
+      }
+      setSubmitted(true);
+      setEmail('');
+      setResourceTitle('');
+      setDetails('');
+      setConfirmed(false);
+    } catch (err) {
+      setError(err.message || 'Could not submit right now.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -127,8 +151,8 @@ export function Form({ report = false }) {
             </label>
           )}
 
-          <button type="submit" className="auth-submit-btn">
-            {report ? 'Submit Rights Report' : 'Submit for Review'}
+          <button type="submit" className="auth-submit-btn" disabled={loading}>
+            {loading ? 'Submitting…' : report ? 'Submit Rights Report' : 'Submit for Review'}
           </button>
         </form>
       </div>

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef, useDeferredValue } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from '../utils/router';
+import { usePathname } from 'next/navigation';
+import { Link, NavLink, useNavigate } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { useSearchIndex } from '../hooks/useSearchIndex';
 import { rankSearch } from '../lib/catalog';
@@ -20,7 +21,7 @@ export function Shell({ children, welcomeMsg }) {
   const [searchTab, setSearchTab] = useState('all'); // 'all', 'books', 'videos', 'ncert'
   const [activeIndex, setActiveIndex] = useState(0);
   const [themeMode, setThemeMode] = useState('light');
-  const location = useLocation();
+  const pathname = usePathname() || '/';
   const userMenuRef = useRef(null);
   const drawerRef = useRef(null);
   const searchModalRef = useRef(null);
@@ -149,7 +150,7 @@ export function Shell({ children, welcomeMsg }) {
   };
 
   const closeDrawer = () => setDrawerOpen(false);
-  const isReaderRoute = location.pathname.startsWith('/read/');
+  const isReaderRoute = pathname.startsWith('/read/');
 
   // Global listeners (Keyboard shortcut Ctrl+K/Cmd+K, Escape to close, open-search-modal, open-auth-prompt)
   useEffect(() => {
@@ -442,7 +443,7 @@ export function Shell({ children, welcomeMsg }) {
 
           {/* Mobile Bottom Navigation Bar (< 768px) */}
           <div className="mobile-bottom-nav">
-            <NavLink to="/" end className={`bottom-nav-item ${location.pathname === '/' ? 'active' : ''}`}>
+            <NavLink to="/" end className={`bottom-nav-item ${pathname === '/' ? 'active' : ''}`}>
               <span className="nav-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M4.5 10.6 12 4.4l7.5 6.2V19a1.4 1.4 0 0 1-1.4 1.4h-4.2v-5.6H10.1v5.6H5.9A1.4 1.4 0 0 1 4.5 19z" />
@@ -450,7 +451,7 @@ export function Shell({ children, welcomeMsg }) {
               </span>
               <span>Home</span>
             </NavLink>
-            <NavLink to="/library" className={`bottom-nav-item ${location.pathname === '/library' ? 'active' : ''}`}>
+            <NavLink to="/library" className={`bottom-nav-item ${pathname === '/library' ? 'active' : ''}`}>
               <span className="nav-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M12 6.6c-1.7-1.2-4-1.8-6.8-1.8v12.8c2.8 0 5.1.6 6.8 1.8 1.7-1.2 4-1.8 6.8-1.8V4.8c-2.8 0-5.1.6-6.8 1.8z" />
@@ -459,7 +460,7 @@ export function Shell({ children, welcomeMsg }) {
               </span>
               <span>Library</span>
             </NavLink>
-            <NavLink to="/videos" className={`bottom-nav-item ${location.pathname.startsWith('/video') ? 'active' : ''}`}>
+            <NavLink to="/videos" className={`bottom-nav-item ${pathname.startsWith('/video') ? 'active' : ''}`}>
               <span className="nav-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="8.2" />
@@ -468,7 +469,7 @@ export function Shell({ children, welcomeMsg }) {
               </span>
               <span>Videos</span>
             </NavLink>
-            <NavLink to="/categories" className={`bottom-nav-item ${location.pathname.startsWith('/category') || location.pathname === '/categories' ? 'active' : ''}`}>
+            <NavLink to="/categories" className={`bottom-nav-item ${pathname.startsWith('/category') || pathname === '/categories' ? 'active' : ''}`}>
               <span className="nav-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect x="4.2" y="4.2" width="6.2" height="6.2" rx="1.5" />
@@ -479,7 +480,7 @@ export function Shell({ children, welcomeMsg }) {
               </span>
               <span>Categories</span>
             </NavLink>
-            <NavLink to={isLoggedIn ? "/profile" : "/login"} className={`bottom-nav-item ${location.pathname === '/profile' || location.pathname === '/login' ? 'active' : ''}`}>
+            <NavLink to={isLoggedIn ? "/profile" : "/login"} className={`bottom-nav-item ${pathname === '/profile' || pathname === '/login' ? 'active' : ''}`}>
               <span className="nav-icon">
                 {authBusy ? (
                   <div className="nav-skeleton-spinner u-e68a8ee" />
@@ -957,7 +958,7 @@ export function Shell({ children, welcomeMsg }) {
             <div className="auth-gate-actions">
               <Link
                 to="/login"
-                state={{ from: authPrompt.from || location.pathname, notice: authPrompt.message }}
+                state={{ from: authPrompt.from || pathname, notice: authPrompt.message }}
                 className="auth-gate-btn-primary"
                 onClick={() => setAuthPrompt(null)}
               >
@@ -965,7 +966,7 @@ export function Shell({ children, welcomeMsg }) {
               </Link>
               <Link
                 to="/register"
-                state={{ from: authPrompt.from || location.pathname }}
+                state={{ from: authPrompt.from || pathname }}
                 className="auth-gate-btn-secondary"
                 onClick={() => setAuthPrompt(null)}
               >

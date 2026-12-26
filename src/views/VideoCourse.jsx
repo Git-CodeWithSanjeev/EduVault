@@ -3,7 +3,8 @@
 import '../styles/video-course.css';
 import '../styles/mobile.css';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useParams, Link, useNavigate, useLocation } from '../utils/router';
+import { usePathname } from 'next/navigation';
+import { useParams, Link, useNavigate } from '../utils/router';
 import { getVideoId } from '../lib/catalog';
 import { fetchYouTubePlaylistItems, fetchYouTubePlaylistDetails } from '../services/youtube';
 import { useVideoLearning } from '../hooks/useVideoLearning';
@@ -18,7 +19,7 @@ import { matchLessonToTextbooks } from '../lib/ncert-chapter-match';
 export function VideoTheater({ course = null, related = [], lessons: initialLessons = [], textbooks = [] }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
+  const pathname = usePathname() || '/';
   const { isLoggedIn } = useAuth();
   const iframeRef = useRef(null);
 
@@ -433,7 +434,7 @@ export function VideoTheater({ course = null, related = [], lessons: initialLess
                     feature: 'Save Video Course',
                     title: 'Sign In to Save Courses',
                     message: 'Please sign in or create an account to save video lessons to your library and track your progress.',
-                    from: location.pathname,
+                    from: pathname,
                   });
                   return;
                 }

@@ -3,7 +3,7 @@
 import '../styles/library.css';
 import '../styles/mobile.css';
 import React, { useState, useEffect, useMemo, useCallback, useDeferredValue } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { cats, rankSearch, buildSearchIndex } from '../lib/catalog';
 import { Cards } from '../components/ResourceGrid';
 import { NCERT_CLASSES, subjectIcon, groupByClass, listSubjects, normalizeSubject } from '../utils/subjects';
@@ -99,32 +99,37 @@ function LibIcon({ name, size = 15 }) {
 /* ── Component ──────────────────────────────────────────────────── */
 const LIB_TABS = ['class', 'openstax', 'openlib', 'category'];
 
-export function Library({ items = [], stats = {}, saved = [], toggle = () => {} }) {
+function searchValue(search, key) {
+  const value = search?.[key];
+  if (Array.isArray(value)) return value[0] || '';
+  return value || '';
+}
+
+export function Library({ items = [], stats = {}, saved = [], toggle = () => {}, initialSearch = {} }) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const [tab, setTab] = useState(() => {
-    const t = searchParams?.get('tab');
+    const t = searchValue(initialSearch, 'tab');
     if (LIB_TABS.includes(t)) return t;
-    return searchParams?.get('q') ? 'search' : 'class';
+    return searchValue(initialSearch, 'q') ? 'search' : 'class';
   });
-  const [q, setQ] = useState(() => searchParams?.get('q') || '');
+  const [q, setQ] = useState(() => searchValue(initialSearch, 'q'));
   const [activeClass, setActiveClass] = useState(() => {
-    const c = searchParams?.get('class');
+    const c = searchValue(initialSearch, 'class');
     return NCERT_CLASSES.includes(c) ? c : NCERT_CLASSES[11];
   });
   const [activeCat, setActiveCat] = useState(() => {
-    const c = searchParams?.get('category');
+    const c = searchValue(initialSearch, 'category');
     return cats.includes(c) ? c : cats[0];
   });
   const [activeSub, setActiveSub] = useState(() => {
-    const subject = searchParams?.get('subject') || 'All';
+    const subject = searchValue(initialSearch, 'subject') || 'All';
     return subject === 'All' ? 'All' : normalizeSubject(subject);
   });
-  const [activeMedium, setActiveMedium] = useState(() => searchParams?.get('medium') || 'All');
-  const [openstaxSub, setOpenstaxSub] = useState(() => searchParams?.get('subject') || 'All');
-  const [openlibSub, setOpenlibSub] = useState(() => searchParams?.get('subject') || 'All');
+  const [activeMedium, setActiveMedium] = useState(() => searchValue(initialSearch, 'medium') || 'All');
+  const [openstaxSub, setOpenstaxSub] = useState(() => searchValue(initialSearch, 'subject') || 'All');
+  const [openlibSub, setOpenlibSub] = useState(() => searchValue(initialSearch, 'subject') || 'All');
   const [openlibLiveQ, setOpenlibLiveQ] = useState('');
   const [openlibLiveResults, setOpenlibLiveResults] = useState([]);
   const [openlibLoading, setOpenlibLoading] = useState(false);
@@ -258,7 +263,7 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {} 
       {/* ── Hero Header ── */}
       <div className="lib-hero">
         <p className="eyebrow">RESOURCE LIBRARY</p>
-        <h1 className="lib-hero-title">Free Books &amp; Study Material</h1>
+        <h1 className="lib-hero-title">Free NCERT Books and Study Material</h1>
         <p className="lib-hero-sub">
           <span className="lib-hero-sub-full">
             {stats.ncertTextbooks || 238} NCERT textbooks · {stats.storedNcertTextbooks || 109} stored on EduVault · OpenStax · Open License

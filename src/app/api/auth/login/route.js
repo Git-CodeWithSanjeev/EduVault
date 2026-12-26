@@ -9,11 +9,28 @@ import {
   recordFailedLogin,
   clearFailedLogins,
   signAuthToken,
+  isAuthConfigured,
+  enforceAuthRateLimit,
 } from '@/lib/security';
+import { readJsonBody } from '@/lib/read-json';
 
 export async function POST(request) {
   try {
-    const body = await request.json();
+    if (!isAuthConfigured()) {
+      return NextResponse.json({ error: 'Authentication is not configured on the server.' }, { status: 500 });
+    }
+    const rate = await enforceAuthRateLimit(request, 'auth_login', 10, 60);
+    if (rate.unavailable) {
+      return NextResponse.json({ error: rate.error }, { status: 503 });
+    }
+    if (!rate.allowed) {
+      return NextResponse.json({ error: `Too many login attempts. Please wait ${rate.resetIn} seconds.` }, { status: 429 });
+    }
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+    const body = parsed.body;
     if (checkHoneypot(body)) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
@@ -26,7 +43,10 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
     }
 
-    const lockout = checkAccountLockout(cleanEmail);
+    const lockout = await checkAccountLockout(cleanEmail);
+    if (lockout.unavailable) {
+      return NextResponse.json({ error: lockout.error }, { status: 503 });
+    }
     if (lockout.locked) {
       return NextResponse.json({ error: lockout.error }, { status: 423 });
     }
@@ -34,25 +54,27 @@ export async function POST(request) {
     await connectToDatabase();
     const user = await User.findOne({ email: cleanEmail });
 
-    if (!user) {
-      recordFailedLogin(cleanEmail);
-      return NextResponse.json({ error: 'No account found with this email. Please register first.' }, { status: 404 });
+    if (!user || (user.provider === 'google' && !user.password)) {
+      const recorded = await recordFailedLogin(cleanEmail);
+      if (recorded?.unavailable) {
+        return NextResponse.json({ error: recorded.error }, { status: 503 });
+      }
+      return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
-    if (user.provider === 'google' && !user.password) {
-      return NextResponse.json(
-        { error: 'This account was created with Google Sign-In. Please click Continue with Google.' },
-        { status: 400 }
-      );
-    }
-
-    const isMatch = await bcrypt.compare(cleanPassword, user.password);
+    const isMatch = await bcrypt.compare(cleanPassword, user.password || '');
     if (!isMatch) {
-      recordFailedLogin(cleanEmail);
-      return NextResponse.json({ error: 'Incorrect password. Please try again.' }, { status: 401 });
+      const recorded = await recordFailedLogin(cleanEmail);
+      if (recorded?.unavailable) {
+        return NextResponse.json({ error: recorded.error }, { status: 503 });
+      }
+      return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
-    clearFailedLogins(cleanEmail);
+    const cleared = await clearFailedLogins(cleanEmail);
+    if (cleared?.unavailable) {
+      return NextResponse.json({ error: cleared.error }, { status: 503 });
+    }
 
     user.lastLogin = new Date();
     await user.save();
@@ -61,6 +83,7 @@ export async function POST(request) {
       userId: user._id.toString(),
       email: user.email,
       name: user.name,
+      tokenVersion: user.tokenVersion || 0,
     });
 
     return NextResponse.json({
@@ -83,6 +106,6 @@ export async function POST(request) {
     });
   } catch (err) {
     console.error('[Next.js Login Error]:', err);
-    return NextResponse.json({ error: err.message || 'Login failed' }, { status: 500 });
+    return NextResponse.json({ error: 'Login failed' }, { status: 500 });
   }
 }

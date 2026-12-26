@@ -1,14 +1,12 @@
 /**
- * EduVault Redis Cache & Memory Service
- * - High-Performance In-Memory Caching
- * - Graceful fallback (if Redis server is offline, passes through without breaking the app)
- * - Distributed Rate Limiting & User Session Caching
+ * EduVault Redis Cache Service
+ * - Shared OTPs, rate limits, lockout, and reading progress
+ * - Redis is required. Auth, OTP, and rate limits fail closed with 503 when Redis is unavailable.
  */
 
 import Redis from 'ioredis';
 import fs from 'fs';
 
-// Read .env if REDIS_URL not set in process.env
 if (!process.env.REDIS_URL && fs.existsSync('.env')) {
   try {
     const envContent = fs.readFileSync('.env', 'utf-8');
@@ -22,28 +20,50 @@ if (!process.env.REDIS_URL && fs.existsSync('.env')) {
   } catch (e) {}
 }
 
-const rawUrl = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
-// Normalize Upstash URLs to rediss:// for secure TLS connection
-const REDIS_URL = (rawUrl.includes('upstash.io') && rawUrl.startsWith('redis://'))
-  ? rawUrl.replace('redis://', 'rediss://')
-  : rawUrl;
+function resolveRedisUrl() {
+  const rawUrl = String(process.env.REDIS_URL || '').trim();
+  if (!rawUrl) return '';
+  if (rawUrl.includes('upstash.io') && rawUrl.startsWith('redis://')) {
+    return rawUrl.replace('redis://', 'rediss://');
+  }
+  return rawUrl;
+}
+
+const REDIS_URL = resolveRedisUrl();
 
 let redisClient = null;
 let isRedisReady = false;
 let isConnecting = false;
+let connectPromise = null;
+
+function maskRedisUrl(url) {
+  return String(url || '').replace(/:[^:@]+@/, ':***@');
+}
+
+function resetRedisClient() {
+  const current = redisClient;
+  redisClient = null;
+  isRedisReady = false;
+  isConnecting = false;
+  connectPromise = null;
+  if (current) {
+    try {
+      current.removeAllListeners();
+      current.disconnect();
+    } catch {}
+  }
+}
 
 export function getRedisClient() {
+  if (!REDIS_URL) return null;
   if (redisClient) return redisClient;
-  if (isConnecting) return redisClient;
 
   try {
     const options = {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
       retryStrategy(times) {
-        if (times > 3) {
-          return null;
-        }
+        if (times > 3) return null;
         return Math.min(times * 500, 2000);
       },
       enableOfflineQueue: false,
@@ -51,9 +71,7 @@ export function getRedisClient() {
     };
 
     if (REDIS_URL.startsWith('rediss://') || REDIS_URL.includes('upstash.io')) {
-      options.tls = {
-        rejectUnauthorized: true,
-      };
+      options.tls = { rejectUnauthorized: true };
     }
 
     redisClient = new Redis(REDIS_URL, options);
@@ -61,7 +79,7 @@ export function getRedisClient() {
     redisClient.on('connect', () => {
       isRedisReady = true;
       isConnecting = false;
-      console.log(`🚀 [Redis] Connected successfully to Redis store: ${REDIS_URL.replace(/:[^:@]+@/, ':***@')}`);
+      console.log(`🚀 [Redis] Connected successfully to Redis store: ${maskRedisUrl(REDIS_URL)}`);
     });
 
     redisClient.on('ready', () => {
@@ -69,33 +87,53 @@ export function getRedisClient() {
       isConnecting = false;
     });
 
-    redisClient.on('error', (err) => {
+    redisClient.on('end', () => {
       isRedisReady = false;
       isConnecting = false;
+    });
+
+    redisClient.on('error', (err) => {
+      isRedisReady = false;
       if (err.code !== 'ECONNREFUSED') {
         console.warn(`⚠️  [Redis Info] ${err.message}`);
       }
     });
-
-    isConnecting = true;
-    redisClient.connect().catch(() => {
-      isRedisReady = false;
-      isConnecting = false;
-    });
   } catch (e) {
-    isRedisReady = false;
-    isConnecting = false;
+    resetRedisClient();
   }
 
   return redisClient;
 }
 
-/**
- * Get cached JSON/String data by key
- */
-export async function redisGet(key) {
+async function connectRedis() {
   const client = getRedisClient();
-  if (!isRedisReady || !client) return null;
+  if (!client) return false;
+  if (isRedisReady && client.status === 'ready') return true;
+  if (connectPromise) return connectPromise;
+
+  isConnecting = true;
+  connectPromise = client
+    .connect()
+    .then(() => {
+      isRedisReady = client.status === 'ready' || client.status === 'connect';
+      return isRedisReady;
+    })
+    .catch(() => {
+      isRedisReady = false;
+      return false;
+    })
+    .finally(() => {
+      isConnecting = false;
+      connectPromise = null;
+    });
+
+  return connectPromise;
+}
+
+export async function redisGet(key) {
+  const ready = await ensureRedisReady();
+  const client = getRedisClient();
+  if (!ready || !client) return null;
   try {
     const raw = await client.get(key);
     if (!raw) return null;
@@ -109,13 +147,10 @@ export async function redisGet(key) {
   }
 }
 
-/**
- * Store data with optional TTL (Time To Live in seconds)
- * Default TTL = 3600 seconds (1 hour)
- */
 export async function redisSet(key, value, ttlSeconds = 3600) {
+  const ready = await ensureRedisReady();
   const client = getRedisClient();
-  if (!isRedisReady || !client) return false;
+  if (!ready || !client) return false;
   try {
     const data = typeof value === 'object' ? JSON.stringify(value) : String(value);
     if (ttlSeconds > 0) {
@@ -129,12 +164,10 @@ export async function redisSet(key, value, ttlSeconds = 3600) {
   }
 }
 
-/**
- * Delete cached key
- */
 export async function redisDel(key) {
+  const ready = await ensureRedisReady();
   const client = getRedisClient();
-  if (!isRedisReady || !client) return false;
+  if (!ready || !client) return false;
   try {
     await client.del(key);
     return true;
@@ -143,15 +176,27 @@ export async function redisDel(key) {
   }
 }
 
-/**
- * Rate Limiter via Redis sliding counter
- * Returns { allowed: boolean, current: number, remaining: number }
- */
-export async function redisRateLimit(ipKey, limit = 60, windowSeconds = 60) {
+export async function redisDeleteByPrefix(prefix) {
+  const ready = await ensureRedisReady();
   const client = getRedisClient();
-  if (!isRedisReady || !client) {
-    return { allowed: true, current: 1, remaining: limit - 1 };
+  if (!ready || !client || !prefix) return false;
+  try {
+    let cursor = '0';
+    do {
+      const [next, keys] = await client.scan(cursor, 'MATCH', `${prefix}*`, 'COUNT', 100);
+      cursor = String(next);
+      if (keys.length) await client.del(...keys);
+    } while (cursor !== '0');
+    return true;
+  } catch (e) {
+    return false;
   }
+}
+
+export async function redisRateLimit(ipKey, limit = 60, windowSeconds = 60) {
+  const ready = await ensureRedisReady();
+  const client = getRedisClient();
+  if (!ready || !client) return null;
   try {
     const key = `ratelimit:${ipKey}`;
     const current = await client.incr(key);
@@ -163,17 +208,37 @@ export async function redisRateLimit(ipKey, limit = 60, windowSeconds = 60) {
       allowed: current <= limit,
       current,
       remaining,
+      usedRedis: true,
     };
   } catch (e) {
-    return { allowed: true, current: 1, remaining: limit - 1 };
+    return null;
+  }
+}
+
+export async function redisIncrWithExpire(key, ttlSeconds = 900) {
+  const ready = await ensureRedisReady();
+  const client = getRedisClient();
+  if (!ready || !client) return null;
+  try {
+    const current = await client.incr(key);
+    if (current === 1 && ttlSeconds > 0) {
+      await client.expire(key, ttlSeconds);
+    }
+    return current;
+  } catch (e) {
+    return null;
   }
 }
 
 export async function ensureRedisReady(timeoutMs = 2500) {
-  getRedisClient();
+  if (!REDIS_URL) return false;
   if (isRedisReady) return true;
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
+
+  const started = Date.now();
+  await connectRedis();
+  if (isRedisReady) return true;
+
+  while (Date.now() - started < timeoutMs) {
     if (isRedisReady) return true;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
@@ -182,9 +247,18 @@ export async function ensureRedisReady(timeoutMs = 2500) {
 
 export function getRedisStatus() {
   return {
-    ready: isRedisReady,
-    url: REDIS_URL.replace(/:[^:@]+@/, ':***@'),
+    ready: Boolean(REDIS_URL) && isRedisReady,
+    configured: Boolean(REDIS_URL),
   };
 }
 
-export default { getRedisClient, redisGet, redisSet, redisDel, redisRateLimit, getRedisStatus };
+export default {
+  getRedisClient,
+  redisGet,
+  redisSet,
+  redisDel,
+  redisRateLimit,
+  redisIncrWithExpire,
+  ensureRedisReady,
+  getRedisStatus,
+};

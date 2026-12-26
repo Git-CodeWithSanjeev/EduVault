@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
-import { checkRateLimit, timingSafeMatch, signAdminToken } from '@/lib/security';
+import { timingSafeMatch, signAdminToken, isAdminAuthConfigured, getAdminUsername, getAdminPassword, enforceAuthRateLimit } from '@/lib/security';
+import { readJsonBody } from '@/lib/read-json';
 
 export async function POST(request) {
   try {
-    const clientIp = request.headers.get('x-forwarded-for') || '127.0.0.1';
-    const rateCheck = await checkRateLimit(`admin_login:${clientIp}`, 6, 60);
+    const rateCheck = await enforceAuthRateLimit(request, 'admin_login', 6, 60);
+    if (rateCheck.unavailable) {
+      return NextResponse.json({ error: rateCheck.error }, { status: 503 });
+    }
     if (!rateCheck.allowed) {
       return NextResponse.json(
         { error: `Too many admin login attempts. Please wait ${rateCheck.resetIn} seconds.` },
@@ -12,10 +15,20 @@ export async function POST(request) {
       );
     }
 
-    const body = await request.json().catch(() => ({}));
-    const { username, password } = body || {};
-    const expectedUser = (process.env.ADMIN_USERNAME || 'admin').trim();
-    const expectedPass = (process.env.ADMIN_PASSWORD || 'admin@eduvault123').trim();
+    if (!isAdminAuthConfigured()) {
+      return NextResponse.json(
+        { error: 'Admin authentication is not configured on the server.' },
+        { status: 500 }
+      );
+    }
+
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+    const { username, password } = parsed.body;
+    const expectedUser = getAdminUsername();
+    const expectedPass = getAdminPassword();
 
     if (
       timingSafeMatch(String(username || '').trim(), expectedUser) &&
@@ -37,6 +50,7 @@ export async function POST(request) {
       { status: 401 }
     );
   } catch (err) {
-    return NextResponse.json({ error: err.message || 'Admin login failed' }, { status: 500 });
+    console.error('[Admin Login Error]:', err);
+    return NextResponse.json({ error: 'Admin login failed' }, { status: 500 });
   }
 }

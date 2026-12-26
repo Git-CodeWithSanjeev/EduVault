@@ -29,6 +29,6 @@ export async function GET(request) {
     });
   } catch (err) {
     console.error('[Admin Users List Error]:', err);
-    return NextResponse.json({ error: err.message || 'Failed to load users' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to load users' }, { status: 500 });
   }
 }

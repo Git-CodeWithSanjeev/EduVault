@@ -1,13 +1,32 @@
 # EduVault
 
-Responsive legal-education library frontend. It indexes official and open-license resources, never mirrors third-party copyrighted files.
+EduVault is a Next.js library for NCERT textbooks, OpenStax books, Open Library titles, and curated video courses.
 
 ## Local run
-`npm install` then `npm run dev`
 
-## Production integrations
-- Auth: Auth.js or Clerk with RBAC (`learner`, `contributor`, `reviewer`, `admin`)
-- Data: PostgreSQL schema in `db/schema.sql`; use Meilisearch/Elasticsearch for faceted search
-- Files: private Cloudflare R2/S3 bucket, signed downloads only after license verification
-- Jobs: queue virus scan, OCR, license review, AI moderation, and takedown SLA alerts
-- AI: call server-side OpenAI endpoints only; never expose API keys to the client
+```bash
+npm install
+npm run dev
+```
+
+Copy `.env.example` to `.env` and fill in the required values. At minimum, set `SESSION_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `MONGODB_URI`. Redis is required for signup/reset OTPs. SMTP is required to send verification, reset, and contribution emails.
+
+## Stack
+
+- Next.js App Router and React
+- MongoDB for user accounts and saved library items
+- Redis for OTPs, rate limits, and reading progress
+- SMTP for transactional email
+- Google OAuth for sign-in
+- Cloudflare R2 for hosted NCERT PDFs, with `/api/pdf` as a fallback proxy
+- Custom admin console at `/admin`
+
+## Content hosting
+
+EduVault indexes official and open-license learning resources. NCERT chapter PDFs may be stored on Cloudflare R2 and served from that bucket or through the PDF proxy. Publisher files remain the property of their respective owners.
+
+## Notes
+
+- Do not commit `.env`.
+- Admin secrets are read from host environment variables and cannot be changed over HTTP.
+- There is no Meilisearch, PostgreSQL, Auth.js, or background moderation pipeline in this codebase.

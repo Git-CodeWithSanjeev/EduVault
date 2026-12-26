@@ -4,7 +4,8 @@
  * Includes paginated fetching (nextPageToken) to retrieve ALL videos in a playlist,
  * in-memory caching, RSS feed fallback, diagnostic key testing, and strict thumbnail validation.
  *
- * API key is loaded from: .env → VITE_YOUTUBE_API_KEY
+ * API key is loaded from server/client env when available.
+ * Browser localStorage is not used for the API key.
  * Never hardcode the key in source files committed to version control.
  */
 
@@ -44,14 +45,10 @@ export function isValidThumbnail(url) {
 }
 
 /**
- * Get stored or default YouTube API Key
- * Priority: localStorage override → .env value
+ * Get the configured YouTube API Key.
+ * Normal users rely on RSS fallback when no public key is available.
  */
 export function getStoredYouTubeApiKey() {
-  if (typeof window !== 'undefined') {
-    const stored = localStorage.getItem('YOUTUBE_API_KEY');
-    if (stored && stored.trim()) return stored.trim();
-  }
   return ENV_API_KEY;
 }
 
@@ -64,15 +61,7 @@ export function clearYouTubeCache() {
 /**
  * Save or reset YouTube API Key in localStorage
  */
-export function setStoredYouTubeApiKey(key) {
-  if (typeof window !== 'undefined') {
-    if (key && key.trim()) {
-      localStorage.setItem('YOUTUBE_API_KEY', key.trim());
-    } else {
-      localStorage.removeItem('YOUTUBE_API_KEY');
-    }
-  }
-  // Clear cache when API key changes
+export function setStoredYouTubeApiKey() {
   playlistCache.clear();
 }
 
@@ -219,7 +208,7 @@ async function loadYouTubePlaylistItems(playlistId, apiKey, maxLimit, cacheKey) 
   try {
     const rawRssEndpoint = `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(playlistId)}`;
     const rssEndpoint = typeof window !== 'undefined'
-      ? `/api/pdf?url=${encodeURIComponent(rawRssEndpoint)}`
+      ? `/api/youtube/feed?playlist_id=${encodeURIComponent(playlistId)}`
       : rawRssEndpoint;
     const rssResponse = await fetch(rssEndpoint);
 

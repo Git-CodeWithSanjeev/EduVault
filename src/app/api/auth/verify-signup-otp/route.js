@@ -6,17 +6,41 @@ import {
   sanitizeInput,
   timingSafeMatch,
   signAuthToken,
+  isAuthConfigured,
+  enforceAuthRateLimit,
+  getOtpLockState,
+  recordOtpFailure,
+  clearOtpFailures,
 } from '@/lib/security';
+import { readJsonBody } from '@/lib/read-json';
 
 export async function POST(request) {
   try {
-    const body = await request.json();
-    const { email, otp } = body || {};
+    if (!isAuthConfigured()) {
+      return NextResponse.json({ error: 'Authentication is not configured on the server.' }, { status: 500 });
+    }
+    const rate = await enforceAuthRateLimit(request, 'auth_verify_signup', 10, 60);
+    if (rate.unavailable) {
+      return NextResponse.json({ error: rate.error }, { status: 503 });
+    }
+    if (!rate.allowed) {
+      return NextResponse.json({ error: `Too many verification attempts. Please wait ${rate.resetIn} seconds.` }, { status: 429 });
+    }
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+    const { email, otp } = parsed.body;
     const cleanEmail = sanitizeEmail(email);
     const cleanOtp = sanitizeInput(otp, 10);
 
     if (!cleanEmail || !cleanOtp) {
       return NextResponse.json({ error: 'Email and verification code are required' }, { status: 400 });
+    }
+
+    const lock = await getOtpLockState('signup', cleanEmail);
+    if (lock.locked) {
+      return NextResponse.json({ error: lock.error }, { status: 429 });
     }
 
     const pending = await redisGet(`signup_otp:${cleanEmail}`);
@@ -26,8 +50,14 @@ export async function POST(request) {
     }
 
     if (!timingSafeMatch(String(pending.otp).trim(), cleanOtp)) {
-      return NextResponse.json({ error: 'Invalid verification code. Please check your email and try again.' }, { status: 400 });
+      const failure = await recordOtpFailure('signup', cleanEmail, `signup_otp:${cleanEmail}`);
+      return NextResponse.json(
+        { error: failure.locked ? failure.error : 'Invalid verification code. Please check your email and try again.' },
+        { status: failure.locked ? 429 : 400 }
+      );
     }
+
+    await clearOtpFailures('signup', cleanEmail);
 
     await connectToDatabase();
     const newUser = await User.create({
@@ -48,6 +78,7 @@ export async function POST(request) {
       userId: newUser._id.toString(),
       email: newUser.email,
       name: newUser.name,
+      tokenVersion: newUser.tokenVersion || 0,
     });
 
     return NextResponse.json(
@@ -74,6 +105,6 @@ export async function POST(request) {
     );
   } catch (err) {
     console.error('[Next.js Verify Signup OTP Error]:', err);
-    return NextResponse.json({ error: err.message || 'Verification failed' }, { status: 500 });
+    return NextResponse.json({ error: 'Verification failed' }, { status: 500 });
   }
 }

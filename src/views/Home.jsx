@@ -291,13 +291,13 @@ export function Home({ books: items = [], videos: educationalGalleryData = [], s
             </span>
 
             <h1 className="hero-two-tone-title">
-              Your trusted library for{' '}
-              <span className="hero-gradient-text">textbooks &amp; video</span>{' '}
-              masterclasses
+              EduVault free{' '}
+              <span className="hero-gradient-text">NCERT books</span>{' '}
+              and video courses
             </h1>
 
             <p className="hero-subtitle">
-              Access high-quality open textbooks, structured video courses, and verified study resources absolutely free.
+              Read and download free NCERT textbooks for Classes 1-12, OpenStax college books, and structured video courses on EduVault.
             </p>
 
             {/* Interactive Search Trigger */}

@@ -3,7 +3,7 @@
 import '../styles/auth.css';
 import '../styles/mobile.css';
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation, Link } from '../utils/router';
+import { useNavigate, Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { PasswordInput, AuthAlert, GoogleAuthButton, AuthDivider } from '../components/FormElements';
 import { isValidEmail } from '../utils/validation';
@@ -13,10 +13,8 @@ import { BrandLogo } from '../components/BrandLogo';
 export function Login() {
   const { login, loginWithGoogle, isLoggedIn } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-
-  const from = location.state?.from?.pathname || '/';
-  const redirectNotice = location.state?.notice;
+  const from = '/';
+  const redirectNotice = null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

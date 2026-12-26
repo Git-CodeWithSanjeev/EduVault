@@ -204,8 +204,8 @@ export function AdminPanel() {
 
   // Credentials State
   const [config, setConfig] = useState({
-    ADMIN_USERNAME: 'admin',
-    ADMIN_PASSWORD: 'admin@eduvault123',
+    ADMIN_USERNAME: '',
+    ADMIN_PASSWORD: '',
     MONGODB_URI: '',
     MONGODB_USERNAME: '',
     MONGODB_PASSWORD: '',
@@ -222,6 +222,7 @@ export function AdminPanel() {
     VITE_ADOBE_CLIENT_ID: '',
     VITE_ADOBE_CLIENT_ID_PROD: '',
   });
+  const [configured, setConfigured] = useState({});
 
   const [initialConfig, setInitialConfig] = useState({});
   const [systemStats, setSystemStats] = useState(null);
@@ -229,9 +230,6 @@ export function AdminPanel() {
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState('');
   const [saveError, setSaveError] = useState('');
-
-  // Password Visibility toggles for config
-  const [visibleFields, setVisibleFields] = useState({});
 
   // Live Diagnostic States
   const [dbTestLoading, setDbTestLoading] = useState(false);
@@ -251,8 +249,7 @@ export function AdminPanel() {
   const [userRoleFilter, setUserRoleFilter] = useState('all');
   const [userActionFeedback, setUserActionFeedback] = useState('');
 
-  // User Password Reveal & Reset States
-  const [revealedPasswords, setRevealedPasswords] = useState({});
+  // User Password Reset State
   const [resetModalUser, setResetModalUser] = useState(null);
   const [newPasswordInput, setNewPasswordInput] = useState('');
   const [resetLoading, setResetLoading] = useState(false);
@@ -326,20 +323,32 @@ export function AdminPanel() {
     setLoading(true);
     setSaveError('');
     try {
-      const res = await fetch('/api/admin/credentials?reveal=true', { headers: getAdminHeaders() });
+      const res = await fetch('/api/admin/credentials', { headers: getAdminHeaders() });
       if (res.status === 401) {
         handleLockConsole('Admin session has expired or is unauthorized. Please log in.');
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to fetch configuration`);
       const data = await res.json();
-      if (data.config) {
-        setConfig((prev) => ({ ...prev, ...data.config }));
-        setInitialConfig(data.config);
-        if (!smtpTestEmail && data.config.SMTP_USER) {
-          setSmtpTestEmail(data.config.SMTP_USER);
-        }
-      }
+      const statusMap = data.configured || {};
+      setConfigured(statusMap);
+      const publicConfig = data.config || {};
+      const nextConfig = {
+        ...config,
+        ...publicConfig,
+        ADMIN_USERNAME: statusMap.ADMIN_USERNAME ? 'Configured' : '',
+        ADMIN_PASSWORD: statusMap.ADMIN_PASSWORD ? 'Configured' : '',
+        MONGODB_URI: statusMap.MONGODB_URI ? 'Configured' : '',
+        SMTP_USER: statusMap.SMTP_USER ? 'Configured' : '',
+        SMTP_PASS: statusMap.SMTP_PASS ? 'Configured' : '',
+        REDIS_URL: statusMap.REDIS_URL ? 'Configured' : '',
+        GOOGLE_CLIENT_SECRET: statusMap.GOOGLE_CLIENT_SECRET ? 'Configured' : '',
+        MONGODB_USERNAME: '',
+        MONGODB_PASSWORD: '',
+        VITE_YOUTUBE_API_KEY: statusMap.YOUTUBE_API_KEY ? 'Configured' : '',
+      };
+      setConfig((prev) => ({ ...prev, ...nextConfig }));
+      setInitialConfig(nextConfig);
       if (data.system) setSystemStats(data.system);
     } catch (err) {
       console.error(err);
@@ -444,14 +453,6 @@ export function AdminPanel() {
     setSaveError('');
   };
 
-  const toggleVisibility = (key) => {
-    setVisibleFields((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const toggleUserPasswordReveal = (userId) => {
-    setRevealedPasswords((prev) => ({ ...prev, [userId]: !prev[userId] }));
-  };
-
   const copyToClipboard = (key, value) => {
     if (!value) return;
     navigator.clipboard.writeText(value);
@@ -464,28 +465,7 @@ export function AdminPanel() {
   );
 
   const handleSave = async () => {
-    setSaving(true);
-    setSaveSuccess('');
-    setSaveError('');
-
-    try {
-      const res = await fetch('/api/admin/credentials', {
-        method: 'POST',
-        headers: getAdminHeaders(),
-        body: JSON.stringify(config),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || 'Failed to save credentials.');
-
-      setInitialConfig(data.config || config);
-      setSaveSuccess('All credentials saved to .env & hot-reloaded successfully!');
-      setTimeout(() => setSaveSuccess(''), 5000);
-    } catch (err) {
-      setSaveError(err.message || 'Failed to save configuration.');
-    } finally {
-      setSaving(false);
-    }
+    setSaveError('Environment variables cannot be changed from the admin console. Set them in the host dashboard or local .env file.');
   };
 
   // Test MongoDB
@@ -493,14 +473,10 @@ export function AdminPanel() {
     setDbTestLoading(true);
     setDbTestResult(null);
     try {
-      const uriToTest = config.MONGODB_URI && !config.MONGODB_URI.includes('•') && !config.MONGODB_URI.includes('*')
-        ? config.MONGODB_URI.trim()
-        : undefined;
-
       const res = await fetch('/api/admin/test-db', {
         method: 'POST',
         headers: getAdminHeaders(),
-        body: JSON.stringify({ uri: uriToTest }),
+        body: JSON.stringify({}),
       });
       const data = await res.json();
       setDbTestResult(data);
@@ -749,7 +725,7 @@ export function AdminPanel() {
             <span>EduVault Master Console</span>
           </div>
           <h2>Backend Infrastructure &amp; User Management</h2>
-          <p>Securely manage MongoDB Atlas users, inspect credentials, Gmail SMTP, Redis, and API keys in real time.</p>
+          <p>Inspect whether required environment variables are configured. Secrets are never shown here.</p>
         </div>
 
         <div className="admin-header-actions">
@@ -788,28 +764,23 @@ export function AdminPanel() {
           </button>
           <button
             type="button"
-            className={`admin-btn primary ${hasUnsavedChanges ? 'pulse' : ''}`}
+            className="admin-btn primary"
             onClick={handleSave}
-            disabled={saving || !hasUnsavedChanges}
+            disabled
+            title="Secrets are managed outside this console"
           >
             <IconSave size={14} />
-            <span>{saving ? 'Saving & Syncing…' : hasUnsavedChanges ? 'Save & Apply Changes' : 'Up to date'}</span>
+            <span>Host-managed secrets</span>
           </button>
         </div>
       </div>
 
-      {/* Unsaved Changes Alert Bar */}
-      {hasUnsavedChanges && (
-        <div className="admin-unsaved-banner">
-          <span className="u-48a19c8">
-            <IconAlertTriangle size={17} />
-            You have unsaved changes in your environment variables.
-          </span>
-          <button type="button" onClick={handleSave} disabled={saving}>
-            Save Changes Now
-          </button>
-        </div>
-      )}
+      <div className="admin-unsaved-banner">
+        <span className="u-48a19c8">
+          <IconAlertTriangle size={17} />
+          Secrets stay in host environment variables. This console only shows whether each key is configured.
+        </span>
+      </div>
 
       {saveSuccess && <div className="admin-alert success"><IconCheck size={14} /> {saveSuccess}</div>}
       {saveError && <div className="admin-alert error">✕ {saveError}</div>}
@@ -915,10 +886,10 @@ export function AdminPanel() {
                 <div className="admin-summary-card">
                   <div className="summary-card-header">
                     <div className="summary-icon u-a805525"><IconAnalytics size={20} /></div>
-                    <span className="admin-status-pill active">178 Resources</span>
+                    <span className="admin-status-pill active">{analyticsData?.stats?.totalBooks ?? '—'} Resources</span>
                   </div>
                   <h4>Traffic &amp; Analytics</h4>
-                  <p className="summary-desc">User growth graphs, page views, and reading trends.</p>
+                  <p className="summary-desc">User growth graphs and catalog totals from live data.</p>
                   <button className="admin-card-action" onClick={() => setActiveTab('analytics')}>
                     View Graphs &amp; Stats →
                   </button>
@@ -1111,29 +1082,7 @@ export function AdminPanel() {
                               </span>
                             ) : (
                               <div className="u-b88d181">
-                                <span className="u-5e8848b"
-                                  title={u.password ? u.password : 'No password set'}
-                                >
-                                  {revealedPasswords[u.id] ? (u.password || 'Empty') : '••••••••••••'}
-                                </span>
-                                <button
-                                  type="button"
-                                  className="admin-field-btn"
-                                  onClick={() => toggleUserPasswordReveal(u.id)}
-                                  title={revealedPasswords[u.id] ? 'Hide Password Hash' : 'Show Password Hash'}
-                                >
-                                  {revealedPasswords[u.id] ? <IconEyeOff size={13} /> : <IconEye size={13} />}
-                                </button>
-                                {u.password && (
-                                  <button
-                                    type="button"
-                                    className="admin-field-btn"
-                                    onClick={() => copyToClipboard(`pass-${u.id}`, u.password)}
-                                    title="Copy Password Hash"
-                                  >
-                                    {copiedKey === `pass-${u.id}` ? <IconCheck size={13} /> : <IconCopy size={13} />}
-                                  </button>
-                                )}
+                                <span className="u-5e8848b">Password set</span>
                                 <button
                                   type="button"
                                   className="admin-row-btn u-af822be"
@@ -1265,7 +1214,7 @@ export function AdminPanel() {
                     <span>Real User Growth &amp; Resource Analytics</span>
                   </h3>
                   <p className="admin-section-subtitle">
-                    Live registration velocity computed from {usersList.length} real MongoDB accounts and 178 catalog resources.
+                    Live registration velocity computed from {usersList.length} real MongoDB accounts and {analyticsData?.stats?.totalBooks ?? '—'} catalog resources.
                   </p>
                 </div>
                 <button
@@ -1300,20 +1249,22 @@ export function AdminPanel() {
                     <span className="analytics-trend-badge u-499848e">Active</span>
                   </div>
                   <div className="analytics-metric-large">
-                    {analyticsData?.stats?.totalBooks || 178}
+                    {analyticsData?.stats?.totalBooks ?? '—'}
                   </div>
-                  <small className="u-57f9e31">110 OpenStax + 28 NCERT + 40 Video Hub</small>
+                  <small className="u-57f9e31">
+                    {analyticsData?.stats?.ncertTextbooks ?? 0} NCERT textbooks · {analyticsData?.stats?.videos ?? 0} video courses
+                  </small>
                 </div>
 
                 <div className="analytics-card">
                   <div className="analytics-card-header">
-                    <span className="analytics-card-title">Monthly Reads &amp; Views</span>
+                    <span className="analytics-card-title">Saved Library Items</span>
                     <span className="analytics-trend-badge u-9922351">Live</span>
                   </div>
                   <div className="analytics-metric-large">
-                    {analyticsData?.stats?.monthlyPageViews || `${usersList.length * 240 + 1250}`}
+                    {analyticsData?.stats?.totalSavedBooks ?? 0}
                   </div>
-                  <small className="u-57f9e31">Avg session duration: {analyticsData?.stats?.avgSessionDuration || '4m 45s'}</small>
+                  <small className="u-57f9e31">Total bookmarks stored on user accounts</small>
                 </div>
               </div>
 
@@ -1378,55 +1329,13 @@ export function AdminPanel() {
                 </div>
               </div>
 
-              {/* Traffic Breakdown & Popular Searches */}
-              <div className="traffic-breakdown-grid">
-                <div className="admin-subcard">
-                  <div className="admin-subcard-title">
-                    <span>Visitor Device Breakdown</span>
-                  </div>
-                  <div className="progress-bar-container">
-                    <div className="progress-bar-label">
-                      <span>Desktop &amp; Laptop</span>
-                      <span>68%</span>
-                    </div>
-                    <div className="progress-bar-track">
-                      <div className="progress-bar-fill u-3da426d" />
-                    </div>
-                  </div>
-                  <div className="progress-bar-container">
-                    <div className="progress-bar-label">
-                      <span>Mobile Smartphones</span>
-                      <span>28%</span>
-                    </div>
-                    <div className="progress-bar-track">
-                      <div className="progress-bar-fill u-f40b89e" />
-                    </div>
-                  </div>
-                  <div className="progress-bar-container">
-                    <div className="progress-bar-label">
-                      <span>Tablet Devices</span>
-                      <span>4%</span>
-                    </div>
-                    <div className="progress-bar-track">
-                      <div className="progress-bar-fill u-e1dd2f7" />
-                    </div>
-                  </div>
+              <div className="admin-subcard">
+                <div className="admin-subcard-title">
+                  <span>Unavailable metrics</span>
                 </div>
-
-                <div className="admin-subcard">
-                  <div className="admin-subcard-title">
-                    <span>Top Trending Search Keywords</span>
-                  </div>
-                  <div className="u-962f7d5">
-                    {['Class 12 Physics', 'Chemistry NCERT', 'Python Programming', 'Calculus', 'Biology Class 11', 'Microeconomics', 'Organic Chemistry'].map((kw) => (
-                      <span className="u-97fea77"
-                        key={kw}
-                      >
-                        {kw}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                <p className="admin-section-subtitle">
+                  Page views, session duration, device breakdown, and search keywords are not tracked, so they are omitted.
+                </p>
               </div>
             </div>
           )}
@@ -1448,57 +1357,33 @@ export function AdminPanel() {
 
               <div className="admin-grid-2col">
                 <div className="admin-form-group">
-                  <label>ADMIN_USERNAME (Master Admin ID)</label>
+                  <label>ADMIN_USERNAME</label>
                   <div className="admin-input-wrapper">
                     <input
                       type="text"
-                      value={config.ADMIN_USERNAME || ''}
-                      onChange={(e) => handleFieldChange('ADMIN_USERNAME', e.target.value)}
-                      placeholder="admin"
+                      value={config.ADMIN_USERNAME || (configured.ADMIN_USERNAME ? 'Configured' : 'Not configured')}
+                      readOnly
+                      placeholder="Configured in host environment"
                     />
-                    <button
-                      type="button"
-                      className="admin-field-btn"
-                      onClick={() => copyToClipboard('ADMIN_USERNAME', config.ADMIN_USERNAME)}
-                      title="Copy to clipboard"
-                    >
-                      {copiedKey === 'ADMIN_USERNAME' ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                    </button>
                   </div>
                 </div>
 
                 <div className="admin-form-group">
-                  <label>ADMIN_PASSWORD (Master Admin Password)</label>
+                  <label>ADMIN_PASSWORD</label>
                   <div className="admin-input-wrapper">
                     <input
-                      type={visibleFields.ADMIN_PASSWORD ? 'text' : 'password'}
-                      value={config.ADMIN_PASSWORD || ''}
-                      onChange={(e) => handleFieldChange('ADMIN_PASSWORD', e.target.value)}
-                      placeholder="Master Admin Password"
+                      type="text"
+                      value={config.ADMIN_PASSWORD || (configured.ADMIN_PASSWORD ? 'Configured' : 'Not configured')}
+                      readOnly
+                      placeholder="Configured in host environment"
                     />
-                    <button
-                      type="button"
-                      className="admin-field-btn"
-                      onClick={() => toggleVisibility('ADMIN_PASSWORD')}
-                      title="Toggle Visibility"
-                    >
-                      {visibleFields.ADMIN_PASSWORD ? <IconEye size={14} /> : <IconEyeOff size={14} />}
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-field-btn"
-                      onClick={() => copyToClipboard('ADMIN_PASSWORD', config.ADMIN_PASSWORD)}
-                      title="Copy to clipboard"
-                    >
-                      {copiedKey === 'ADMIN_PASSWORD' ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                    </button>
                   </div>
                 </div>
               </div>
 
               <div className="admin-subcard">
                 <p className="u-b0225b5">
-                  After modifying your Admin ID or Password, click <strong>"Save &amp; Apply Changes"</strong> above to instantly sync and hot-reload.
+                  Admin ID and password are loaded from host environment variables and cannot be edited here.
                 </p>
               </div>
             </div>
@@ -1548,65 +1433,23 @@ export function AdminPanel() {
               )}
 
               <div className="admin-form-group">
-                <label>MONGODB_URI (Full Connection String)</label>
+                <label>MONGODB_URI</label>
                 <div className="admin-input-wrapper">
                   <input
-                    type={visibleFields.MONGODB_URI ? 'text' : 'password'}
-                    value={config.MONGODB_URI || ''}
-                    onChange={(e) => handleFieldChange('MONGODB_URI', e.target.value)}
-                    placeholder="mongodb+srv://user:pass@cluster.mongodb.net/eduvault"
+                    type="text"
+                    value={config.MONGODB_URI || (configured.MONGODB_URI ? 'Configured' : 'Not configured')}
+                    readOnly
+                    placeholder="Configured in host environment"
                   />
-                  <button
-                    type="button"
-                    className="admin-field-btn"
-                    onClick={() => toggleVisibility('MONGODB_URI')}
-                    title="Toggle Visibility"
-                  >
-                    {visibleFields.MONGODB_URI ? <IconEye size={14} /> : <IconEyeOff size={14} />}
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-field-btn"
-                    onClick={() => copyToClipboard('MONGODB_URI', config.MONGODB_URI)}
-                    title="Copy Value"
-                  >
-                    {copiedKey === 'MONGODB_URI' ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                  </button>
                 </div>
                 <small className="admin-field-hint">
-                  Supports MongoDB Atlas cluster strings (e.g. <code>mongodb+srv://...</code>).
+                  Database username and password stay inside <code>MONGODB_URI</code>. This console only reports whether that URI is configured.
                 </small>
               </div>
 
-              <div className="admin-grid-2col">
-                <div className="admin-form-group">
-                  <label>MONGODB_USERNAME</label>
-                  <input
-                    type="text"
-                    value={config.MONGODB_USERNAME || ''}
-                    onChange={(e) => handleFieldChange('MONGODB_USERNAME', e.target.value)}
-                    placeholder="e.g. tzk7865_db_user"
-                  />
-                </div>
-                <div className="admin-form-group">
-                  <label>MONGODB_PASSWORD</label>
-                  <div className="admin-input-wrapper">
-                    <input
-                      type={visibleFields.MONGODB_PASSWORD ? 'text' : 'password'}
-                      value={config.MONGODB_PASSWORD || ''}
-                      onChange={(e) => handleFieldChange('MONGODB_PASSWORD', e.target.value)}
-                      placeholder="Database user password"
-                    />
-                    <button
-                      type="button"
-                      className="admin-field-btn"
-                      onClick={() => toggleVisibility('MONGODB_PASSWORD')}
-                    >
-                      {visibleFields.MONGODB_PASSWORD ? <IconEye size={14} /> : <IconEyeOff size={14} />}
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <p className="admin-field-hint">
+                Database username and password stay inside <code>MONGODB_URI</code>. This console only reports whether that URI is configured.
+              </p>
             </div>
           )}
 
@@ -1673,7 +1516,7 @@ export function AdminPanel() {
                   <input
                     type="text"
                     value={config.SMTP_HOST || 'smtp.gmail.com'}
-                    onChange={(e) => handleFieldChange('SMTP_HOST', e.target.value)}
+                    readOnly onChange={(e) => handleFieldChange('SMTP_HOST', e.target.value)}
                     placeholder="smtp.gmail.com"
                   />
                 </div>
@@ -1682,7 +1525,7 @@ export function AdminPanel() {
                   <input
                     type="text"
                     value={config.SMTP_PORT || '465'}
-                    onChange={(e) => handleFieldChange('SMTP_PORT', e.target.value)}
+                    readOnly onChange={(e) => handleFieldChange('SMTP_PORT', e.target.value)}
                     placeholder="465 (SSL) or 587 (TLS)"
                   />
                 </div>
@@ -1694,7 +1537,7 @@ export function AdminPanel() {
                   <input
                     type="email"
                     value={config.SMTP_USER || ''}
-                    onChange={(e) => handleFieldChange('SMTP_USER', e.target.value)}
+                    readOnly onChange={(e) => handleFieldChange('SMTP_USER', e.target.value)}
                     placeholder="e.g. tzk7865@gmail.com"
                   />
                 </div>
@@ -1702,25 +1545,11 @@ export function AdminPanel() {
                   <label>SMTP_PASS (16-character Google App Password)</label>
                   <div className="admin-input-wrapper">
                     <input
-                      type={visibleFields.SMTP_PASS ? 'text' : 'password'}
-                      value={config.SMTP_PASS || ''}
-                      onChange={(e) => handleFieldChange('SMTP_PASS', e.target.value)}
-                      placeholder="e.g. uwcwxcamsiynwdau"
+                      type="text"
+                      value={config.SMTP_PASS || 'Not configured'}
+                      readOnly
+                      placeholder="Configured in host environment"
                     />
-                    <button
-                      type="button"
-                      className="admin-field-btn"
-                      onClick={() => toggleVisibility('SMTP_PASS')}
-                    >
-                      {visibleFields.SMTP_PASS ? <IconEye size={14} /> : <IconEyeOff size={14} />}
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-field-btn"
-                      onClick={() => copyToClipboard('SMTP_PASS', config.SMTP_PASS)}
-                    >
-                      {copiedKey === 'SMTP_PASS' ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                    </button>
                   </div>
                   <small className="admin-field-hint">
                     Spaces are automatically stripped upon saving. Generated from Google Account &gt; Security &gt; 2-Step Verification &gt; App Passwords.
@@ -1733,7 +1562,7 @@ export function AdminPanel() {
                 <input
                   type="text"
                   value={config.EMAIL_FROM || ''}
-                  onChange={(e) => handleFieldChange('EMAIL_FROM', e.target.value)}
+                  readOnly onChange={(e) => handleFieldChange('EMAIL_FROM', e.target.value)}
                   placeholder='"EduVault Security" <no-reply@eduvault.io>'
                 />
               </div>
@@ -1784,28 +1613,14 @@ export function AdminPanel() {
                 <label>REDIS_URL (Upstash Redis Connection URL)</label>
                 <div className="admin-input-wrapper">
                   <input
-                    type={visibleFields.REDIS_URL ? 'text' : 'password'}
-                    value={config.REDIS_URL || ''}
-                    onChange={(e) => handleFieldChange('REDIS_URL', e.target.value)}
-                    placeholder="rediss://default:token@host.upstash.io:6379"
+                    type="text"
+                    value={config.REDIS_URL || (configured.REDIS_URL ? 'Configured' : 'Not configured')}
+                    readOnly
+                    placeholder="Configured in host environment"
                   />
-                  <button
-                    type="button"
-                    className="admin-field-btn"
-                    onClick={() => toggleVisibility('REDIS_URL')}
-                  >
-                    {visibleFields.REDIS_URL ? <IconEye size={14} /> : <IconEyeOff size={14} />}
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-field-btn"
-                    onClick={() => copyToClipboard('REDIS_URL', config.REDIS_URL)}
-                  >
-                    {copiedKey === 'REDIS_URL' ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                  </button>
                 </div>
                 <small className="admin-field-hint">
-                  If left empty or disconnected, EduVault seamlessly falls back to high-speed in-process Memory Map.
+                  Redis is required for OTPs, lockout, and rate limits. If Redis is unavailable, those checks fail closed with 503.
                 </small>
               </div>
             </div>
@@ -1851,7 +1666,8 @@ export function AdminPanel() {
                   <div className="admin-input-wrapper">
                     <input
                       type="text"
-                      value={config.VITE_GOOGLE_CLIENT_ID || ''}
+                      value={config.GOOGLE_CLIENT_ID || config.VITE_GOOGLE_CLIENT_ID || ''}
+                      readOnly
                       onChange={(e) => {
                         handleFieldChange('VITE_GOOGLE_CLIENT_ID', e.target.value);
                         handleFieldChange('GOOGLE_CLIENT_ID', e.target.value);
@@ -1872,18 +1688,11 @@ export function AdminPanel() {
                   <label>GOOGLE_CLIENT_SECRET (Backend OAuth Secret)</label>
                   <div className="admin-input-wrapper">
                     <input
-                      type={visibleFields.GOOGLE_CLIENT_SECRET ? 'text' : 'password'}
-                      value={config.GOOGLE_CLIENT_SECRET || ''}
-                      onChange={(e) => handleFieldChange('GOOGLE_CLIENT_SECRET', e.target.value)}
-                      placeholder="GOCSPX-..."
+                      type="text"
+                      value={config.GOOGLE_CLIENT_SECRET || 'Not configured'}
+                      readOnly
+                      placeholder="Configured in host environment"
                     />
-                    <button
-                      type="button"
-                      className="admin-field-btn"
-                      onClick={() => toggleVisibility('GOOGLE_CLIENT_SECRET')}
-                    >
-                      {visibleFields.GOOGLE_CLIENT_SECRET ? <IconEye size={14} /> : <IconEyeOff size={14} />}
-                    </button>
                   </div>
                 </div>
               </div>
@@ -1905,28 +1714,14 @@ export function AdminPanel() {
                 </div>
 
                 <div className="admin-form-group">
-                  <label>VITE_YOUTUBE_API_KEY</label>
+                  <label>YOUTUBE_API_KEY</label>
                   <div className="admin-input-wrapper">
                     <input
-                      type={visibleFields.VITE_YOUTUBE_API_KEY ? 'text' : 'password'}
-                      value={config.VITE_YOUTUBE_API_KEY || ''}
-                      onChange={(e) => handleFieldChange('VITE_YOUTUBE_API_KEY', e.target.value)}
-                      placeholder="AIzaSy..."
+                      type="text"
+                      value={config.VITE_YOUTUBE_API_KEY || 'Not configured'}
+                      readOnly
+                      placeholder="Configured in host environment"
                     />
-                    <button
-                      type="button"
-                      className="admin-field-btn"
-                      onClick={() => toggleVisibility('VITE_YOUTUBE_API_KEY')}
-                    >
-                      {visibleFields.VITE_YOUTUBE_API_KEY ? <IconEye size={14} /> : <IconEyeOff size={14} />}
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-field-btn"
-                      onClick={() => copyToClipboard('VITE_YOUTUBE_API_KEY', config.VITE_YOUTUBE_API_KEY)}
-                    >
-                      {copiedKey === 'VITE_YOUTUBE_API_KEY' ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                    </button>
                   </div>
                 </div>
               </div>
@@ -1953,7 +1748,7 @@ export function AdminPanel() {
                     <input
                       type="text"
                       value={config.VITE_ADOBE_CLIENT_ID || ''}
-                      onChange={(e) => handleFieldChange('VITE_ADOBE_CLIENT_ID', e.target.value)}
+                      readOnly onChange={(e) => handleFieldChange('VITE_ADOBE_CLIENT_ID', e.target.value)}
                       placeholder="Localhost Client ID"
                     />
                   </div>
@@ -1962,7 +1757,7 @@ export function AdminPanel() {
                     <input
                       type="text"
                       value={config.VITE_ADOBE_CLIENT_ID_PROD || ''}
-                      onChange={(e) => handleFieldChange('VITE_ADOBE_CLIENT_ID_PROD', e.target.value)}
+                      readOnly onChange={(e) => handleFieldChange('VITE_ADOBE_CLIENT_ID_PROD', e.target.value)}
                       placeholder="Production Domain Client ID"
                     />
                   </div>

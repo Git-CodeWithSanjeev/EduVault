@@ -58,6 +58,8 @@ const userSchema = new mongoose.Schema({
   provider: { type: String, default: 'email' },
   supabaseId: { type: String, default: '' },
   savedBooks: { type: [String], default: [] },
+  googleId: { type: String, default: '' },
+  tokenVersion: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now },
   lastLogin: { type: Date, default: Date.now },
 });

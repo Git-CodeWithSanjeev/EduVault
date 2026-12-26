@@ -49,10 +49,11 @@ export async function POST(request) {
       message: `Test email delivered successfully to ${targetEmail} in ${duration}ms!`,
     });
   } catch (err) {
+    console.error('[Admin SMTP Test Error]:', err);
     return NextResponse.json(
       {
         success: false,
-        error: err.message || 'SMTP test failed',
+        error: 'SMTP test failed',
         latencyMs: Date.now() - startTime,
       },
       { status: 200 }
