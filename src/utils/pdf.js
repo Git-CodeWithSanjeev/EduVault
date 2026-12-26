@@ -8,6 +8,10 @@ import { proxyUrl } from './pdf-url.js';
 
 export { proxyUrl };
 
+function chapterSourceUrl(cloudUrl, fallbackUrl) {
+  return cloudUrl || fallbackUrl || '';
+}
+
 export const NCERT_CHAPTER_COUNTS = {
   ...NCERT_FULL_CHAPTER_COUNTS,
   aemr1: 9, // Class 1 English Mridang
@@ -161,9 +165,8 @@ export function getChapterPdfUrls(book) {
       const cloudUrl = ch.cloudUrl || `${R2_BASE}/ncert/${book.code || ''}/${fileName}`;
       return {
         ...ch,
-        pdfUrl: proxyUrl(cloudUrl),
-        cloudUrl: cloudUrl,
-        proxyUrl: proxyUrl(cloudUrl),
+        pdfUrl: chapterSourceUrl(cloudUrl, ch.pdfUrl),
+        cloudUrl,
       };
     });
   }
@@ -183,9 +186,8 @@ export function getChapterPdfUrls(book) {
         {
           id: 'ps',
           name: '0. Prelims & Index',
-          pdfUrl: proxyUrl(prelimUrl),
+          pdfUrl: prelimUrl,
           cloudUrl: prelimUrl,
-          proxyUrl: proxyUrl(prelimUrl),
         },
       ];
 
@@ -196,9 +198,8 @@ export function getChapterPdfUrls(book) {
         list.push({
           id: numStr,
           name: chapterTitle,
-          pdfUrl: proxyUrl(chapterUrl),
+          pdfUrl: chapterUrl,
           cloudUrl: chapterUrl,
-          proxyUrl: proxyUrl(chapterUrl),
         });
       }
 
@@ -206,9 +207,8 @@ export function getChapterPdfUrls(book) {
       list.push({
         id: 'an',
         name: `${count + 1}. Answers & Solutions`,
-        pdfUrl: proxyUrl(answerUrl),
+        pdfUrl: answerUrl,
         cloudUrl: answerUrl,
-        proxyUrl: proxyUrl(answerUrl),
       });
 
       return list;
@@ -217,7 +217,7 @@ export function getChapterPdfUrls(book) {
 
   const fallbackUrl = book.cloudUrl || book.pdfUrl || book.url;
   return [
-    { id: 'full', name: `${book.title} (Full PDF)`, pdfUrl: proxyUrl(fallbackUrl), cloudUrl: fallbackUrl, proxyUrl: proxyUrl(fallbackUrl) },
+    { id: 'full', name: `${book.title} (Full PDF)`, pdfUrl: chapterSourceUrl(book.cloudUrl, fallbackUrl), cloudUrl: book.cloudUrl || fallbackUrl },
   ];
 }
 
