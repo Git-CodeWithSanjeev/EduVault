@@ -96,7 +96,7 @@ export const VideoCard = React.memo(function VideoCard({ video }) {
     ? `${lessonsCount} ${lessonsCount === 1 ? 'Video' : 'Videos'}`
     : (initialObj.duration || 'Video Course');
 
-  const isRightBadge = video.badgePosition === 'right' || levelBadge === 'UG';
+  const isRightBadge = true;
   const badgeStyle = isRightBadge
     ? { position: 'absolute', top: '10px', right: '10px', zIndex: 3 }
     : { position: 'absolute', top: '10px', left: '10px', zIndex: 3 };

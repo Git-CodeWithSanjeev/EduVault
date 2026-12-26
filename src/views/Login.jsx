@@ -7,7 +7,7 @@ import { useNavigate, Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { PasswordInput, AuthAlert, GoogleAuthButton, AuthDivider } from '../components/FormElements';
 import { isValidEmail } from '../utils/validation';
-import { triggerDirectGoogleLogin, loadGoogleScript } from '../utils/google-auth';
+import { triggerDirectGoogleLogin, loadGoogleScript, googleAuthErrorMessage } from '../utils/google-auth';
 import { BrandLogo } from '../components/BrandLogo';
 
 export function Login() {
@@ -64,11 +64,8 @@ export function Login() {
       navigate(from, { replace: true });
     } catch (err) {
       console.warn('[Google Login Warning]:', err.message);
-      if (err.message === 'GOOGLE_ORIGIN_BLOCKED' || err.message?.includes('invalid_client')) {
-        setError('Google Sign-In: Domain not authorized in Google Cloud Console. You can sign in with your email/password below.');
-      } else if (!err.message?.includes('popup_closed') && !err.message?.includes('user_closed')) {
-        setError(err.message || 'Google sign-in was interrupted. Please try again or use email sign-in.');
-      }
+      const message = googleAuthErrorMessage(err);
+      if (message) setError(message);
     } finally {
       setGoogleLoading(false);
       setGoogleStage('');

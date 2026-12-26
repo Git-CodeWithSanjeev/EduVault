@@ -278,6 +278,14 @@ export function Home({ books: items = [], videos: educationalGalleryData = [], s
     return () => window.removeEventListener('resize', checkScroll);
   }, []);
 
+  useEffect(() => {
+    if (!hydrated) return;
+    const class12 = [...document.querySelectorAll('.home-start-path a')].find((el) => el.textContent.trim() === 'Class 12');
+    class12?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [hydrated]);
+
+  const videoCourseCount = stats.videos || educationalGalleryData.length;
+
   return (
     <div className="home-content-container">
       {/* ─── 1. TWO-COLUMN HERO SECTION ─── */}
@@ -363,7 +371,7 @@ export function Home({ books: items = [], videos: educationalGalleryData = [], s
                   <rect x="2" y="6" width="14" height="12" rx="2" />
                   <polygon points="22 8 16 12 22 16 22 8" />
                 </svg>
-                <span><strong>{stats.playlists || educationalGalleryData.length}</strong> Video Courses</span>
+                <span><strong>{videoCourseCount}</strong> Video Courses</span>
               </span>
               <span className="hero-stat-item">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -410,9 +418,12 @@ export function Home({ books: items = [], videos: educationalGalleryData = [], s
                     <p className="hero-reading-title" title={recentBook ? recentBook.title : undefined}>
                       {recentBook ? recentBook.title : (hydrated ? 'Choose your first textbook' : 'Your reading')}
                     </p>
-                    <p className="hero-reading-chapter" title={recentBook ? [recentBook.level, recentBook.chapter].filter(Boolean).join(' · ') : undefined}>
-                      {recentBook ? [recentBook.level, recentBook.chapter].filter(Boolean).join(' · ') : 'Open a textbook and your progress will appear here.'}
+                    <p className="hero-reading-chapter" title={recentBook ? [recentBook.level, recentBook.chapter].filter(Boolean).join(' · ') : 'Open a textbook and your progress will appear here.'}>
+                      {recentBook ? [recentBook.chapter, recentBook.subject].filter(Boolean).join(' · ') || recentBook.level : 'Open a textbook and your progress will appear here.'}
                     </p>
+                    {recentBook?.level && (
+                      <span className="hero-reading-level">{recentBook.level}</span>
+                    )}
                   </div>
                 </div>
 
@@ -568,10 +579,22 @@ export function Home({ books: items = [], videos: educationalGalleryData = [], s
                   );
                 })}
               </div>
+              {canScrollLeft && (
+                <button
+                  type="button"
+                  className="home-scroll-chevron home-scroll-chevron-left"
+                  aria-label="Scroll subjects left"
+                  onClick={() => pillsRef.current?.scrollBy({ left: -160, behavior: 'smooth' })}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+              )}
               {canScrollRight && (
                 <button
                   type="button"
-                  className="home-scroll-chevron"
+                  className="home-scroll-chevron home-scroll-chevron-right"
                   aria-label="Scroll subjects right"
                   onClick={() => pillsRef.current?.scrollBy({ left: 160, behavior: 'smooth' })}
                 >
@@ -672,7 +695,7 @@ export function Home({ books: items = [], videos: educationalGalleryData = [], s
               <p className="home-empty-filter" role="status">
                 No video courses match these filters. Try another subject or level.
               </p>
-            ) : filteredVideos.slice(0, 2).map((vid, idx) => (
+            ) : filteredVideos.slice(0, 3).map((vid, idx) => (
               <VideoCard key={(vid.id || vid.videoId || 'vid') + '-' + idx} video={vid} />
             ))}
           </div>
@@ -700,6 +723,8 @@ export function Home({ books: items = [], videos: educationalGalleryData = [], s
           <label className="home-source-select-wrap">
             <span className="sr-only">Filter featured textbooks by source</span>
             <select
+              id="home-featured-source"
+              name="home-featured-source"
               className="home-source-select"
               value={featuredSource}
               onChange={(e) => setFeaturedSource(e.target.value)}
@@ -736,7 +761,7 @@ export function Home({ books: items = [], videos: educationalGalleryData = [], s
                 No textbooks match these filters. Try another subject or level.
               </p>
             )}
-            {featuredBooks.slice(0, 2).map((b) => (
+            {featuredBooks.slice(0, 3).map((b) => (
               <BookCard
                 key={b.id}
                 item={b}
@@ -813,7 +838,7 @@ export function Home({ books: items = [], videos: educationalGalleryData = [], s
                   <path d="M10.2 9.1v5.8l4.8-2.9z" fill="currentColor" />
                 </svg>
               </span>
-              <span className="home-bento-track-badge">{educationalGalleryData.length}+ Playlists</span>
+              <span className="home-bento-track-badge">{videoCourseCount} Playlists</span>
             </div>
             <h3 className="home-bento-track-title">Video Masterclasses</h3>
             <p className="home-bento-track-desc">

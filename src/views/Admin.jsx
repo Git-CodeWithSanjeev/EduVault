@@ -1278,6 +1278,28 @@ export function AdminPanel() {
                   </div>
                   <small className="u-57f9e31">Total bookmarks stored on user accounts</small>
                 </div>
+
+                <div className="analytics-card">
+                  <div className="analytics-card-header">
+                    <span className="analytics-card-title">Google Sign-In Users</span>
+                    <span className="analytics-trend-badge">Google</span>
+                  </div>
+                  <div className="analytics-metric-large">
+                    {analyticsData?.stats?.googleUsers ?? 0}
+                  </div>
+                  <small className="u-57f9e31">Accounts created or linked with Google</small>
+                </div>
+
+                <div className="analytics-card">
+                  <div className="analytics-card-header">
+                    <span className="analytics-card-title">Email Sign-In Users</span>
+                    <span className="analytics-trend-badge u-499848e">Email</span>
+                  </div>
+                  <div className="analytics-metric-large">
+                    {analyticsData?.stats?.emailUsers ?? 0}
+                  </div>
+                  <small className="u-57f9e31">Accounts using email and password</small>
+                </div>
               </div>
 
               {/* Real User Growth Line Chart */}
@@ -1339,6 +1361,38 @@ export function AdminPanel() {
                     ))}
                   </svg>
                 </div>
+              </div>
+
+              <div className="admin-subcard">
+                <div className="admin-subcard-title">
+                  <span>Recent registrations</span>
+                </div>
+                {(analyticsData?.recentUsers || []).length === 0 ? (
+                  <p className="admin-section-subtitle">No recent user accounts to show yet.</p>
+                ) : (
+                  <div className="admin-table-container">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Name</th>
+                          <th>Email</th>
+                          <th>Provider</th>
+                          <th>Joined</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(analyticsData?.recentUsers || []).map((recent) => (
+                          <tr key={`${recent.email}-${recent.date}`}>
+                            <td>{recent.name || 'Student'}</td>
+                            <td>{recent.email}</td>
+                            <td>{recent.provider || 'email'}</td>
+                            <td>{recent.date || 'Recent'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
 
               <div className="admin-subcard">

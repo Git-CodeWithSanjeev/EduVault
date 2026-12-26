@@ -592,7 +592,7 @@ export const educationalVideos = [
   {
     "id": "class-9-physics",
     "title": "Class 9 Physics Complete Course",
-    "channel": "Priyanshi Singh ",
+    "channel": "Physics Wallah Foundation",
     "category": "Class 1–12",
     "classNum": 9,
     "level": "Class 9",
@@ -600,7 +600,7 @@ export const educationalVideos = [
     "videoId": "2JpCoOi2cDY",
     "playlistId": "PLqAQfblkImx3oJ1wWUKXtDgi5t5mq0nFM",
     "thumbnail": "https://img.youtube.com/vi/2JpCoOi2cDY/hqdefault.jpg",
-    "description": "Comprehensive NCERT Class 9 Physics chapter-by-chapter playlist from Priyanshi Singh .",
+    "description": "Comprehensive NCERT Class 9 Physics chapter-by-chapter playlist from Physics Wallah Foundation.",
     "videoCount": 10
   },
   {
@@ -620,7 +620,7 @@ export const educationalVideos = [
   {
     "id": "class-9-biology",
     "title": "Class 9 Biology Complete Course",
-    "channel": "Priyanshi Singh ",
+    "channel": "Physics Wallah Foundation",
     "category": "Class 1–12",
     "classNum": 9,
     "level": "Class 9",
@@ -628,7 +628,7 @@ export const educationalVideos = [
     "videoId": "GGNN3cl57DQ",
     "playlistId": "PLqAQfblkImx0hhwCV9a7ZzxCd523uwM0R",
     "thumbnail": "https://img.youtube.com/vi/GGNN3cl57DQ/hqdefault.jpg",
-    "description": "Comprehensive NCERT Class 9 Biology chapter-by-chapter playlist from Priyanshi Singh .",
+    "description": "Comprehensive NCERT Class 9 Biology chapter-by-chapter playlist from Physics Wallah Foundation.",
     "videoCount": 10
   },
   {
@@ -816,7 +816,7 @@ export const educationalVideos = [
   {
     "id": "class-11-chemistry",
     "title": "Class 11 Chemistry Complete Course",
-    "channel": "Pratham Bhalla",
+    "channel": "Physics Wallah - Alakh Pandey",
     "category": "Class 1–12",
     "classNum": 11,
     "level": "Class 11",
@@ -824,7 +824,7 @@ export const educationalVideos = [
     "videoId": "ZgccHLOj3W4",
     "playlistId": "PLgqhGKMp0Djaj_Tmch5c0zjqHEEHAGivd",
     "thumbnail": "https://img.youtube.com/vi/ZgccHLOj3W4/hqdefault.jpg",
-    "description": "Comprehensive NCERT Class 11 Chemistry chapter-by-chapter playlist from Pratham Bhalla.",
+    "description": "Comprehensive NCERT Class 11 Chemistry chapter-by-chapter playlist from Physics Wallah - Alakh Pandey.",
     "videoCount": 10
   },
   {
@@ -872,7 +872,7 @@ export const educationalVideos = [
   {
     "id": "class-11-business-studies",
     "title": "Class 11 Business Studies Complete Course",
-    "channel": "Sunil Panda-The Educator",
+    "channel": "Rajat Arora",
     "category": "Class 1–12",
     "classNum": 11,
     "level": "Class 11",
@@ -880,7 +880,7 @@ export const educationalVideos = [
     "videoId": "fx6x6IZa6xg",
     "playlistId": "PLR76vHGpX2KZcJ2AoFKmspqAn-6zJqSV4",
     "thumbnail": "https://img.youtube.com/vi/fx6x6IZa6xg/hqdefault.jpg",
-    "description": "Comprehensive NCERT Class 11 Business Studies chapter-by-chapter playlist from Sunil Panda-The Educator.",
+    "description": "Comprehensive NCERT Class 11 Business Studies chapter-by-chapter playlist from Rajat Arora.",
     "videoCount": 10
   },
   {
@@ -928,7 +928,7 @@ export const educationalVideos = [
   {
     "id": "class-12-physics",
     "title": "Class 12 Physics Complete Course",
-    "channel": "Alive Gaming",
+    "channel": "Physics Wallah - Alakh Pandey",
     "category": "Class 1–12",
     "classNum": 12,
     "level": "Class 12",
@@ -936,7 +936,7 @@ export const educationalVideos = [
     "videoId": "m5VbK66a254",
     "playlistId": "PLNWoEZAZrFzNOdMEeavC2U23fGKOgQlJz",
     "thumbnail": "https://img.youtube.com/vi/m5VbK66a254/hqdefault.jpg",
-    "description": "Comprehensive NCERT Class 12 Physics chapter-by-chapter playlist from Alive Gaming.",
+    "description": "Comprehensive NCERT Class 12 Physics chapter-by-chapter playlist from Physics Wallah - Alakh Pandey.",
     "videoCount": 10
   },
   {
@@ -1432,7 +1432,7 @@ export const educationalVideos = [
   {
     "id": "comp-quant-aditya-ranjan",
     "title": "Complete Maths & Arithmetic Foundation Series",
-    "channel": "Rankers Gurukul (Aditya Ranjan)",
+    "channel": "SelectionWay",
     "category": "Competitive Exams",
     "classNum": "Exams",
     "level": "Govt / Banking / SSC",
@@ -1440,7 +1440,7 @@ export const educationalVideos = [
     "videoId": "anhbMmxLSiU",
     "playlistId": "PLv_Jo3K8g_Dp-AL6VEpB40JpwjeZPqveF",
     "thumbnail": "https://img.youtube.com/vi/anhbMmxLSiU/hqdefault.jpg",
-    "description": "Chapterwise arithmetic foundation covering percentage, SI/CI, time & work, and number system by Aditya Ranjan Sir.",
+    "description": "Chapterwise arithmetic foundation covering percentage, SI/CI, time & work, and number system.",
     "videoCount": 40
   },
   {
@@ -1558,7 +1558,7 @@ export const educationalVideos = [
   {
     "id": "class-12-quantum-mechanics",
     "title": "Introduction to Quantum Mechanics",
-    "channel": "Samantha Ray",
+    "channel": "MIT OpenCourseWare",
     "category": "Physics",
     "classNum": 12,
     "level": "Class 12",
@@ -1572,7 +1572,7 @@ export const educationalVideos = [
   {
     "id": "ug-organic-chemistry",
     "title": "Organic Chemistry Masterclass",
-    "channel": "James Miller",
+    "channel": "Physics Wallah - Alakh Pandey",
     "category": "Chemistry",
     "classNum": "UG",
     "level": "UG",
@@ -1586,7 +1586,7 @@ export const educationalVideos = [
   {
     "id": "cs-masterclass",
     "title": "Computer Science Masterclass",
-    "channel": "Soran Jenkins",
+    "channel": "freeCodeCamp.org",
     "category": "Computer Science",
     "classNum": 12,
     "level": "Class 12",

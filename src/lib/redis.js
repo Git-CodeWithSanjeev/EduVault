@@ -27,6 +27,13 @@ if ((!process.env.REDIS_URL || !process.env.UPSTASH_REDIS_REST_URL) && fs.exists
   } catch (e) {}
 }
 
+function restConfig() {
+  const url = stripEnvValue(process.env.UPSTASH_REDIS_REST_URL).replace(/\/$/, '');
+  const token = stripEnvValue(process.env.UPSTASH_REDIS_REST_TOKEN);
+  if (!url || !token) return null;
+  return { url, token };
+}
+
 function resolveRedisUrl() {
   const rawUrl = stripEnvValue(process.env.REDIS_URL);
   if (rawUrl) {
@@ -36,13 +43,12 @@ function resolveRedisUrl() {
     return rawUrl;
   }
 
-  const restUrl = stripEnvValue(process.env.UPSTASH_REDIS_REST_URL);
-  const restToken = stripEnvValue(process.env.UPSTASH_REDIS_REST_TOKEN);
-  if (!restUrl || !restToken) return '';
+  const rest = restConfig();
+  if (!rest) return '';
   try {
-    const host = new URL(restUrl).hostname;
+    const host = new URL(rest.url).hostname;
     if (!host) return '';
-    return `rediss://default:${encodeURIComponent(restToken)}@${host}:6379`;
+    return `rediss://default:${encodeURIComponent(rest.token)}@${host}:6379`;
   } catch {
     return '';
   }
@@ -52,11 +58,17 @@ const REDIS_URL = resolveRedisUrl();
 
 let redisClient = null;
 let isRedisReady = false;
+let isRestReady = false;
 let isConnecting = false;
 let connectPromise = null;
+let restPingPromise = null;
 
 function maskRedisUrl(url) {
   return String(url || '').replace(/:[^:@]+@/, ':***@');
+}
+
+function tcpIsReady() {
+  return Boolean(redisClient && redisClient.status === 'ready' && isRedisReady);
 }
 
 function resetRedisClient() {
@@ -71,6 +83,56 @@ function resetRedisClient() {
       current.disconnect();
     } catch {}
   }
+}
+
+async function restCommand(args, timeoutMs = 3500) {
+  const rest = restConfig();
+  if (!rest) throw new Error('REST unavailable');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(rest.url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${rest.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(args),
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error('REST request failed');
+    const payload = await res.json();
+    if (payload?.error) throw new Error('REST command failed');
+    return payload?.result;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function pingRest(timeoutMs = 3500) {
+  if (!restConfig()) {
+    isRestReady = false;
+    return false;
+  }
+  if (isRestReady) return true;
+  if (restPingPromise) return restPingPromise;
+
+  restPingPromise = restCommand(['PING'], timeoutMs)
+    .then((result) => {
+      isRestReady = String(result || '').toUpperCase() === 'PONG';
+      return isRestReady;
+    })
+    .catch(() => {
+      isRestReady = false;
+      return false;
+    })
+    .finally(() => {
+      restPingPromise = null;
+    });
+
+  return restPingPromise;
 }
 
 export function getRedisClient() {
@@ -96,9 +158,8 @@ export function getRedisClient() {
     redisClient = new Redis(REDIS_URL, options);
 
     redisClient.on('connect', () => {
-      isRedisReady = true;
       isConnecting = false;
-      console.log(`🚀 [Redis] Connected successfully to Redis store: ${maskRedisUrl(REDIS_URL)}`);
+      console.log(`[Redis] TCP socket connected: ${maskRedisUrl(REDIS_URL)}`);
     });
 
     redisClient.on('ready', () => {
@@ -106,15 +167,18 @@ export function getRedisClient() {
       isConnecting = false;
     });
 
-    redisClient.on('end', () => {
+    const markDown = () => {
       isRedisReady = false;
       isConnecting = false;
-    });
+    };
+
+    redisClient.on('end', markDown);
+    redisClient.on('close', markDown);
 
     redisClient.on('error', (err) => {
       isRedisReady = false;
       if (err.code !== 'ECONNREFUSED') {
-        console.warn(`⚠️  [Redis Info] ${err.message}`);
+        console.warn(`[Redis Info] ${err.message}`);
       }
     });
   } catch (e) {
@@ -127,87 +191,176 @@ export function getRedisClient() {
 async function connectRedis() {
   const client = getRedisClient();
   if (!client) return false;
-  if (isRedisReady && client.status === 'ready') return true;
+  if (tcpIsReady()) return true;
   if (connectPromise) return connectPromise;
 
   isConnecting = true;
-  connectPromise = client
-    .connect()
-    .then(() => {
-      isRedisReady = client.status === 'ready' || client.status === 'connect';
+  connectPromise = (async () => {
+    try {
+      if (client.status === 'wait' || client.status === 'end' || client.status === 'close') {
+        await client.connect();
+      }
+      if (client.status !== 'ready') {
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('Redis ready timeout')), 4000);
+          const onReady = () => {
+            clearTimeout(timer);
+            client.off('error', onError);
+            resolve();
+          };
+          const onError = (err) => {
+            clearTimeout(timer);
+            client.off('ready', onReady);
+            reject(err);
+          };
+          client.once('ready', onReady);
+          client.once('error', onError);
+        });
+      }
+      isRedisReady = client.status === 'ready';
       return isRedisReady;
-    })
-    .catch(() => {
+    } catch {
       isRedisReady = false;
       return false;
-    })
-    .finally(() => {
+    } finally {
       isConnecting = false;
       connectPromise = null;
-    });
+    }
+  })();
 
   return connectPromise;
 }
 
-export async function redisGet(key) {
-  const ready = await ensureRedisReady();
-  const client = getRedisClient();
-  if (!ready || !client) return null;
-  try {
-    const raw = await client.get(key);
-    if (!raw) return null;
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return raw;
+async function withTcpRetry(operation) {
+  const run = async () => {
+    const ready = await connectRedis();
+    const client = getRedisClient();
+    if (!ready || !client || client.status !== 'ready') {
+      throw new Error('TCP unavailable');
     }
-  } catch (e) {
+    return operation(client);
+  };
+
+  try {
+    return await run();
+  } catch {
+    resetRedisClient();
+    return run();
+  }
+}
+
+function preferRest() {
+  return Boolean(restConfig()) && (Boolean(process.env.VERCEL) || !tcpIsReady());
+}
+
+async function withRedisStore(tcpFn, restFn) {
+  const restAvailable = Boolean(restConfig());
+
+  if (preferRest() && restAvailable) {
+    try {
+      const result = await restFn();
+      isRestReady = true;
+      return result;
+    } catch {
+      isRestReady = false;
+    }
+  }
+
+  if (REDIS_URL) {
+    try {
+      return await withTcpRetry(tcpFn);
+    } catch {
+      // Fall through to REST when TCP is down.
+    }
+  }
+
+  if (restAvailable) {
+    const result = await restFn();
+    isRestReady = true;
+    return result;
+  }
+
+  throw new Error('Redis unavailable');
+}
+
+function parseStoredValue(raw) {
+  if (raw == null || raw === '') return null;
+  if (typeof raw !== 'string') return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+}
+
+export async function redisGet(key) {
+  try {
+    await ensureRedisReady();
+    const raw = await withRedisStore(
+      (client) => client.get(key),
+      () => restCommand(['GET', key])
+    );
+    return parseStoredValue(raw);
+  } catch {
     return null;
   }
 }
 
 export async function redisSet(key, value, ttlSeconds = 3600) {
-  const ready = await ensureRedisReady();
-  const client = getRedisClient();
-  if (!ready || !client) return false;
   try {
+    await ensureRedisReady();
     const data = typeof value === 'object' ? JSON.stringify(value) : String(value);
-    if (ttlSeconds > 0) {
-      await client.set(key, data, 'EX', ttlSeconds);
-    } else {
-      await client.set(key, data);
-    }
+    await withRedisStore(
+      (client) => (ttlSeconds > 0 ? client.set(key, data, 'EX', ttlSeconds) : client.set(key, data)),
+      () => (ttlSeconds > 0 ? restCommand(['SET', key, data, 'EX', ttlSeconds]) : restCommand(['SET', key, data]))
+    );
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }
 
 export async function redisDel(key) {
-  const ready = await ensureRedisReady();
-  const client = getRedisClient();
-  if (!ready || !client) return false;
   try {
-    await client.del(key);
+    await ensureRedisReady();
+    await withRedisStore(
+      (client) => client.del(key),
+      () => restCommand(['DEL', key])
+    );
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }
 
 export async function redisDeleteByPrefix(prefix) {
-  const ready = await ensureRedisReady();
-  const client = getRedisClient();
-  if (!ready || !client || !prefix) return false;
+  if (!prefix) return false;
   try {
-    let cursor = '0';
-    do {
-      const [next, keys] = await client.scan(cursor, 'MATCH', `${prefix}*`, 'COUNT', 100);
-      cursor = String(next);
-      if (keys.length) await client.del(...keys);
-    } while (cursor !== '0');
+    await ensureRedisReady();
+    await withRedisStore(
+      async (client) => {
+        let cursor = '0';
+        do {
+          const [next, keys] = await client.scan(cursor, 'MATCH', `${prefix}*`, 'COUNT', 100);
+          cursor = String(next);
+          if (keys.length) await client.del(...keys);
+        } while (cursor !== '0');
+        return true;
+      },
+      async () => {
+        let cursor = '0';
+        do {
+          const result = await restCommand(['SCAN', cursor, 'MATCH', `${prefix}*`, 'COUNT', 100]);
+          const next = Array.isArray(result) ? result[0] : '0';
+          const keys = Array.isArray(result) ? result[1] || [] : [];
+          cursor = String(next);
+          if (keys.length) await restCommand(['DEL', ...keys]);
+        } while (cursor !== '0');
+        return true;
+      }
+    );
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }
@@ -220,56 +373,68 @@ end
 return current
 `;
 
-async function incrWithExpire(client, key, ttlSeconds) {
+async function incrWithExpireTcp(client, key, ttlSeconds) {
   const ttl = Math.max(1, Number(ttlSeconds) || 1);
   const current = await client.eval(INCR_EXPIRE_LUA, 1, key, String(ttl));
   return Number(current);
 }
 
+async function incrWithExpireRest(key, ttlSeconds) {
+  const ttl = Math.max(1, Number(ttlSeconds) || 1);
+  const current = await restCommand(['EVAL', INCR_EXPIRE_LUA, 1, key, String(ttl)]);
+  return Number(current);
+}
+
 export async function redisRateLimit(ipKey, limit = 60, windowSeconds = 60) {
-  const ready = await ensureRedisReady();
-  const client = getRedisClient();
-  if (!ready || !client) return null;
   try {
+    await ensureRedisReady();
     const key = `ratelimit:${ipKey}`;
-    const current = await incrWithExpire(client, key, windowSeconds);
-    const remaining = Math.max(0, limit - current);
+    const current = await withRedisStore(
+      (client) => incrWithExpireTcp(client, key, windowSeconds),
+      () => incrWithExpireRest(key, windowSeconds)
+    );
+    if (!Number.isFinite(current)) return null;
     return {
       allowed: current <= limit,
       current,
-      remaining,
+      remaining: Math.max(0, limit - current),
       usedRedis: true,
     };
-  } catch (e) {
+  } catch {
     return null;
   }
 }
 
 export async function redisIncrWithExpire(key, ttlSeconds = 900) {
-  const ready = await ensureRedisReady();
-  const client = getRedisClient();
-  if (!ready || !client) return null;
   try {
-    return await incrWithExpire(client, key, ttlSeconds);
-  } catch (e) {
+    await ensureRedisReady();
+    const current = await withRedisStore(
+      (client) => incrWithExpireTcp(client, key, ttlSeconds),
+      () => incrWithExpireRest(key, ttlSeconds)
+    );
+    return Number.isFinite(current) ? current : null;
+  } catch {
     return null;
   }
 }
 
 export async function ensureRedisReady(timeoutMs = 2500) {
-  if (!REDIS_URL) return false;
-  if (isRedisReady) return true;
+  if (!REDIS_URL && !restConfig()) return false;
+  if (tcpIsReady() || isRestReady) return true;
 
   let timer = null;
   try {
     const connected = await Promise.race([
-      connectRedis(),
+      (async () => {
+        if (restConfig() && (await pingRest(timeoutMs))) return true;
+        if (REDIS_URL && (await connectRedis()) && tcpIsReady()) return true;
+        return false;
+      })(),
       new Promise((resolve) => {
         timer = setTimeout(() => resolve(false), timeoutMs);
       }),
     ]);
-    if (!connected) return false;
-    return Boolean(isRedisReady);
+    return Boolean(connected) && (tcpIsReady() || isRestReady);
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -277,8 +442,8 @@ export async function ensureRedisReady(timeoutMs = 2500) {
 
 export function getRedisStatus() {
   return {
-    ready: Boolean(REDIS_URL) && isRedisReady,
-    configured: Boolean(REDIS_URL),
+    ready: tcpIsReady() || isRestReady,
+    configured: Boolean(REDIS_URL) || Boolean(restConfig()),
   };
 }
 
@@ -287,6 +452,7 @@ export default {
   redisGet,
   redisSet,
   redisDel,
+  redisDeleteByPrefix,
   redisRateLimit,
   redisIncrWithExpire,
   ensureRedisReady,

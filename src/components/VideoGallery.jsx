@@ -569,10 +569,13 @@ export function VideoGallery({
           <div className="u-0e184ba">
             <div className="u-65b9175">
               <input className="u-3a111a3"
-                type="text"
+                id="videos-search"
+                name="videos-search"
+                type="search"
                 placeholder={`Search ${selectedTier === 'All' ? 'all courses' : selectedTier} by title, educator, or topic...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search video courses"
               />
               {searchQuery && (
                 <button className="u-9e4246c"

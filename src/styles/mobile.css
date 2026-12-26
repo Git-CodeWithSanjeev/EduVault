@@ -8,6 +8,7 @@
 @media (max-width: 1023px) {
     .lib-class-chips,
     .lib-subject-chips,
+    .lib-toolbar-strip,
     .u-8baf0a1,
     .u-ae07019,
     .home-start-path,
@@ -25,6 +26,7 @@
 
     .lib-class-chips::-webkit-scrollbar,
     .lib-subject-chips::-webkit-scrollbar,
+    .lib-toolbar-strip::-webkit-scrollbar,
     .u-8baf0a1::-webkit-scrollbar,
     .u-ae07019::-webkit-scrollbar,
     .home-start-path::-webkit-scrollbar,
@@ -34,6 +36,7 @@
     }
 
     .lib-class-chip,
+    .lib-tab,
     .home-start-path a,
     .home-filter-pill,
     .u-7780a60,
@@ -50,7 +53,7 @@
     }
 
     main#main-content {
-        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
     }
 
     .app-viewport-card > header {
@@ -93,11 +96,11 @@
 
     .page {
         padding-top: 16px;
-        padding-bottom: 28px;
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
     }
 
     .lib-page {
-        padding: 0 0 28px;
+        padding: 0 0 calc(108px + env(safe-area-inset-bottom, 0px));
     }
 
     /* Library hero: keep title, search, and one-row filters on the first screen */
@@ -167,10 +170,13 @@
     }
 
     .lib-class-chips,
-    .lib-subject-chips {
+    .lib-subject-chips,
+    .lib-toolbar-strip,
+    .home-start-path {
         margin: 0 -14px 10px;
-        padding: 0 14px 4px;
+        padding: 0 20px 4px;
         width: calc(100% + 28px);
+        scroll-padding-inline: 20px;
     }
 
     .lib-class-chip {
@@ -242,6 +248,13 @@
     }
 
     .hero-search-pill {
+        display: flex;
+        width: 100%;
+        min-height: 44px;
+        margin: 0 0 12px;
+    }
+
+    .hero-search-kbd {
         display: none;
     }
 
@@ -249,12 +262,13 @@
         position: static;
         left: auto;
         transform: none;
-        width: 100%;
+        width: calc(100% + 28px);
         background: transparent;
         border: none;
-        padding: 0 0 2px;
-        margin: 0 0 12px;
+        padding: 0 20px 4px;
+        margin: 0 -14px 12px;
         z-index: auto;
+        scroll-padding-inline: 20px;
     }
 
     .home-start-path a {
@@ -294,16 +308,34 @@
     .hero-card-verified,
     .hero-card-video,
     .hero-card-reading,
-    .hero-right-visual,
-    .middle-strip-grid,
-    .filter-card,
-    .home-active-filter-bar {
+    .hero-right-visual {
         display: none;
     }
 
-    .hero-subtitle,
+    .hero-subtitle {
+        display: block;
+    }
+
     .hero-stats-row {
-        display: none;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 10px;
+        margin-bottom: 4px;
+    }
+
+    .middle-strip-grid,
+    .filter-card,
+    .home-active-filter-bar {
+        display: grid;
+    }
+
+    .filter-card {
+        display: block;
+        padding: 12px;
+    }
+
+    .home-active-filter-bar {
+        display: flex;
     }
 
     .hero-bento-grid {
@@ -418,7 +450,10 @@
     }
 
     .home-bento-track-desc {
-        display: none;
+        display: block;
+        font-size: 13px;
+        line-height: 1.45;
+        margin: 0 0 8px;
     }
 
     /* Categories, videos, detail, auth, profile, contribute */
@@ -538,7 +573,7 @@
     }
 
     .saved-library-page {
-        padding: 16px 14px 28px;
+        padding: 16px 14px calc(96px + env(safe-area-inset-bottom, 0px));
     }
 
     .saved-title {
@@ -573,10 +608,17 @@
     }
 
     .mobile-bottom-nav {
-        left: 10px;
-        right: 10px;
+        left: 8px;
+        right: 8px;
         height: 64px;
-        padding: 0 6px;
+        padding: 0 4px;
+        gap: 0;
+    }
+
+    .bottom-nav-item {
+        font-size: 9.5px;
+        min-width: 0;
+        padding: 0 2px;
     }
 }
 

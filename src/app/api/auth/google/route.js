@@ -16,33 +16,73 @@ function emailVerified(payload) {
   return payload?.email_verified === true || payload?.email_verified === 'true';
 }
 
+function profileError(message) {
+  return { error: message };
+}
+
+async function fetchGoogleJson(url, options = {}) {
+  const res = await fetch(url, { cache: 'no-store', ...options });
+  if (!res.ok) return { ok: false, status: res.status, payload: null };
+  return { ok: true, status: res.status, payload: await res.json() };
+}
+
 async function profileFromAccessToken(accessToken) {
-  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`, {
-    cache: 'no-store',
+  const tokenInfo = await fetchGoogleJson(
+    `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+  );
+  if (!tokenInfo.ok || !tokenInfo.payload) {
+    return profileError('Google access token is invalid or expired');
+  }
+  const payload = tokenInfo.payload;
+  if (!audienceMatches(payload)) {
+    return profileError('Google token audience does not match this app');
+  }
+  if (!payload?.email) {
+    return profileError('Google token is missing a verified email');
+  }
+  if (!emailVerified(payload)) {
+    return profileError('Google email is not verified');
+  }
+
+  const userInfo = await fetchGoogleJson('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` },
   });
-  if (!res.ok) return null;
-  const payload = await res.json();
-  if (!payload?.email || !audienceMatches(payload) || !emailVerified(payload)) return null;
+  const info = userInfo.ok ? userInfo.payload || {} : {};
+
   return {
-    email: payload.email,
-    name: payload.name || payload.given_name || payload.email.split('@')[0],
-    avatar: payload.picture || '🎓',
-    googleId: payload.sub || payload.user_id || '',
+    profile: {
+      email: info.email || payload.email,
+      name: info.name || info.given_name || payload.name || payload.given_name || payload.email.split('@')[0],
+      avatar: info.picture || payload.picture || '🎓',
+      googleId: info.sub || payload.sub || payload.user_id || '',
+    },
   };
 }
 
 async function profileFromIdToken(credential) {
-  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`, {
-    cache: 'no-store',
-  });
-  if (!res.ok) return null;
-  const payload = await res.json();
-  if (!payload?.email || !audienceMatches(payload) || !emailVerified(payload)) return null;
+  const tokenInfo = await fetchGoogleJson(
+    `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+  );
+  if (!tokenInfo.ok || !tokenInfo.payload) {
+    return profileError('Google ID token is invalid or expired');
+  }
+  const payload = tokenInfo.payload;
+  if (!audienceMatches(payload)) {
+    return profileError('Google token audience does not match this app');
+  }
+  if (!payload?.email) {
+    return profileError('Google token is missing a verified email');
+  }
+  if (!emailVerified(payload)) {
+    return profileError('Google email is not verified');
+  }
   return {
-    email: payload.email,
-    name: payload.name || payload.given_name || payload.email.split('@')[0],
-    avatar: payload.picture || '🎓',
-    googleId: payload.sub || '',
+    profile: {
+      email: payload.email,
+      name: payload.name || payload.given_name || payload.email.split('@')[0],
+      avatar: payload.picture || '🎓',
+      googleId: payload.sub || '',
+    },
   };
 }
 
@@ -67,13 +107,18 @@ export async function POST(request) {
     }
     const { credential, accessToken } = parsed.body;
 
-    let profile = null;
+    let result = null;
     if (typeof credential === 'string' && credential.trim()) {
-      profile = await profileFromIdToken(credential.trim());
+      result = await profileFromIdToken(credential.trim());
     } else if (typeof accessToken === 'string' && accessToken.trim()) {
-      profile = await profileFromAccessToken(accessToken.trim());
+      result = await profileFromAccessToken(accessToken.trim());
     }
 
+    if (result?.error) {
+      return NextResponse.json({ error: result.error }, { status: 401 });
+    }
+
+    const profile = result?.profile || null;
     if (!profile?.email) {
       return NextResponse.json({ error: 'Valid Google sign-in is required' }, { status: 401 });
     }

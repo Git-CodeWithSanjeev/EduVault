@@ -252,7 +252,7 @@ export function getClientIp(request) {
  */
 export async function checkRateLimit(key, limit = 10, windowSecs = 60) {
   try {
-    await ensureRedisReady(800);
+    await ensureRedisReady(3500);
     const status = getRedisStatus();
     if (status && status.ready) {
       const result = await redisRateLimit(key, limit, windowSecs);
@@ -306,7 +306,7 @@ const REDIS_AUTH_UNAVAILABLE = 'Authentication is temporarily unavailable. Pleas
 
 async function redisAuthReady() {
   try {
-    await ensureRedisReady(800);
+    await ensureRedisReady(3500);
     return Boolean(getRedisStatus()?.ready);
   } catch {
     return false;

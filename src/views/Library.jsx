@@ -98,6 +98,12 @@ function LibIcon({ name, size = 15 }) {
 
 /* ── Component ──────────────────────────────────────────────────── */
 const LIB_TABS = ['class', 'openstax', 'openlib', 'category'];
+const LIB_TAB_META = [
+  { id: 'class', label: 'By Class', icon: 'class' },
+  { id: 'openstax', label: 'OpenStax College', icon: 'openstax' },
+  { id: 'openlib', label: 'Open Library', icon: 'openlib' },
+  { id: 'category', label: 'By Category', icon: 'category' },
+];
 
 function searchValue(search, key) {
   const value = search?.[key];
@@ -153,10 +159,10 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {},
   }, [tab, q, activeClass, activeCat, activeSub, openstaxSub, openlibSub, activeMedium, pathname, router]);
 
   useEffect(() => {
-    document.querySelectorAll('.lib-class-chips .lib-class-chip.active').forEach((chip) => {
+    document.querySelectorAll('.lib-class-chips .lib-class-chip.active, .lib-toolbar-strip .lib-tab.active').forEach((chip) => {
       chip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
     });
-  }, [activeClass, activeSub, tab]);
+  }, [activeClass, activeSub, openstaxSub, openlibSub, tab]);
 
   const mediumOptions = useMemo(() => {
     const set = new Set(items.map((b) => b.medium || 'English'));
@@ -236,6 +242,8 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {},
     return Object.values(subjectMap).flat();
   }, [classGroup, activeClass]);
   const classSubjects = useMemo(() => listSubjects(classBooksAllSubjects), [classBooksAllSubjects]);
+  const openstaxSubjects = useMemo(() => listSubjects(openstaxBooksList), [openstaxBooksList]);
+  const openlibSubjects = useMemo(() => listSubjects(openlibBooksList), [openlibBooksList]);
   const classBooks = useMemo(() => {
     if (activeSub === 'All') return classBooksAllSubjects;
     return classBooksAllSubjects.filter((book) => normalizeSubject(book.subject) === activeSub);
@@ -278,6 +286,8 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {},
             <LibIcon name="search" size={16} />
             <span className="sr-only">Search the library</span>
             <input
+              id="library-search"
+              name="library-search"
               type="search"
               value={q}
               onChange={(e) => {
@@ -294,6 +304,8 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {},
           <label className="lib-medium-field">
             <span>Medium</span>
             <select
+              id="library-medium"
+              name="library-medium"
               value={activeMedium}
               onChange={(e) => setActiveMedium(e.target.value)}
               aria-label="Filter by medium"
@@ -303,6 +315,28 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {},
               ))}
             </select>
           </label>
+        </div>
+
+        <div className="lib-toolbar-strip" role="tablist" aria-label="Library sections">
+          {LIB_TAB_META.map((item) => {
+            const isActive = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`lib-tab ${isActive ? 'active' : ''}`}
+                onClick={() => {
+                  setTab(item.id);
+                  if (item.id !== 'search' && q.trim()) setQ('');
+                }}
+              >
+                <LibIcon name={item.icon} size={15} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {tab === 'class' && (
@@ -347,6 +381,54 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {},
               </div>
             )}
           </>
+        )}
+
+        {tab === 'openstax' && openstaxSubjects.length > 0 && (
+          <div className="lib-class-chips lib-subject-chips" role="group" aria-label="Filter OpenStax by subject">
+            <button
+              type="button"
+              aria-pressed={openstaxSub === 'All'}
+              onClick={() => setOpenstaxSub('All')}
+              className={`lib-class-chip ${openstaxSub === 'All' ? 'active' : ''}`}
+            >
+              All subjects
+            </button>
+            {openstaxSubjects.map((subject) => (
+              <button
+                key={subject}
+                type="button"
+                aria-pressed={openstaxSub === subject}
+                onClick={() => setOpenstaxSub(subject)}
+                className={`lib-class-chip ${openstaxSub === subject ? 'active' : ''}`}
+              >
+                {subject}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {tab === 'openlib' && openlibSubjects.length > 0 && (
+          <div className="lib-class-chips lib-subject-chips" role="group" aria-label="Filter Open Library by subject">
+            <button
+              type="button"
+              aria-pressed={openlibSub === 'All'}
+              onClick={() => setOpenlibSub('All')}
+              className={`lib-class-chip ${openlibSub === 'All' ? 'active' : ''}`}
+            >
+              All subjects
+            </button>
+            {openlibSubjects.map((subject) => (
+              <button
+                key={subject}
+                type="button"
+                aria-pressed={openlibSub === subject}
+                onClick={() => setOpenlibSub(subject)}
+                className={`lib-class-chip ${openlibSub === subject ? 'active' : ''}`}
+              >
+                {subject}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
@@ -501,6 +583,8 @@ export function Library({ items = [], stats = {}, saved = [], toggle = () => {},
               }}
             >
               <input className="u-4f06c0b"
+                id="openlib-live-search"
+                name="openlib-live-search"
                 type="text"
                 value={openlibLiveQ}
                 onChange={(e) => setOpenlibLiveQ(e.target.value)}

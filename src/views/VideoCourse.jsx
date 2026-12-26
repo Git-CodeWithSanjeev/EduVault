@@ -226,11 +226,11 @@ export function VideoTheater({ course = null, related = [], lessons: initialLess
 
   // What you'll learn checklist items
   const defaultOutcomes = [
-    `Master foundational concepts of ${vid.category || 'the subject'}`,
-    `Build real-world application examples step by step`,
-    `Understand best practices, optimizations, and clean architecture`,
-    `Solve common pitfalls and diagnostic challenges`,
-    `Apply newly acquired knowledge directly to projects or exams`,
+    `Understand the core ideas in ${vid.subject || vid.category || 'this subject'}`,
+    `Follow worked examples and explanations step by step`,
+    `Recognise common mistakes and how to avoid them`,
+    `Connect each lesson to textbook chapters and exam questions`,
+    `Apply the concepts in practice, revision, and assessments`,
   ];
 
   const outcomes = vid.whatYoullLearn || defaultOutcomes;
@@ -562,7 +562,7 @@ export function VideoTheater({ course = null, related = [], lessons: initialLess
               </span>
               {(() => {
                 const rawDur = activeLesson.duration || vid.duration;
-                if (!rawDur || rawDur === 'Video') return null;
+                if (!rawDur || rawDur === 'Video' || rawDur === 'Lesson' || /^Lesson\s+\d+$/i.test(String(rawDur))) return null;
                 return (
                   <span className="u-cd6f9f5">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -594,7 +594,7 @@ export function VideoTheater({ course = null, related = [], lessons: initialLess
             </div>
 
             <p className="u-93c5a64">
-              {apiDetails?.description || vid.description || 'Comprehensive open educational video lesson covering theoretical concepts, practical exercises, and code implementations.'}
+              {apiDetails?.description || vid.description || 'Open educational video lesson covering key concepts, worked examples, and revision practice for this subject.'}
             </p>
           </div>
 
@@ -706,7 +706,7 @@ export function VideoTheater({ course = null, related = [], lessons: initialLess
 
                 <h4 className="u-5c9fc0b">Key Concepts & Terminology</h4>
                 <p className="u-1169661">
-                  Includes architectural patterns, problem-solving strategies, performance considerations, and real-world application examples.
+                  Includes core definitions, worked examples, common mistakes, and exam-style application of the lesson ideas.
                 </p>
               </div>
             )}
@@ -805,7 +805,7 @@ export function VideoTheater({ course = null, related = [], lessons: initialLess
         </div>
       </div>
 
-      {/* Section: Continue Learning (Related Video Courses) */}
+      {fallbackRelated.length > 0 && (
       <div className="u-70779ed">
         <p className="eyebrow">CONTINUE LEARNING</p>
         <h2 className="u-692d20d">
@@ -818,6 +818,7 @@ export function VideoTheater({ course = null, related = [], lessons: initialLess
           ))}
         </div>
       </div>
+      )}
     </section>
   );
 }

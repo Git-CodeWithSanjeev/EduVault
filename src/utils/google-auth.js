@@ -12,6 +12,34 @@ const GOOGLE_CLIENT_ID = String(
     ''
 ).trim();
 
+const SCRIPT_LOAD_TIMEOUT_MS = 8000;
+
+function waitForGoogleSdk(scriptEl) {
+  return new Promise((resolve) => {
+    if (window.google?.accounts?.oauth2) {
+      resolve(window.google);
+      return;
+    }
+
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeoutId);
+      scriptEl.removeEventListener('load', onLoad);
+      scriptEl.removeEventListener('error', onError);
+      resolve(value);
+    };
+
+    const onLoad = () => finish(window.google?.accounts?.oauth2 ? window.google : null);
+    const onError = () => finish(null);
+    const timeoutId = setTimeout(() => finish(window.google?.accounts?.oauth2 ? window.google : null), SCRIPT_LOAD_TIMEOUT_MS);
+
+    scriptEl.addEventListener('load', onLoad);
+    scriptEl.addEventListener('error', onError);
+  });
+}
+
 /**
  * Loads the Google Identity Services SDK script dynamically if not present
  */
@@ -22,20 +50,20 @@ export function loadGoogleScript() {
     if (window.google?.accounts?.oauth2) {
       return resolve(window.google);
     }
+
     const existing = document.getElementById('google-gsi-script');
     if (existing) {
-      if (window.google?.accounts?.oauth2) return resolve(window.google);
-      existing.addEventListener('load', () => resolve(window.google));
+      waitForGoogleSdk(existing).then(resolve);
       return;
     }
+
     const script = document.createElement('script');
     script.id = 'google-gsi-script';
     script.src = 'https://accounts.google.com/gsi/client';
     script.async = true;
     script.defer = true;
-    script.onload = () => resolve(window.google);
-    script.onerror = () => resolve(null);
     document.head.appendChild(script);
+    waitForGoogleSdk(script).then(resolve);
   });
 }
 
@@ -46,6 +74,52 @@ if (typeof window !== 'undefined') {
   } else {
     window.addEventListener('load', () => loadGoogleScript(), { once: true });
   }
+}
+
+function classifyGisError(err) {
+  const type = String(err?.type || '').toLowerCase();
+  const message = String(err?.message || err?.error || '');
+  const combined = `${type} ${message}`.toLowerCase();
+
+  if (type === 'popup_closed' || combined.includes('popup_closed') || combined.includes('user_closed') || combined.includes('closed')) {
+    return 'popup_closed';
+  }
+  if (type === 'popup_failed_to_open' || combined.includes('popup_failed_to_open') || (combined.includes('popup') && combined.includes('block'))) {
+    return 'GOOGLE_POPUP_BLOCKED';
+  }
+  if (combined.includes('fedcm') || combined.includes('identity credential')) {
+    return 'GOOGLE_FEDCM_ERROR';
+  }
+  if (type === 'access_denied' || combined.includes('access_denied')) {
+    return 'GOOGLE_ACCESS_DENIED';
+  }
+  if (
+    combined.includes('origin_mismatch') ||
+    combined.includes('invalid_client') ||
+    combined.includes('origin')
+  ) {
+    return 'GOOGLE_ORIGIN_BLOCKED';
+  }
+  return type || message || 'GOOGLE_SIGNIN_FAILED';
+}
+
+export function googleAuthErrorMessage(err, fallback = 'Google sign-in was interrupted. Please try again or use email sign-in.') {
+  const code = String(err?.message || err || '');
+  if (!code || code.includes('popup_closed') || code.includes('user_closed')) return '';
+  if (code === 'GOOGLE_POPUP_BLOCKED') {
+    return 'Google Sign-In popup was blocked. Allow popups for this site and try again, or use email sign-in.';
+  }
+  if (code === 'GOOGLE_FEDCM_ERROR') {
+    return 'Google Sign-In could not complete in this browser. Try again, allow third-party sign-in, or use email sign-in.';
+  }
+  if (code === 'GOOGLE_ACCESS_DENIED') {
+    return 'Google Sign-In was cancelled or access was denied. You can try again or use email sign-in.';
+  }
+  if (code === 'GOOGLE_ORIGIN_BLOCKED' || code.includes('invalid_client')) {
+    return 'Google Sign-In: Domain not authorized in Google Cloud Console. You can sign in with your email/password below.';
+  }
+  if (code === 'GOOGLE_SIGNIN_FAILED') return fallback;
+  return code || fallback;
 }
 
 /**
@@ -103,15 +177,12 @@ export async function triggerDirectGoogleLogin(onStageChange) {
         scope: 'email profile openid',
         callback: async (tokenResponse) => {
           if (tokenResponse.error) {
-            console.error('[Google OAuth Error]:', tokenResponse);
-            if (
-              tokenResponse.error === 'invalid_client' ||
-              tokenResponse.error === 'origin_mismatch' ||
-              tokenResponse.error_description?.includes('origin')
-            ) {
-              return safeReject(new Error('GOOGLE_ORIGIN_BLOCKED'));
-            }
-            return safeReject(new Error(tokenResponse.error_description || tokenResponse.error));
+            console.error('[Google OAuth Error]:', tokenResponse.error, tokenResponse.error_description || '');
+            const classified = classifyGisError({
+              type: tokenResponse.error,
+              message: tokenResponse.error_description || tokenResponse.error,
+            });
+            return safeReject(new Error(classified));
           }
 
           if (typeof onStageChange === 'function') onStageChange('fetching');
@@ -151,12 +222,11 @@ export async function triggerDirectGoogleLogin(onStageChange) {
           }
         },
         error_callback: (err) => {
-          console.error('[Google GIS Error Callback]:', err);
-          if (err?.type === 'popup_closed' || err?.message?.includes('closed')) {
-            safeReject(new Error('popup_closed'));
-          } else {
-            safeReject(new Error('GOOGLE_ORIGIN_BLOCKED'));
-          }
+          console.error('[Google GIS Error Callback]:', {
+            type: err?.type || '',
+            message: err?.message || '',
+          });
+          safeReject(new Error(classifyGisError(err)));
         },
       });
 

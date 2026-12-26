@@ -50,9 +50,19 @@ export default async function VideoTheaterRoute({ params }) {
   }));
   const videos = getSlimVideos();
   const related = videos
-    .filter((v) => v.id !== slim.id && v.videoId !== slim.videoId && (v.category === slim.category || v.subject === slim.subject))
-    .slice(0, 3);
-  const fallbackRelated = related.length > 0 ? related : videos.filter((v) => v.id !== slim.id).slice(0, 3);
+    .filter((v) => v.id !== slim.id && v.videoId !== slim.videoId)
+    .map((v) => {
+      let score = 0;
+      if (slim.classNum != null && String(v.classNum) === String(slim.classNum)) score += 4;
+      if (slim.subject && v.subject === slim.subject) score += 3;
+      if ((slim.tier || slim.category) && (v.tier || v.category) === (slim.tier || slim.category)) score += 1;
+      if (slim.level && v.level === slim.level) score += 2;
+      return { v, score };
+    })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map((item) => item.v);
 
   return (
     <>
@@ -64,7 +74,7 @@ export default async function VideoTheaterRoute({ params }) {
           { name: course.title, path: `/video/${course.id || id}` },
         ])}
       />
-      <VideoTheater course={slim} related={fallbackRelated} lessons={lessons} textbooks={getVideoTextbooks(course)} />
+      <VideoTheater course={slim} related={related} lessons={lessons} textbooks={getVideoTextbooks(course)} />
     </>
   );
 }

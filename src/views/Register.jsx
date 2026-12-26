@@ -7,7 +7,7 @@ import { useNavigate, Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { PasswordInput, AuthAlert, GoogleAuthButton, AuthDivider } from '../components/FormElements';
 import { isValidEmail, isValidName, getPasswordRequirements, isStrongPassword } from '../utils/validation';
-import { triggerDirectGoogleLogin, loadGoogleScript } from '../utils/google-auth';
+import { triggerDirectGoogleLogin, loadGoogleScript, googleAuthErrorMessage } from '../utils/google-auth';
 import { BrandLogo } from '../components/BrandLogo';
 
 export function Register() {
@@ -55,9 +55,9 @@ export function Register() {
       setGoogleStage('Redirecting…');
       navigate('/', { replace: true });
     } catch (err) {
-      if (!err.message?.includes('popup_closed') && !err.message?.includes('user_closed')) {
-        setError(err.message || 'Google sign-up failed. Please try again.');
-      }
+      console.warn('[Google Signup Warning]:', err.message);
+      const message = googleAuthErrorMessage(err, 'Google sign-up failed. Please try again or use email sign-up.');
+      if (message) setError(message);
     } finally {
       setGoogleLoading(false);
       setGoogleStage('');
@@ -143,7 +143,7 @@ export function Register() {
               placeholder="e.g. Sanjeev Sharma"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              disabled={loading || googleLoading}
+              disabled={loading}
               required
               autoFocus
             />
@@ -158,7 +158,7 @@ export function Register() {
               placeholder="name@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              disabled={loading || googleLoading}
+              disabled={loading}
               required
               autoComplete="email"
             />
@@ -171,7 +171,7 @@ export function Register() {
               id="reg-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              disabled={loading || googleLoading}
+              disabled={loading}
               required
               autoComplete="new-password"
             />
@@ -197,7 +197,7 @@ export function Register() {
               id="reg-confirm-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              disabled={loading || googleLoading}
+              disabled={loading}
               required
               autoComplete="new-password"
             />

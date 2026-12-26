@@ -400,6 +400,12 @@ img {
 }
 
 @media (min-width: 1024px) {
+    .split-panels-grid .cards-grid-3,
+    .split-panels-grid .videos-grid-responsive,
+    .split-panels-grid .textbooks-grid-responsive {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
     .app-canvas-wrap {
         padding: 0;
         align-items: stretch;
@@ -1221,9 +1227,23 @@ header nav a.active::after,
     font-size: 11.5px;
     color: var(--muted);
     margin: 0;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    line-height: 1.35;
+}
+
+.hero-reading-level {
+    display: inline-flex;
+    margin-top: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--badge-ink);
+    background: var(--accent-soft);
+    border-radius: 999px;
+    padding: 1px 7px;
 }
 
 .hero-progress-track {
@@ -2799,6 +2819,8 @@ header nav a.active::after,
     flex-wrap: nowrap;
     flex: 1;
     min-width: 0;
+    padding-inline: 4px;
+    scroll-padding-inline: 32px;
     scrollbar-width: none;
     -ms-overflow-style: none;
     -webkit-overflow-scrolling: touch;
@@ -2865,6 +2887,16 @@ header nav a.active::after,
 
 .home-scroll-chevron:hover {
     background: var(--tonal);
+}
+
+.home-scroll-chevron-left {
+    left: 0;
+    right: auto;
+}
+
+.home-scroll-chevron-right {
+    right: 0;
+    left: auto;
 }
 
 .home-panel-header {
@@ -3044,6 +3076,8 @@ header nav a.active::after,
     padding: 2px 7px;
     border-radius: var(--radius-sm);
     letter-spacing: 0.2px;
+    max-width: calc(100% - 16px);
+    pointer-events: none;
 }
 
 .video-level-badge.ug {
@@ -4308,15 +4342,16 @@ html[data-theme="dark"] .brand-logo-dark {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.28);
+    background: rgba(15, 33, 31, 0.82);
     display: flex;
     align-items: center;
     justify-content: center;
     color: #ffffff;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
     z-index: 2;
 }
 .u-dc8b9dc {
@@ -7620,6 +7655,7 @@ header nav,
         font-size: 12px;
         padding: 4px 6px;}
 .home-pills-track {
+        padding-left: 34px;
         padding-right: 38px;}
 .home-scroll-chevron {
         background: var(--glass-bg-strong);

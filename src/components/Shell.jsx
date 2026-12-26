@@ -421,10 +421,13 @@ export function Shell({ children, welcomeMsg }) {
               <div className="footer-links-group">
                 <Link to="/library" className="footer-link">Library</Link>
                 <Link to="/videos" className="footer-link">Videos</Link>
+                <Link to="/categories" className="footer-link">Categories</Link>
                 <Link to="/contribute" className="footer-link">Contribute</Link>
                 <Link to="/about" className="footer-link">About</Link>
                 <Link to="/privacy" className="footer-link">Privacy</Link>
                 <Link to="/terms" className="footer-link">Terms</Link>
+                <Link to="/disclaimer" className="footer-link">Disclaimer</Link>
+                <Link to="/copyright" className="footer-link">Copyright</Link>
                 <Link to="/contact" className="footer-link">Contact</Link>
                 <Link
                   to="/admin"
@@ -479,6 +482,14 @@ export function Shell({ children, welcomeMsg }) {
                 </svg>
               </span>
               <span>Categories</span>
+            </NavLink>
+            <NavLink to="/my-library" className={`bottom-nav-item ${pathname === '/my-library' ? 'active' : ''}`}>
+              <span className="nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M7 4.5h10A1.5 1.5 0 0 1 18.5 6v14.2l-6.5-3.8-6.5 3.8V6A1.5 1.5 0 0 1 7 4.5z" />
+                </svg>
+              </span>
+              <span>Saved</span>
             </NavLink>
             <NavLink to={isLoggedIn ? "/profile" : "/login"} className={`bottom-nav-item ${pathname === '/profile' || pathname === '/login' ? 'active' : ''}`}>
               <span className="nav-icon">
@@ -672,7 +683,9 @@ export function Shell({ children, welcomeMsg }) {
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
               <input
-                type="text"
+                id="global-search"
+                name="global-search"
+                type="search"
                 className="global-search-modal-input"
                 placeholder="Search textbooks, NCERT classes, video courses..."
                 aria-label="Search textbooks, NCERT classes, video courses"
