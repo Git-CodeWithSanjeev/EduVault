@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { requireAdmin } from '@/lib/admin-auth';
-import { sanitizeInput } from '@/lib/security';
+import { sanitizeInput, validatePasswordStrength } from '@/lib/security';
 import { connectMongo, User } from '@/lib/mongodb';
 
 export async function PATCH(request, context) {
@@ -15,37 +15,47 @@ export async function PATCH(request, context) {
     const { role, isVerified, name, newPassword } = body || {};
 
     await connectMongo();
-
-    const updateFields = {
-      ...(role !== undefined ? { role: sanitizeInput(role, 20) } : {}),
-      ...(isVerified !== undefined ? { isVerified: Boolean(isVerified) } : {}),
-      ...(name ? { name: sanitizeInput(name, 60) } : {}),
-    };
-
-    if (newPassword && String(newPassword).trim().length >= 8) {
-      const salt = await bcrypt.genSalt(10);
-      updateFields.password = await bcrypt.hash(String(newPassword).trim(), salt);
-    }
-
-    const updated = await User.findByIdAndUpdate(id, updateFields, { new: true });
-
-    if (!updated) {
+    const userDoc = await User.findById(id);
+    if (!userDoc) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
+
+    if (role !== undefined) {
+      const cleanRole = sanitizeInput(role, 20);
+      if (!['student', 'admin'].includes(cleanRole)) {
+        return NextResponse.json({ error: 'Role must be student or admin.' }, { status: 400 });
+      }
+      userDoc.role = cleanRole;
+    }
+    if (isVerified !== undefined) userDoc.isVerified = Boolean(isVerified);
+    if (name) userDoc.name = sanitizeInput(name, 60);
+
+    if (newPassword) {
+      const pwValidation = validatePasswordStrength(String(newPassword).trim());
+      if (!pwValidation.valid) {
+        return NextResponse.json({ error: pwValidation.error }, { status: 400 });
+      }
+      const salt = await bcrypt.genSalt(10);
+      userDoc.password = await bcrypt.hash(String(newPassword).trim(), salt);
+      userDoc.tokenVersion = (userDoc.tokenVersion || 0) + 1;
+    }
+
+    await userDoc.save();
 
     return NextResponse.json({
       success: true,
       message: newPassword ? 'Password and details updated successfully' : 'User updated successfully',
       user: {
-        id: updated._id.toString(),
-        name: updated.name,
-        email: updated.email,
-        role: updated.role,
-        isVerified: updated.isVerified,
+        id: userDoc._id.toString(),
+        name: userDoc.name,
+        email: userDoc.email,
+        role: userDoc.role,
+        isVerified: userDoc.isVerified,
       },
     });
   } catch (err) {
-    return NextResponse.json({ error: err.message || 'Failed to update user' }, { status: 500 });
+    console.error('[Admin User Update Error]:', err);
+    return NextResponse.json({ error: 'Failed to update user' }, { status: 500 });
   }
 }
 
@@ -61,6 +71,7 @@ export async function DELETE(request, context) {
 
     return NextResponse.json({ success: true, message: 'User deleted successfully' });
   } catch (err) {
-    return NextResponse.json({ error: err.message || 'Failed to delete user' }, { status: 500 });
+    console.error('[Admin User Delete Error]:', err);
+    return NextResponse.json({ error: 'Failed to delete user' }, { status: 500 });
   }
 }

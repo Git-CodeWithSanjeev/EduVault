@@ -1,31 +1,55 @@
 import { NextResponse } from 'next/server';
-import { connectToDatabase, User } from '@/lib/mongodb';
-import { verifyAuthToken } from '@/lib/security';
+import { getAuthSession } from '@/lib/session';
+import { readJsonBody } from '@/lib/read-json';
+
+const AVATAR_HOSTS = new Set(['lh3.googleusercontent.com', 'api.dicebear.com']);
+
+function cleanAvatar(value) {
+  if (typeof value !== 'string') return null;
+  const avatar = value.trim().slice(0, 300);
+  if (!avatar) return null;
+  if (!/^https?:/i.test(avatar) && !avatar.includes('/') && avatar.length <= 8) {
+    return avatar;
+  }
+  try {
+    const parsed = new URL(avatar);
+    if (parsed.protocol !== 'https:') return null;
+    if (!AVATAR_HOSTS.has(parsed.hostname)) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
 
 export async function POST(request) {
   try {
-    const authHeader = request.headers.get('authorization') || '';
-    const session = verifyAuthToken(authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '');
+    const session = await getAuthSession(request);
     if (!session?.email) {
       return NextResponse.json({ success: false, error: 'Sign in to update your profile.' }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { name, avatar, bio, grade, savedBooks } = body || {};
-
-    const cleanEmail = String(session.email).toLowerCase().trim();
-    await connectToDatabase();
-
-    const user = await User.findOne({ email: cleanEmail });
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
     }
+    const { name, avatar, bio, grade, savedBooks } = parsed.body;
+    const user = session.user;
 
-    if (name) user.name = name.trim();
-    if (avatar) user.avatar = avatar;
-    if (bio !== undefined) user.bio = bio;
-    if (grade) user.grade = grade;
-    if (Array.isArray(savedBooks)) user.savedBooks = savedBooks;
+    if (typeof name === 'string' && name.trim()) {
+      user.name = name.trim().slice(0, 60);
+    }
+    if (avatar !== undefined) {
+      const nextAvatar = cleanAvatar(avatar);
+      if (!nextAvatar) {
+        return NextResponse.json({ error: 'Avatar must be an emoji or an approved image URL.' }, { status: 400 });
+      }
+      user.avatar = nextAvatar;
+    }
+    if (typeof bio === 'string') user.bio = bio.trim().slice(0, 300);
+    if (typeof grade === 'string' && grade.trim()) user.grade = grade.trim().slice(0, 40);
+    if (Array.isArray(savedBooks)) {
+      user.savedBooks = savedBooks.filter((id) => typeof id === 'string' && id.length > 0 && id.length < 200).slice(0, 500);
+    }
 
     await user.save();
 
@@ -49,6 +73,6 @@ export async function POST(request) {
     });
   } catch (err) {
     console.error('[Next.js Update Profile Error]:', err);
-    return NextResponse.json({ error: err.message || 'Failed to update profile' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 });
   }
 }

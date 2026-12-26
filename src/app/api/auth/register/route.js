@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { connectToDatabase, User } from '@/lib/mongodb';
-import { redisSet } from '@/lib/redis';
+import { ensureRedisReady, redisSet } from '@/lib/redis';
 import { sendSignupOtpEmail } from '@/lib/email';
 import {
   checkHoneypot,
@@ -10,11 +10,25 @@ import {
   validatePasswordStrength,
   checkEmailCooldown,
   generateSecureOtp,
+  enforceAuthRateLimit,
+  clearOtpFailures,
 } from '@/lib/security';
+import { readJsonBody } from '@/lib/read-json';
 
 export async function POST(request) {
   try {
-    const body = await request.json();
+    const rate = await enforceAuthRateLimit(request, 'auth_register', 5, 60);
+    if (rate.unavailable) {
+      return NextResponse.json({ error: rate.error }, { status: 503 });
+    }
+    if (!rate.allowed) {
+      return NextResponse.json({ error: `Too many registration attempts. Please wait ${rate.resetIn} seconds.` }, { status: 429 });
+    }
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+    const body = parsed.body;
     if (checkHoneypot(body)) {
       return NextResponse.json({ success: true, requireOtp: true, message: 'Verification code sent.' });
     }
@@ -36,7 +50,10 @@ export async function POST(request) {
       return NextResponse.json({ error: pwValidation.error }, { status: 400 });
     }
 
-    const cooldown = checkEmailCooldown(cleanEmail);
+    const cooldown = await checkEmailCooldown(cleanEmail);
+    if (cooldown.unavailable) {
+      return NextResponse.json({ error: cooldown.error }, { status: 503 });
+    }
     if (!cooldown.allowed) {
       return NextResponse.json({ error: cooldown.error }, { status: 429 });
     }
@@ -44,7 +61,7 @@ export async function POST(request) {
     await connectToDatabase();
     const existingUser = await User.findOne({ email: cleanEmail });
     if (existingUser) {
-      return NextResponse.json({ error: 'An account with this email address already exists. Please sign in.' }, { status: 400 });
+      return NextResponse.json({ error: 'Unable to create this account. Please sign in or try a different email.' }, { status: 400 });
     }
 
     const otp = generateSecureOtp();
@@ -58,11 +75,17 @@ export async function POST(request) {
       expiresAt: Date.now() + 600000,
     };
 
-    await redisSet(`signup_otp:${cleanEmail}`, pendingData, 600);
+    await ensureRedisReady();
+    const stored = await redisSet(`signup_otp:${cleanEmail}`, pendingData, 600);
+    if (!stored) {
+      return NextResponse.json({ error: 'Could not start registration. Please try again shortly.' }, { status: 503 });
+    }
+    await clearOtpFailures('signup', cleanEmail);
 
-    sendSignupOtpEmail(cleanEmail, otp, cleanName).catch((mailErr) => {
-      console.error('[Background Signup Email Error]:', mailErr.message);
-    });
+    const mail = await sendSignupOtpEmail(cleanEmail, otp, cleanName);
+    if (!mail?.sent) {
+      return NextResponse.json({ error: 'Could not send the verification email. Please try again shortly.' }, { status: 503 });
+    }
 
     return NextResponse.json({
       success: true,
@@ -72,6 +95,6 @@ export async function POST(request) {
     });
   } catch (err) {
     console.error('[Next.js Register Error]:', err);
-    return NextResponse.json({ error: err.message || 'Registration failed' }, { status: 500 });
+    return NextResponse.json({ error: 'Registration failed' }, { status: 500 });
   }
 }

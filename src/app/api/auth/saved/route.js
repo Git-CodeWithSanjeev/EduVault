@@ -1,14 +1,6 @@
 import { NextResponse } from 'next/server';
-import { connectToDatabase, User } from '@/lib/mongodb';
-import { verifyAuthToken } from '@/lib/security';
-
-function getSession(request) {
-  const authHeader = request.headers.get('authorization') || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const payload = verifyAuthToken(token);
-  if (!payload?.email) return null;
-  return payload;
-}
+import { getAuthSession } from '@/lib/session';
+import { readJsonBody } from '@/lib/read-json';
 
 function cleanIds(list) {
   if (!Array.isArray(list)) return [];
@@ -16,40 +8,31 @@ function cleanIds(list) {
 }
 
 export async function GET(request) {
-  const session = getSession(request);
+  const session = await getAuthSession(request);
   if (!session) {
     return NextResponse.json({ success: false, error: 'Sign in to sync your library.' }, { status: 401 });
   }
   try {
-    await connectToDatabase();
-    const user = await User.findOne({ email: String(session.email).toLowerCase() }).lean();
-    if (!user) {
-      return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 });
-    }
-    return NextResponse.json({ success: true, savedBooks: cleanIds(user.savedBooks) });
+    return NextResponse.json({ success: true, savedBooks: cleanIds(session.user.savedBooks) });
   } catch (err) {
     return NextResponse.json({ success: false, error: 'Could not load saved items.' }, { status: 500 });
   }
 }
 
 export async function PUT(request) {
-  const session = getSession(request);
+  const session = await getAuthSession(request);
   if (!session) {
     return NextResponse.json({ success: false, error: 'Sign in to sync your library.' }, { status: 401 });
   }
   try {
-    const body = await request.json();
-    const savedBooks = cleanIds(body?.savedBooks);
-    await connectToDatabase();
-    const user = await User.findOneAndUpdate(
-      { email: String(session.email).toLowerCase() },
-      { $set: { savedBooks } },
-      { new: true }
-    ).lean();
-    if (!user) {
-      return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 });
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
     }
-    return NextResponse.json({ success: true, savedBooks: cleanIds(user.savedBooks) });
+    const savedBooks = cleanIds(parsed.body?.savedBooks);
+    session.user.savedBooks = savedBooks;
+    await session.user.save();
+    return NextResponse.json({ success: true, savedBooks: cleanIds(session.user.savedBooks) });
   } catch (err) {
     return NextResponse.json({ success: false, error: 'Could not save library.' }, { status: 500 });
   }

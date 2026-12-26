@@ -2,30 +2,47 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase, User } from '@/lib/mongodb';
 import { ensureRedisReady, redisSet } from '@/lib/redis';
 import { sendPasswordResetEmail } from '@/lib/email';
-import { checkEmailCooldown, generateSecureOtp } from '@/lib/security';
+import { checkEmailCooldown, generateSecureOtp, enforceAuthRateLimit, clearOtpFailures, sanitizeEmail } from '@/lib/security';
+import { readJsonBody } from '@/lib/read-json';
+
+const GENERIC_RESET_MESSAGE = 'If an account exists for that email, a verification code has been sent.';
 
 export async function POST(request) {
   try {
-    const body = await request.json();
-    const { email } = body || {};
-    if (!email) {
-      return NextResponse.json({ error: 'Please enter your email address' }, { status: 400 });
+    const rate = await enforceAuthRateLimit(request, 'auth_forgot', 5, 60);
+    if (rate.unavailable) {
+      return NextResponse.json({ error: rate.error }, { status: 503 });
+    }
+    if (!rate.allowed) {
+      return NextResponse.json({ error: `Too many password reset requests. Please wait ${rate.resetIn} seconds.` }, { status: 429 });
+    }
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+    const { email } = parsed.body;
+    const cleanEmail = sanitizeEmail(email);
+    if (!cleanEmail) {
+      return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
     }
 
-    const cleanEmail = email.toLowerCase().trim();
-    await connectToDatabase();
-
-    const user = await User.findOne({ email: cleanEmail });
-    if (!user) {
-      return NextResponse.json({ error: 'No account found with this email address. Please register.' }, { status: 404 });
+    const cooldown = await checkEmailCooldown(cleanEmail);
+    if (cooldown.unavailable) {
+      return NextResponse.json({ error: cooldown.error }, { status: 503 });
     }
-    if (!user.password && user.provider === 'google') {
-      return NextResponse.json({ error: 'This account uses Google Sign-In. Please sign in with Google.' }, { status: 400 });
-    }
-
-    const cooldown = checkEmailCooldown(cleanEmail);
     if (!cooldown.allowed) {
       return NextResponse.json({ error: cooldown.error || 'Please wait before requesting another code.' }, { status: 429 });
+    }
+
+    await connectToDatabase();
+    const user = await User.findOne({ email: cleanEmail });
+    const canReset = Boolean(user && user.password);
+
+    if (!canReset) {
+      return NextResponse.json({
+        success: true,
+        message: GENERIC_RESET_MESSAGE,
+      });
     }
 
     const otp = generateSecureOtp();
@@ -34,6 +51,7 @@ export async function POST(request) {
     if (!stored) {
       return NextResponse.json({ error: 'Could not start password reset. Please try again shortly.' }, { status: 503 });
     }
+    await clearOtpFailures('reset', cleanEmail);
 
     const mail = await sendPasswordResetEmail(cleanEmail, otp);
     if (!mail?.sent) {
@@ -42,10 +60,10 @@ export async function POST(request) {
 
     return NextResponse.json({
       success: true,
-      message: `A 6-digit verification code has been sent to ${cleanEmail}. Please check your inbox.`,
+      message: GENERIC_RESET_MESSAGE,
     });
   } catch (err) {
     console.error('[Next.js Forgot Password Error]:', err);
-    return NextResponse.json({ error: err.message || 'Failed to process password reset request' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to process password reset request' }, { status: 500 });
   }
 }

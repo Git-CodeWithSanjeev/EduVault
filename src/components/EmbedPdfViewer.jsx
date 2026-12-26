@@ -1,6 +1,40 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { pdfDeliveryUrl, proxiedPdfUrl } from '../utils/pdf-url';
 
+function nativePdfSrc(url, page) {
+  if (!url) return '';
+  const base = String(url).split('#')[0];
+  return `${base}#page=${Math.max(1, Number(page) || 1)}`;
+}
+
+function parsePdfPageCount(bytes) {
+  const text = new TextDecoder('latin1').decode(bytes);
+  const typed = [...text.matchAll(/\/Type\s*\/Pages[\s\S]{0,180}?\/Count\s+(\d+)/g)]
+    .map((match) => Number(match[1]))
+    .filter((count) => Number.isInteger(count) && count > 0 && count < 20000);
+  if (typed.length) return Math.max(...typed);
+  const loose = [...text.matchAll(/\/Count\s+(\d+)/g)]
+    .map((match) => Number(match[1]))
+    .filter((count) => Number.isInteger(count) && count > 0 && count < 20000);
+  return loose.length ? Math.max(...loose) : 0;
+}
+
+async function probePdfPageCount(url) {
+  const head = await fetch(url, { method: 'HEAD' });
+  const size = Number(head.headers.get('content-length') || 0);
+  if (!head.ok || !size) return 0;
+  const spans = [[Math.max(0, size - 196608), size - 1]];
+  if (size > 196608) spans.push([0, Math.min(size, 65536) - 1]);
+  let best = 0;
+  for (const [start, end] of spans) {
+    const res = await fetch(url, { headers: { Range: `bytes=${start}-${end}` } });
+    if (!res.ok && res.status !== 206) continue;
+    const count = parsePdfPageCount(new Uint8Array(await res.arrayBuffer()));
+    if (count > best) best = count;
+  }
+  return best;
+}
+
 /**
  * Global dynamic loader for EmbedPDF Web Component
  * Based on https://github.com/embedpdf/embed-pdf-viewer
@@ -78,6 +112,8 @@ export function loadEmbedPdfScript() {
  *  - Print & direct download
  *  - Theme switching (light / dark)
  */
+const LARGE_PDF_BYTES = 20 * 1024 * 1024;
+
 export function EmbedPdfViewer({
   url,
   cloudUrl,
@@ -95,6 +131,11 @@ export function EmbedPdfViewer({
   const [docError, setDocError] = useState(null);
   const [retryNonce, setRetryNonce] = useState(0);
   const [fallbackTarget, setFallbackTarget] = useState(null);
+  const [useNativeViewer, setUseNativeViewer] = useState(false);
+  const [sizeChecked, setSizeChecked] = useState(false);
+  const [nativePage, setNativePage] = useState(() => Math.max(1, Number(initialPage) || 1));
+  const [nativeTotal, setNativeTotal] = useState(0);
+  const [nativePageInput, setNativePageInput] = useState(() => String(Math.max(1, Number(initialPage) || 1)));
   const elementRef = useRef(null);
   const initialPageRef = useRef(initialPage);
   const onPageChangeRef = useRef(onPageChange);
@@ -103,6 +144,7 @@ export function EmbedPdfViewer({
   onPageChangeRef.current = onPageChange;
   onReadyRef.current = onReady;
   onErrorRef.current = onError;
+  initialPageRef.current = initialPage;
 
   // 1. Load R2 files directly when the bucket allows it; otherwise use the streaming proxy.
   const targetPdfUrl = cloudUrl || url;
@@ -114,8 +156,51 @@ export function EmbedPdfViewer({
   fallbackRef.current = usingDirect ? () => setFallbackTarget(targetPdfUrl) : null;
   const fallbackExternalUrl = officialUrl || targetPdfUrl;
 
+  // Large PDFs use the browser viewer so the first page can paint from Range requests.
+  useEffect(() => {
+    let cancelled = false;
+    setSizeChecked(false);
+    setUseNativeViewer(false);
+    if (!activePdfSource) {
+      setSizeChecked(true);
+      return undefined;
+    }
+
+    fetch(activePdfSource, { method: 'HEAD' })
+      .then(async (res) => {
+        if (cancelled) return;
+        const length = Number(res.headers.get('content-length') || 0);
+        const ranges = String(res.headers.get('accept-ranges') || '').toLowerCase();
+        const native = Boolean(res.ok && length > LARGE_PDF_BYTES && ranges.includes('bytes'));
+        setUseNativeViewer(native);
+        if (native) {
+          const startPage = Math.max(1, Number(initialPageRef.current) || 1);
+          setNativePage(startPage);
+          setNativePageInput(String(startPage));
+          try {
+            const total = await probePdfPageCount(activePdfSource);
+            if (!cancelled) setNativeTotal(total);
+          } catch {
+            if (!cancelled) setNativeTotal(0);
+          }
+        }
+        if (!cancelled) setSizeChecked(true);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setUseNativeViewer(false);
+          setSizeChecked(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activePdfSource, retryNonce]);
+
   // 2. Load EmbedPDF script asynchronously
   useEffect(() => {
+    if (!sizeChecked || useNativeViewer) return undefined;
     let isMounted = true;
 
     loadEmbedPdfScript()
@@ -132,7 +217,7 @@ export function EmbedPdfViewer({
     return () => {
       isMounted = false;
     };
-  }, [onError]);
+  }, [onError, sizeChecked, useNativeViewer]);
 
   // 3. Attach properties and event listeners to the custom element.
   // The viewer opens the PDF itself, so there is no separate preflight request.
@@ -142,6 +227,7 @@ export function EmbedPdfViewer({
       setDocError('No PDF document URL is configured for this resource.');
       return undefined;
     }
+    if (useNativeViewer || !sizeChecked) return undefined;
     if (!el || !isScriptReady) return undefined;
 
     let stopWatch = null;
@@ -224,7 +310,7 @@ export function EmbedPdfViewer({
       if (fallbackRef.current) fallbackRef.current();
       return undefined;
     }
-  }, [isScriptReady, activePdfSource, retryNonce]);
+  }, [isScriptReady, activePdfSource, retryNonce, useNativeViewer, sizeChecked]);
 
   useEffect(() => {
     const el = elementRef.current;
@@ -276,13 +362,65 @@ export function EmbedPdfViewer({
     );
   }
 
+  const goNativePage = (nextPage) => {
+    const maxPage = nativeTotal > 0 ? nativeTotal : Number.POSITIVE_INFINITY;
+    const safePage = Math.min(Math.max(1, Number(nextPage) || 1), maxPage);
+    setNativePage(safePage);
+    setNativePageInput(String(safePage));
+    if (onPageChangeRef.current) onPageChangeRef.current(safePage, nativeTotal || 0);
+  };
+
+  if (useNativeViewer && activePdfSource) {
+    return (
+      <div className="native-pdf-shell">
+        <div className="native-pdf-toolbar" role="toolbar" aria-label="PDF page controls">
+          <button type="button" onClick={() => goNativePage(nativePage - 1)} disabled={nativePage <= 1}>
+            Previous
+          </button>
+          <label>
+            Page
+            <input
+              type="number"
+              min="1"
+              max={nativeTotal || undefined}
+              value={nativePageInput}
+              onChange={(event) => setNativePageInput(event.target.value)}
+              onBlur={() => goNativePage(nativePageInput)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') goNativePage(nativePageInput);
+              }}
+            />
+            {nativeTotal ? ` / ${nativeTotal}` : ''}
+          </label>
+          <button
+            type="button"
+            onClick={() => goNativePage(nativePage + 1)}
+            disabled={nativeTotal > 0 && nativePage >= nativeTotal}
+          >
+            Next
+          </button>
+        </div>
+        <iframe
+          key={`${retryNonce}-${nativePage}`}
+          title={title || 'PDF document'}
+          src={nativePdfSrc(activePdfSource, nativePage)}
+          className={`${className} embedpdf-host native-pdf-frame`}
+          onLoad={() => {
+            if (onReadyRef.current) onReadyRef.current(null);
+            if (onPageChangeRef.current) onPageChangeRef.current(nativePage, nativeTotal || 0);
+          }}
+        />
+      </div>
+    );
+  }
+
   // Loading skeleton state
-  if (!isScriptReady) {
+  if (!sizeChecked || !isScriptReady) {
     return (
       <div className="u-b12a16d">
         <div className="u-d0d0088" />
         <p className="u-d3ce0e2">
-          {!isScriptReady ? 'Initializing EmbedPDF Engine…' : 'Loading PDF Document…'}
+          {!sizeChecked ? 'Checking document…' : 'Initializing EmbedPDF Engine…'}
         </p>
         <span className="u-7fc448e">
           {title || 'Loading document'}

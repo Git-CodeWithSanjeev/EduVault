@@ -36,15 +36,19 @@ const INFO_PAGES = {
       <>
         <h3>Information We Collect</h3>
         <p>
-          When you register or sign in with Google OAuth, we only store your basic email address and display name required to manage your saved library bookmarks and personal preferences.
+          If you create an account, EduVault stores your name, email address, password hash or Google sign-in identifier, avatar, bio, grade, saved library items, and reading progress. Session tokens are stored in your browser localStorage. Search history and theme preference may also be stored locally on your device.
+        </p>
+        <h3>Services We Use</h3>
+        <p>
+          Account data is stored in MongoDB. One-time verification codes and reading progress may be stored in Redis. Verification emails are sent through SMTP. Google Sign-In is used only to authenticate you. PDF files may be delivered from Cloudflare R2 or proxied from the original publisher.
         </p>
         <h3>Data Usage &amp; Protection</h3>
         <p>
-          EduVault does not sell, rent, or monetize your personal data. We do not use third-party tracking cookies or targeted behavioral ad networks. All session tokens are securely handled.
+          EduVault does not sell personal data or use third-party advertising trackers. We use account data to sign you in, sync your library, and send verification or password-reset emails.
         </p>
         <h3>Your Rights</h3>
         <p>
-          You can clear your local search history at any time directly within the search modal, or delete saved library items from your profile.
+          You can update your profile, clear local search history, and delete your account from the profile page. Deleting an account removes the MongoDB user record and attempts to clear related Redis progress and OTP keys.
         </p>
       </>
     ),

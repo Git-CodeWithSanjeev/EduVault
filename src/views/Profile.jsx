@@ -9,20 +9,16 @@ import { AuthAlert } from '../components/FormElements';
 import { AvatarImage } from '../components/AvatarImage';
 
 export function Profile() {
-  const { user, logout, updatePassword, updateProfile, resendVerificationEmail } = useAuth();
+  const { user, logout, updateProfile, deleteAccount } = useAuth();
 
   const [name, setName] = useState(user?.name || '');
   const [avatar, setAvatar] = useState(user?.avatar || '🎓');
   const [grade, setGrade] = useState(user?.grade || 'Class 12 Student');
   const [bio, setBio] = useState(user?.bio || '');
 
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [loading, setLoading] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
-  const [resendCooldown, setResendCooldown] = useState(0);
 
   const AVATAR_OPTIONS = [
     // ── 3D Realistic Pixar-Style Avatars ──
@@ -69,16 +65,6 @@ export function Profile() {
   }, [user]);
 
   useEffect(() => {
-    let timer;
-    if (resendCooldown > 0) {
-      timer = setInterval(() => {
-        setResendCooldown((prev) => prev - 1);
-      }, 1000);
-    }
-    return () => clearInterval(timer);
-  }, [resendCooldown]);
-
-  useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         setShowAvatarModal(false);
@@ -122,24 +108,6 @@ export function Profile() {
       setError(err.message || 'Failed to update profile.');
     } finally {
       setProfileLoading(false);
-    }
-  };
-
-  const handleResendEmail = async () => {
-    if (resendCooldown > 0) return;
-    setError('');
-    setSuccess('');
-    setLoading(true);
-    try {
-      if (typeof resendVerificationEmail === 'function') {
-        await resendVerificationEmail(user.email);
-      }
-      setSuccess('Verification email sent! Please check your inbox.');
-      setResendCooldown(60);
-    } catch (err) {
-      setError(err.message || 'Could not send verification email.');
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -201,26 +169,6 @@ export function Profile() {
         </button>
       </div>
 
-      {!user.isVerified && (
-        <div className="unverified-banner">
-          <div className="banner-content">
-            <h4>Email Verification Required</h4>
-            <p>Your email address has not been verified yet. Please check your inbox for the activation email.</p>
-          </div>
-          <button
-            className="resend-btn"
-            onClick={handleResendEmail}
-            disabled={loading || resendCooldown > 0}
-          >
-            {resendCooldown > 0
-              ? `Resend in ${resendCooldown}s`
-              : loading
-              ? 'Sending…'
-              : 'Resend Verification Email'}
-          </button>
-        </div>
-      )}
-
       <AuthAlert type="error" message={error} />
       <AuthAlert type="success" message={success} />
 
@@ -239,6 +187,7 @@ export function Profile() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Enter your full name"
+                maxLength={60}
                 required
               />
             </div>
@@ -269,6 +218,7 @@ export function Profile() {
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Share your study goals or subjects of interest..."
+                maxLength={300}
               />
             </div>
 
@@ -276,6 +226,22 @@ export function Profile() {
               {profileLoading ? 'Saving Profile…' : '💾 Save Profile Changes'}
             </button>
           </form>
+          <button
+            type="button"
+            className="profile-logout-btn"
+            onClick={async () => {
+              if (!window.confirm('Delete your EduVault account and saved library? This cannot be undone.')) return;
+              setError('');
+              setSuccess('');
+              try {
+                await deleteAccount();
+              } catch (err) {
+                setError(err.message || 'Could not delete the account.');
+              }
+            }}
+          >
+            Delete Account
+          </button>
         </div>
       </div>
 

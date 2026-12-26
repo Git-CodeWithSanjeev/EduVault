@@ -9,28 +9,14 @@ const missCache = new Map();
 const CACHE_MAX = 40;
 const MISS_TTL_MS = 60 * 60 * 1000;
 const MAX_BYTES = 20 * 1024 * 1024;
+const STREAM_MAX_BYTES = 512 * 1024 * 1024;
 
 const ALLOWED_HOST_SUFFIXES = [
   'r2.dev',
   'ncert.nic.in',
   'archive.org',
   'openstax.org',
-  'cnx.org',
-  'harvard.edu',
-  'doaj.org',
-  'iisc.ac.in',
-  'mit.edu',
-  'nptel.ac.in',
-  'umn.edu',
-  'openlibrary.org',
-  'gutenberg.org',
-  'swayam.gov.in',
-  'theodinproject.com',
-  'youtube.com',
-  'googleapis.com',
 ];
-
-const BOT_UA = /googlebot|googleother|google-inspectiontool|storebot-google|bingbot|bingpreview|slurp|duckduckbot|baiduspider|yandex(?:bot|images)|facebookexternalhit|twitterbot|linkedinbot|semrush|ahrefs|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|ccbot|amazonbot|applebot|ia_archiver|curl\/|wget\/|python-requests|python-urllib|aiohttp|go-http-client|java\/|scrapy|httpclient|libwww|phantomjs|headlesschrome/i;
 
 function trustedCas() {
   const extras = [LETSENCRYPT_YE_CHAIN];
@@ -64,12 +50,6 @@ export function validateUrlForSsrf(rawUrl) {
     return { valid: false, reason: 'This source is not an approved document host.' };
   }
   return result;
-}
-
-export function isBlockedBot(userAgent = '') {
-  const ua = String(userAgent || '').trim();
-  if (!ua) return true;
-  return BOT_UA.test(ua);
 }
 
 function assertAllowed(url) {
@@ -320,6 +300,137 @@ export async function getCachedOrFetchPdf(decodedUrl) {
   inflight.set(decodedUrl, pending);
   const document = await pending;
   return { ...document, cached: false };
+}
+
+export function probePdfHead(url, redirectsLeft = 5) {
+  return new Promise((resolve, reject) => {
+    assertAllowed(url);
+    const parsed = new URL(url);
+    const isHttps = parsed.protocol === 'https:';
+    const lib = isHttps ? https : http;
+    const req = lib.request({
+      hostname: parsed.hostname,
+      port: parsed.port || (isHttps ? 443 : 80),
+      path: parsed.pathname + parsed.search,
+      method: 'HEAD',
+      timeout: 12000,
+      rejectUnauthorized: true,
+      agent: isHttps ? httpsAgent : httpAgent,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+        Accept: 'application/pdf,*/*;q=0.8',
+        'Accept-Encoding': 'identity',
+        Referer: parsed.origin + '/',
+      },
+    }, (incoming) => {
+      if (incoming.statusCode >= 300 && incoming.statusCode < 400 && incoming.headers.location) {
+        const redirectUrl = new URL(incoming.headers.location, url).toString();
+        incoming.resume();
+        if (redirectsLeft <= 0) {
+          reject(new PdfProxyError('Too many redirects', 502));
+          return;
+        }
+        probePdfHead(redirectUrl, redirectsLeft - 1).then(resolve).catch(reject);
+        return;
+      }
+      incoming.resume();
+      resolve({
+        status: incoming.statusCode || 502,
+        length: Number(incoming.headers['content-length'] || 0),
+        acceptRanges: String(incoming.headers['accept-ranges'] || ''),
+      });
+    });
+    req.on('timeout', () => {
+      req.destroy();
+      reject(new PdfProxyError('Upstream PDF request timed out', 504, { retryable: true }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+export function streamPdf(url, req, res, redirectsLeft = 5) {
+  return new Promise((resolve, reject) => {
+    assertAllowed(url);
+    const parsed = new URL(url);
+    const isHttps = parsed.protocol === 'https:';
+    const lib = isHttps ? https : http;
+    const headers = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+      Accept: 'application/pdf,*/*;q=0.8',
+      'Accept-Encoding': 'identity',
+      Referer: parsed.origin + '/',
+    };
+    if (req.headers.range) headers.Range = req.headers.range;
+
+    const upstream = lib.request({
+      hostname: parsed.hostname,
+      port: parsed.port || (isHttps ? 443 : 80),
+      path: parsed.pathname + parsed.search,
+      method: req.method === 'HEAD' ? 'HEAD' : 'GET',
+      timeout: 120000,
+      rejectUnauthorized: true,
+      agent: isHttps ? httpsAgent : httpAgent,
+      headers,
+    }, (incoming) => {
+      if (incoming.statusCode >= 300 && incoming.statusCode < 400 && incoming.headers.location) {
+        const redirectUrl = new URL(incoming.headers.location, url).toString();
+        incoming.resume();
+        if (redirectsLeft <= 0) {
+          reject(new PdfProxyError('Too many redirects', 502));
+          return;
+        }
+        streamPdf(redirectUrl, req, res, redirectsLeft - 1).then(resolve).catch(reject);
+        return;
+      }
+
+      const length = Number(incoming.headers['content-length'] || 0);
+      if (length > STREAM_MAX_BYTES) {
+        incoming.resume();
+        reject(new PdfProxyError('PDF is too large to proxy', 413));
+        return;
+      }
+
+      res.statusCode = incoming.statusCode || 502;
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('X-Proxy-Mode', 'STREAM');
+      if (incoming.headers['content-length']) res.setHeader('Content-Length', incoming.headers['content-length']);
+      if (incoming.headers['content-range']) res.setHeader('Content-Range', incoming.headers['content-range']);
+
+      if (req.method === 'HEAD') {
+        incoming.resume();
+        res.end();
+        resolve();
+        return;
+      }
+
+      let received = 0;
+      incoming.on('data', (chunk) => {
+        received += chunk.length;
+        if (received > STREAM_MAX_BYTES) {
+          upstream.destroy();
+          incoming.destroy();
+          if (!res.headersSent) {
+            reject(new PdfProxyError('PDF is too large to proxy', 413));
+          } else {
+            res.end();
+            resolve();
+          }
+        }
+      });
+      incoming.pipe(res);
+      incoming.on('end', resolve);
+      incoming.on('error', reject);
+    });
+
+    upstream.on('timeout', () => {
+      upstream.destroy();
+      reject(new PdfProxyError('Upstream PDF request timed out', 504, { retryable: true }));
+    });
+    upstream.on('error', reject);
+    upstream.end();
+  });
 }
 
 export function parseByteRange(rangeHeader, size) {

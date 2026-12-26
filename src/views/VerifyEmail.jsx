@@ -3,7 +3,7 @@
 import '../styles/auth.css';
 import '../styles/mobile.css';
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation, Link } from '../utils/router';
+import { useNavigate, Link } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { OtpInput } from '../components/OtpInput';
 import { AuthAlert } from '../components/FormElements';
@@ -11,9 +11,7 @@ import { AuthAlert } from '../components/FormElements';
 export function VerifyEmailPage() {
   const { verifyOtp, resendOtp, pendingEmail, setPendingEmail, isLoggedIn } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-
-  const email = location.state?.email || pendingEmail || '';
+  const email = pendingEmail || '';
 
   const [otpToken, setOtpToken] = useState('');
   const [error, setError] = useState('');

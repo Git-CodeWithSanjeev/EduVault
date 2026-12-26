@@ -8,7 +8,8 @@
     "dev": "next dev -H 0.0.0.0",
     "prebuild": "node scripts/copy-embedpdf.mjs",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "smoke": "node scripts/smoke-test.cjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1173.0",

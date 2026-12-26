@@ -1,11 +1,13 @@
-import { checkRateLimit } from '@/lib/security';
+import { checkRateLimit, getClientIp } from '@/lib/security';
 import {
   validateUrlForSsrf,
   getCachedOrFetchPdf,
-  parseByteRange,
-  isBlockedBot,
+  streamPdf,
+  probePdfHead,
   PdfProxyError,
 } from '@/lib/pdf-proxy';
+
+const BUFFER_MAX_BYTES = 20 * 1024 * 1024;
 
 const PDF_CACHE = 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400';
 const MISS_CACHE = 'public, max-age=60, s-maxage=3600, stale-while-revalidate=600';
@@ -13,9 +15,7 @@ const CDN_CACHE = 'public, s-maxage=2592000, stale-while-revalidate=86400';
 const CDN_MISS = 'public, s-maxage=3600, stale-while-revalidate=600';
 
 function clientIp(req) {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) return forwarded.split(',')[0].trim();
-  return req.headers['x-real-ip'] || req.socket?.remoteAddress || 'unknown';
+  return getClientIp(req);
 }
 
 function applyBaseHeaders(res) {
@@ -66,13 +66,11 @@ export async function handlePdfProxy(req, res) {
     return;
   }
 
-  const userAgent = req.headers['user-agent'] || '';
-  if (isBlockedBot(userAgent)) {
-    sendJson(req, res, 403, { error: 'Automated PDF proxy access is not allowed' }, { noStore: true });
+  const rate = await checkRateLimit(`pdf-proxy:${clientIp(req)}`, 180, 60);
+  if (rate.unavailable) {
+    sendJson(req, res, 503, { error: rate.error }, { noStore: true });
     return;
   }
-
-  const rate = await checkRateLimit(`pdf-proxy:${clientIp(req)}`, 180, 60);
   if (!rate.allowed) {
     sendJson(req, res, 429, { error: 'Too many PDF proxy requests' }, { noStore: true });
     return;
@@ -100,37 +98,41 @@ export async function handlePdfProxy(req, res) {
     return;
   }
 
+  let streamDirectly = req.method === 'HEAD' || Boolean(req.headers.range);
+
   try {
+    if (!streamDirectly) {
+      try {
+        const meta = await probePdfHead(decoded);
+        if (meta.length > BUFFER_MAX_BYTES) streamDirectly = true;
+      } catch {
+        // Fall back to the buffered path when the origin does not answer HEAD.
+      }
+    }
+
+    if (streamDirectly) {
+      applyCacheHeaders(res);
+      await streamPdf(decoded, req, res);
+      return;
+    }
+
     const document = await getCachedOrFetchPdf(decoded);
-    const size = document.buffer.length;
-    const range = parseByteRange(req.headers.range, size);
     applyCacheHeaders(res);
-    const headers = {
+    sendBuffer(req, res, 200, document.buffer, {
       'Content-Type': document.kind === 'pdf' ? 'application/pdf' : document.contentType,
       'Accept-Ranges': 'bytes',
       'X-Proxy-Mode': 'BUFFERED',
-    };
-
-    if (range?.unsatisfiable) {
-      applyCacheHeaders(res);
-      res.statusCode = 416;
-      res.setHeader('Content-Range', `bytes */${size}`);
-      res.setHeader('Content-Length', '0');
-      res.end();
-      return;
-    }
-
-    if (range) {
-      const chunk = document.buffer.subarray(range.start, range.end + 1);
-      sendBuffer(req, res, 206, chunk, {
-        ...headers,
-        'Content-Range': `bytes ${range.start}-${range.end}/${size}`,
-      });
-      return;
-    }
-
-    sendBuffer(req, res, 200, document.buffer, headers);
+    });
   } catch (err) {
+    if (err instanceof PdfProxyError && err.status === 413) {
+      try {
+        applyCacheHeaders(res);
+        await streamPdf(decoded, req, res);
+        return;
+      } catch (streamErr) {
+        err = streamErr;
+      }
+    }
     const status = err instanceof PdfProxyError ? err.status : 502;
     const message = status === 404 ? 'PDF not found' : 'Could not fetch PDF from source';
     console.error(`[API Proxy] Failed to fetch ${decoded}:`, err.message);

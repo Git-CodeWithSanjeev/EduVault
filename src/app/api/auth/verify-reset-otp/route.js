@@ -1,15 +1,42 @@
 import { NextResponse } from 'next/server';
 import { redisGet } from '@/lib/redis';
+import {
+  sanitizeEmail,
+  sanitizeInput,
+  timingSafeMatch,
+  enforceAuthRateLimit,
+  getOtpLockState,
+  recordOtpFailure,
+  clearOtpFailures,
+} from '@/lib/security';
+import { readJsonBody } from '@/lib/read-json';
 
 export async function POST(request) {
   try {
-    const body = await request.json();
-    const { email, otp } = body || {};
-    if (!email || !otp) {
+    const rate = await enforceAuthRateLimit(request, 'auth_verify_reset', 10, 60);
+    if (rate.unavailable) {
+      return NextResponse.json({ error: rate.error }, { status: 503 });
+    }
+    if (!rate.allowed) {
+      return NextResponse.json({ error: `Too many verification attempts. Please wait ${rate.resetIn} seconds.` }, { status: 429 });
+    }
+
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+    const { email, otp } = parsed.body;
+    const cleanEmail = sanitizeEmail(email);
+    const cleanOtp = sanitizeInput(otp, 10);
+    if (!cleanEmail || !cleanOtp) {
       return NextResponse.json({ error: 'Email and 6-digit verification code are required' }, { status: 400 });
     }
 
-    const cleanEmail = email.toLowerCase().trim();
+    const lock = await getOtpLockState('reset', cleanEmail);
+    if (lock.locked) {
+      return NextResponse.json({ error: lock.error }, { status: 429 });
+    }
+
     const stored = await redisGet(`reset_otp:${cleanEmail}`);
 
     if (!stored || !stored.otp) {
@@ -19,9 +46,15 @@ export async function POST(request) {
       );
     }
 
-    if (String(stored.otp).trim() !== String(otp).trim()) {
-      return NextResponse.json({ error: 'Invalid verification code. Please check and try again.' }, { status: 400 });
+    if (!timingSafeMatch(String(stored.otp).trim(), cleanOtp)) {
+      const failure = await recordOtpFailure('reset', cleanEmail, `reset_otp:${cleanEmail}`);
+      return NextResponse.json(
+        { error: failure.locked ? failure.error : 'Invalid verification code. Please check and try again.' },
+        { status: failure.locked ? 429 : 400 }
+      );
     }
+
+    await clearOtpFailures('reset', cleanEmail);
 
     return NextResponse.json({
       success: true,
@@ -29,6 +62,6 @@ export async function POST(request) {
     });
   } catch (err) {
     console.error('[Next.js Verify Reset OTP Error]:', err);
-    return NextResponse.json({ error: err.message || 'Failed to verify reset code' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to verify reset code' }, { status: 500 });
   }
 }

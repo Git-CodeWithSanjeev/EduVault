@@ -1,23 +1,19 @@
 import { NextResponse } from 'next/server';
 import { redisGet, redisSet } from '@/lib/redis';
-import { verifyAuthToken } from '@/lib/security';
-
-function getSession(request) {
-  const authHeader = request.headers.get('authorization') || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const payload = verifyAuthToken(token);
-  if (!payload?.email) return null;
-  return payload;
-}
+import { getAuthSession } from '@/lib/session';
+import { readJsonBody } from '@/lib/read-json';
 
 export async function POST(request) {
-  const session = getSession(request);
+  const session = await getAuthSession(request);
   if (!session) {
     return NextResponse.json({ error: 'Sign in to save reading progress.' }, { status: 401 });
   }
   try {
-    const body = await request.json();
-    const { bookId, page, totalPages, percentage } = body || {};
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+    const { bookId, page, totalPages, percentage } = parsed.body;
     if (!bookId) {
       return NextResponse.json({ error: 'Missing bookId' }, { status: 400 });
     }
@@ -31,7 +27,7 @@ export async function POST(request) {
 }
 
 export async function GET(request) {
-  const session = getSession(request);
+  const session = await getAuthSession(request);
   if (!session) {
     return NextResponse.json({ error: 'Sign in to load reading progress.' }, { status: 401 });
   }

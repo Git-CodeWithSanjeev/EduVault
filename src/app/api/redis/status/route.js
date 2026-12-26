@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getRedisStatus } from '@/lib/redis';
+import { ensureRedisReady, getRedisStatus } from '@/lib/redis';
 
 export async function GET() {
-  const status = await getRedisStatus();
+  await ensureRedisReady();
+  const status = getRedisStatus();
   return NextResponse.json({ ready: Boolean(status?.ready) });
 }

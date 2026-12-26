@@ -1,6 +1,15 @@
 import nodemailer from 'nodemailer';
 import fs from 'fs';
 
+export function escapeHtml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Helper to load .env variables if not already in process.env
 function loadEnv() {
   if (fs.existsSync('.env')) {
@@ -97,7 +106,7 @@ export async function sendPasswordResetEmail(toEmail, otp) {
           </h2>
           
           <p style="font-size: 15px; line-height: 1.6; color: #475569; margin-bottom: 24px; text-align: center;">
-            We received a request to reset your password for your EduVault account (<strong>${toEmail}</strong>).
+            We received a request to reset your password for your EduVault account (<strong>${escapeHtml(toEmail)}</strong>).
             Enter the 6-digit verification code below to set a new password:
           </p>
           
@@ -122,8 +131,7 @@ export async function sendPasswordResetEmail(toEmail, otp) {
   `;
 
   if (!transporter) {
-    console.warn(`\n⚠️  [Email Notice] SMTP not configured in .env (add SMTP_USER and SMTP_PASS).`);
-    console.log(`🔑 [Password Reset OTP for ${toEmail}]: ${otp}\n`);
+    console.warn('[Email Notice] SMTP is not configured. Password reset email was not sent.');
     return { sent: false, reason: 'NO_SMTP_CONFIG' };
   }
 
@@ -136,7 +144,7 @@ export async function sendPasswordResetEmail(toEmail, otp) {
       html,
     });
 
-    console.log(`✉️ [Email Sent] Recovery code successfully delivered to ${toEmail} (ID: ${info.messageId})`);
+    console.log(`[Email Sent] Recovery email delivered (ID: ${info.messageId})`);
     return { sent: true, messageId: info.messageId };
   } catch (err) {
     console.error(`❌ [Email Error] Failed to send email to ${toEmail}:`, err.message);
@@ -175,7 +183,7 @@ export async function sendSignupOtpEmail(toEmail, otp, name = '') {
           </h2>
           
           <p style="font-size: 15px; line-height: 1.6; color: #475569; margin-bottom: 24px; text-align: center;">
-            Hi <strong>${displayName}</strong>, thank you for joining EduVault. Please verify your email address (<strong>${toEmail}</strong>) with the 6-digit confirmation code below:
+            Hi <strong>${escapeHtml(displayName)}</strong>, thank you for joining EduVault. Please verify your email address (<strong>${escapeHtml(toEmail)}</strong>) with the 6-digit confirmation code below:
           </p>
           
           <div style="background: #f0fdfa; border: 2px dashed #0d9488; border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 24px;">
@@ -199,8 +207,7 @@ export async function sendSignupOtpEmail(toEmail, otp, name = '') {
   `;
 
   if (!transporter) {
-    console.warn(`\n⚠️  [Email Notice] SMTP not configured in .env (add SMTP_USER and SMTP_PASS).`);
-    console.log(`🔑 [Signup Verification OTP for ${toEmail}]: ${otp}\n`);
+    console.warn('[Email Notice] SMTP is not configured. Signup verification email was not sent.');
     return { sent: false, reason: 'NO_SMTP_CONFIG' };
   }
 
@@ -213,10 +220,46 @@ export async function sendSignupOtpEmail(toEmail, otp, name = '') {
       html,
     });
 
-    console.log(`✉️ [Email Sent] Signup OTP successfully delivered to ${toEmail} (ID: ${info.messageId})`);
+    console.log(`[Email Sent] Signup verification email delivered (ID: ${info.messageId})`);
     return { sent: true, messageId: info.messageId };
   } catch (err) {
     console.error(`❌ [Email Error] Failed to send signup OTP to ${toEmail}:`, err.message);
+    return { sent: false, error: err.message };
+  }
+}
+
+export async function sendOwnerNoticeEmail({ type, fromEmail, title, details }) {
+  const transporter = createEmailTransporter();
+  const toAddress = (process.env.CONTACT_TO || process.env.SMTP_USER || process.env.EMAIL_USER || '').trim();
+  const fromAddress = process.env.EMAIL_FROM || process.env.SMTP_USER || process.env.EMAIL_USER || `"EduVault" <no-reply@eduvault.io>`;
+
+  if (!transporter || !toAddress) {
+    return { sent: false, reason: 'NO_SMTP_CONFIG' };
+  }
+
+  const heading = type === 'copyright' ? 'Copyright / takedown report' : 'Resource contribution';
+  const html = `
+    <div style="font-family: sans-serif; padding: 24px; color: #0f172a;">
+      <h2>${escapeHtml(heading)}</h2>
+      <p><strong>From:</strong> ${escapeHtml(fromEmail)}</p>
+      <p><strong>Title / URL:</strong> ${escapeHtml(title)}</p>
+      <p><strong>Details:</strong></p>
+      <p>${escapeHtml(details).replace(/\n/g, '<br/>')}</p>
+    </div>
+  `;
+
+  try {
+    const info = await transporter.sendMail({
+      from: fromAddress,
+      to: toAddress,
+      replyTo: fromEmail,
+      subject: `[EduVault] ${heading}: ${title}`.slice(0, 140),
+      text: `${heading}\nFrom: ${fromEmail}\nTitle: ${title}\n\n${details}`,
+      html,
+    });
+    return { sent: true, messageId: info.messageId };
+  } catch (err) {
+    console.error('[Email Error] Failed to send owner notice:', err.message);
     return { sent: false, error: err.message };
   }
 }

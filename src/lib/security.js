@@ -1,12 +1,47 @@
 import crypto from 'crypto';
-import { redisRateLimit, getRedisStatus } from './redis.js';
+import { redisRateLimit, getRedisStatus, ensureRedisReady, redisIncrWithExpire, redisGet, redisSet, redisDel } from './redis.js';
 
-// Secret key for signing tokens (derived from environment or secure server fallback)
-const JWT_SECRET = process.env.SESSION_SECRET || process.env.MONGODB_PASSWORD || 'eduvault-secure-auth-secret-key-2026';
-const ADMIN_SECRET = process.env.ADMIN_PASSWORD || 'admin@eduvault123';
+function readRequiredEnv(name) {
+  const value = process.env[name];
+  if (typeof value !== 'string') return '';
+  return value.trim();
+}
 
-// In-memory rate limiting map for fallback when Redis is offline
-const memoryRateLimits = new Map();
+export function getSessionSecret() {
+  return readRequiredEnv('SESSION_SECRET');
+}
+
+export function getAdminUsername() {
+  return readRequiredEnv('ADMIN_USERNAME');
+}
+
+export function getAdminPassword() {
+  return readRequiredEnv('ADMIN_PASSWORD');
+}
+
+export function isAuthConfigured() {
+  return getSessionSecret().length >= 32;
+}
+
+export function isAdminAuthConfigured() {
+  return isAuthConfigured() && Boolean(getAdminUsername()) && Boolean(getAdminPassword());
+}
+
+function requireSessionSecret() {
+  const secret = getSessionSecret();
+  if (!secret || secret.length < 32) {
+    throw new Error('SESSION_SECRET is not configured.');
+  }
+  return secret;
+}
+
+function requireAdminSecret() {
+  const password = getAdminPassword();
+  if (!password) {
+    throw new Error('ADMIN_PASSWORD is not configured.');
+  }
+  return password;
+}
 
 /**
  * Generates a cryptographically secure 6-digit OTP
@@ -34,11 +69,12 @@ export function timingSafeMatch(a, b) {
  * Signs an authentication payload using HMAC-SHA256
  */
 export function signAuthToken(payload, expiresInSeconds = 86400 * 7) {
+  const secret = requireSessionSecret();
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
   const body = Buffer.from(JSON.stringify({ ...payload, exp })).toString('base64url');
   const dataToSign = `${header}.${body}`;
-  const signature = crypto.createHmac('sha256', JWT_SECRET).update(dataToSign).digest('base64url');
+  const signature = crypto.createHmac('sha256', secret).update(dataToSign).digest('base64url');
   return `${dataToSign}.${signature}`;
 }
 
@@ -50,9 +86,12 @@ export function verifyAuthToken(token) {
   const parts = token.split('.');
   if (parts.length !== 3) return null;
 
+  const secret = getSessionSecret();
+  if (!secret || secret.length < 32) return null;
+
   const [header, body, signature] = parts;
   const dataToSign = `${header}.${body}`;
-  const expectedSignature = crypto.createHmac('sha256', JWT_SECRET).update(dataToSign).digest('base64url');
+  const expectedSignature = crypto.createHmac('sha256', secret).update(dataToSign).digest('base64url');
 
   if (!timingSafeMatch(signature, expectedSignature)) {
     return null;
@@ -73,11 +112,13 @@ export function verifyAuthToken(token) {
  * Signs an Admin Session Token
  */
 export function signAdminToken(expiresInSeconds = 86400) {
+  const secret = requireSessionSecret();
+  const adminSecret = requireAdminSecret();
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT', role: 'admin' })).toString('base64url');
   const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
   const body = Buffer.from(JSON.stringify({ role: 'admin', iat: Date.now(), exp })).toString('base64url');
   const dataToSign = `${header}.${body}`;
-  const signature = crypto.createHmac('sha256', `${JWT_SECRET}:${ADMIN_SECRET}`).update(dataToSign).digest('base64url');
+  const signature = crypto.createHmac('sha256', `${secret}:${adminSecret}`).update(dataToSign).digest('base64url');
   return `${dataToSign}.${signature}`;
 }
 
@@ -91,9 +132,13 @@ export function verifyAdminToken(token) {
   const parts = cleanToken.split('.');
   if (parts.length !== 3) return false;
 
+  const secret = getSessionSecret();
+  const adminSecret = getAdminPassword();
+  if (!secret || secret.length < 32 || !adminSecret) return false;
+
   const [header, body, signature] = parts;
   const dataToSign = `${header}.${body}`;
-  const expectedSignature = crypto.createHmac('sha256', `${JWT_SECRET}:${ADMIN_SECRET}`).update(dataToSign).digest('base64url');
+  const expectedSignature = crypto.createHmac('sha256', `${secret}:${adminSecret}`).update(dataToSign).digest('base64url');
 
   if (!timingSafeMatch(signature, expectedSignature)) {
     return false;
@@ -187,11 +232,27 @@ export function validateUrlForSsrf(rawUrl) {
   return { valid: true, parsed };
 }
 
+export function getClientIp(request) {
+  const headers = request?.headers;
+  const forwarded = typeof headers?.get === 'function'
+    ? headers.get('x-forwarded-for')
+    : headers?.['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  const realIp = typeof headers?.get === 'function'
+    ? headers.get('x-real-ip')
+    : headers?.['x-real-ip'];
+  if (typeof realIp === 'string' && realIp.trim()) return realIp.trim();
+  return request?.socket?.remoteAddress || 'unknown';
+}
+
 /**
- * Universal Rate Limiter with Redis & In-Memory fallback
+ * Universal Rate Limiter backed by Redis. Fails closed if Redis is unavailable.
  */
 export async function checkRateLimit(key, limit = 10, windowSecs = 60) {
   try {
+    await ensureRedisReady(800);
     const status = getRedisStatus();
     if (status && status.ready) {
       const result = await redisRateLimit(key, limit, windowSecs);
@@ -205,30 +266,12 @@ export async function checkRateLimit(key, limit = 10, windowSecs = 60) {
     }
   } catch {}
 
-  // In-Memory sliding window fallback
-  const now = Date.now();
-  const entry = memoryRateLimits.get(key) || { count: 0, resetAt: now + windowSecs * 1000 };
-
-  if (now > entry.resetAt) {
-    entry.count = 1;
-    entry.resetAt = now + windowSecs * 1000;
-  } else {
-    entry.count += 1;
-  }
-
-  memoryRateLimits.set(key, entry);
-
-  // Clean memory map if too large
-  if (memoryRateLimits.size > 10000) {
-    for (const [k, v] of memoryRateLimits.entries()) {
-      if (now > v.resetAt) memoryRateLimits.delete(k);
-    }
-  }
-
   return {
-    allowed: entry.count <= limit,
-    remaining: Math.max(0, limit - entry.count),
-    resetIn: Math.ceil((entry.resetAt - now) / 1000),
+    allowed: false,
+    unavailable: true,
+    remaining: 0,
+    resetIn: windowSecs,
+    error: 'Service is temporarily unavailable. Please try again shortly.',
   };
 }
 
@@ -259,67 +302,83 @@ export function maskSecret(str) {
   return `${str.slice(0, 4)}****${str.slice(-4)}`;
 }
 
-// In-memory email cooldown tracking (email -> { lastSent: timestamp, count: number, hourStart: timestamp })
-const emailCooldownMap = new Map();
+const REDIS_AUTH_UNAVAILABLE = 'Authentication is temporarily unavailable. Please try again shortly.';
+
+async function redisAuthReady() {
+  try {
+    await ensureRedisReady(800);
+    return Boolean(getRedisStatus()?.ready);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Enforces per-email OTP cooldown (60 seconds) & hourly quota (max 5/hr)
  */
-export function checkEmailCooldown(rawEmail, cooldownSecs = 60, maxPerHour = 5) {
-  const email = sanitizeEmail(rawEmail);
-  if (!email) return { allowed: false, error: 'Invalid email address' };
-
+function evaluateEmailCooldown(entry, cooldownSecs, maxPerHour) {
   const now = Date.now();
-  const entry = emailCooldownMap.get(email) || { lastSent: 0, count: 0, hourStart: now };
+  const current = entry || { lastSent: 0, count: 0, hourStart: now };
 
-  // Reset hourly window
-  if (now - entry.hourStart > 3600 * 1000) {
-    entry.count = 0;
-    entry.hourStart = now;
+  if (now - current.hourStart > 3600 * 1000) {
+    current.count = 0;
+    current.hourStart = now;
   }
 
-  // 1. Check 60-second consecutive request cooldown
-  const timeSinceLast = Math.floor((now - entry.lastSent) / 1000);
-  if (entry.lastSent > 0 && timeSinceLast < cooldownSecs) {
+  const timeSinceLast = Math.floor((now - current.lastSent) / 1000);
+  if (current.lastSent > 0 && timeSinceLast < cooldownSecs) {
     const waitTime = cooldownSecs - timeSinceLast;
     return {
       allowed: false,
       error: `Please wait ${waitTime}s before requesting another verification code.`,
+      entry: current,
     };
   }
 
-  // 2. Check hourly limit
-  if (entry.count >= maxPerHour) {
-    const remainingMins = Math.ceil((entry.hourStart + 3600 * 1000 - now) / 60000);
+  if (current.count >= maxPerHour) {
+    const remainingMins = Math.ceil((current.hourStart + 3600 * 1000 - now) / 60000);
     return {
       allowed: false,
       error: `Too many verification requests for this email. Please try again in ${remainingMins} minutes.`,
+      entry: current,
     };
   }
 
-  // Record this attempt
-  entry.lastSent = now;
-  entry.count += 1;
-  emailCooldownMap.set(email, entry);
-
-  return { allowed: true, remainingPerHour: maxPerHour - entry.count };
+  current.lastSent = now;
+  current.count += 1;
+  return { allowed: true, remainingPerHour: maxPerHour - current.count, entry: current };
 }
 
-// In-memory failed login tracking (email -> { attempts: number, lockUntil: timestamp })
-const accountLockoutMap = new Map();
+export async function checkEmailCooldown(rawEmail, cooldownSecs = 60, maxPerHour = 5) {
+  const email = sanitizeEmail(rawEmail);
+  if (!email) return { allowed: false, error: 'Invalid email address' };
+
+  const key = `otp_cooldown:${email}`;
+  if (!(await redisAuthReady())) {
+    return { allowed: false, unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
+  }
+
+  try {
+    const stored = await redisGet(key);
+    const result = evaluateEmailCooldown(stored && typeof stored === 'object' ? stored : null, cooldownSecs, maxPerHour);
+    if (result.allowed) {
+      const saved = await redisSet(key, result.entry, 3600);
+      if (!saved) {
+        return { allowed: false, unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
+      }
+    }
+    return { allowed: result.allowed, error: result.error, remainingPerHour: result.remainingPerHour };
+  } catch {
+    return { allowed: false, unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
+  }
+}
 
 /**
  * Checks if account is currently locked due to consecutive failed logins
  */
-export function checkAccountLockout(rawEmail) {
-  const email = sanitizeEmail(rawEmail);
-  if (!email) return { locked: false };
-
+function lockoutResponse(entry) {
   const now = Date.now();
-  const entry = accountLockoutMap.get(email);
-  if (!entry) return { locked: false };
-
-  if (entry.lockUntil && entry.lockUntil > now) {
+  if (entry?.lockUntil && entry.lockUntil > now) {
     const unlockInSecs = Math.ceil((entry.lockUntil - now) / 1000);
     const unlockInMins = Math.ceil(unlockInSecs / 60);
     return {
@@ -328,41 +387,74 @@ export function checkAccountLockout(rawEmail) {
       error: `Account temporarily locked due to 5 consecutive failed login attempts. Please try again in ${unlockInMins} minute(s).`,
     };
   }
+  return { locked: false };
+}
 
-  // If lock expired, reset
-  if (entry.lockUntil && entry.lockUntil <= now) {
-    accountLockoutMap.delete(email);
+export async function checkAccountLockout(rawEmail) {
+  const email = sanitizeEmail(rawEmail);
+  if (!email) return { locked: false };
+
+  if (!(await redisAuthReady())) {
+    return { locked: false, unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
   }
 
-  return { locked: false };
+  const key = `login_fail:${email}`;
+  try {
+    const stored = await redisGet(key);
+    if (stored?.lockUntil && stored.lockUntil <= Date.now()) {
+      await redisDel(key);
+      return { locked: false };
+    }
+    return lockoutResponse(stored);
+  } catch {
+    return { locked: false, unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
+  }
 }
 
 /**
  * Records a failed password attempt and locks account if attempts >= 5
  */
-export function recordFailedLogin(rawEmail, maxAttempts = 5, lockDurationSecs = 900) {
+export async function recordFailedLogin(rawEmail, maxAttempts = 5, lockDurationSecs = 900) {
   const email = sanitizeEmail(rawEmail);
-  if (!email) return;
+  if (!email) return { unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
 
-  const now = Date.now();
-  const entry = accountLockoutMap.get(email) || { attempts: 0, lockUntil: 0 };
-  entry.attempts += 1;
-
-  if (entry.attempts >= maxAttempts) {
-    entry.lockUntil = now + lockDurationSecs * 1000;
+  if (!(await redisAuthReady())) {
+    return { unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
   }
 
-  accountLockoutMap.set(email, entry);
-  return { attempts: entry.attempts, locked: entry.attempts >= maxAttempts };
+  const now = Date.now();
+  const key = `login_fail:${email}`;
+  let entry = { attempts: 0, lockUntil: 0 };
+
+  try {
+    const stored = await redisGet(key);
+    if (stored && typeof stored === 'object') entry = stored;
+    entry.attempts = Number(entry.attempts || 0) + 1;
+    if (entry.attempts >= maxAttempts) {
+      entry.lockUntil = now + lockDurationSecs * 1000;
+    }
+    const saved = await redisSet(key, entry, lockDurationSecs);
+    if (!saved) return { unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
+    return { attempts: entry.attempts, locked: entry.attempts >= maxAttempts };
+  } catch {
+    return { unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
+  }
 }
 
 /**
  * Clears failed login counter upon successful authentication
  */
-export function clearFailedLogins(rawEmail) {
+export async function clearFailedLogins(rawEmail) {
   const email = sanitizeEmail(rawEmail);
-  if (email) {
-    accountLockoutMap.delete(email);
+  if (!email) return { unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
+  if (!(await redisAuthReady())) {
+    return { unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
+  }
+  try {
+    await redisDel(`login_fail:${email}`);
+    return { unavailable: false };
+  } catch {
+    return { unavailable: true, error: REDIS_AUTH_UNAVAILABLE };
   }
 }
 
@@ -449,4 +541,89 @@ export function validatePasswordStrength(password) {
   }
 
   return { valid: true };
+}
+
+const otpAttemptMemory = new Map();
+
+function otpAttemptKey(scope, email) {
+  return `otp_fail:${scope}:${email}`;
+}
+
+export async function getOtpLockState(scope, email, maxAttempts = 5) {
+  const cleanEmail = sanitizeEmail(email);
+  if (!cleanEmail) return { locked: false, attempts: 0 };
+  const key = otpAttemptKey(scope, cleanEmail);
+
+  try {
+    await ensureRedisReady(800);
+    const stored = await redisGet(key);
+    const attempts = Number(stored) || 0;
+    if (attempts >= maxAttempts) {
+      return {
+        locked: true,
+        attempts,
+        error: 'Too many invalid verification attempts. Please request a new code.',
+      };
+    }
+    if (stored !== null && stored !== undefined) {
+      return { locked: false, attempts };
+    }
+  } catch {}
+
+  const memory = otpAttemptMemory.get(key);
+  const attempts = memory?.attempts || 0;
+  if (attempts >= maxAttempts) {
+    return {
+      locked: true,
+      attempts,
+      error: 'Too many invalid verification attempts. Please request a new code.',
+    };
+  }
+  return { locked: false, attempts };
+}
+
+export async function recordOtpFailure(scope, email, otpRedisKey, maxAttempts = 5, lockSecs = 900) {
+  const cleanEmail = sanitizeEmail(email);
+  if (!cleanEmail) return { locked: false, attempts: 0 };
+  const key = otpAttemptKey(scope, cleanEmail);
+  let attempts = 0;
+
+  try {
+    await ensureRedisReady(800);
+    const redisCount = await redisIncrWithExpire(key, lockSecs);
+    if (typeof redisCount === 'number') attempts = redisCount;
+  } catch {}
+
+  if (!attempts) {
+    const memory = otpAttemptMemory.get(key) || { attempts: 0 };
+    memory.attempts += 1;
+    otpAttemptMemory.set(key, memory);
+    attempts = memory.attempts;
+  }
+
+  if (attempts >= maxAttempts) {
+    if (otpRedisKey) {
+      try { await redisDel(otpRedisKey); } catch {}
+    }
+    return {
+      locked: true,
+      attempts,
+      error: 'Too many invalid verification attempts. Please request a new code.',
+    };
+  }
+
+  return { locked: false, attempts };
+}
+
+export async function clearOtpFailures(scope, email) {
+  const cleanEmail = sanitizeEmail(email);
+  if (!cleanEmail) return;
+  const key = otpAttemptKey(scope, cleanEmail);
+  otpAttemptMemory.delete(key);
+  try { await redisDel(key); } catch {}
+}
+
+export async function enforceAuthRateLimit(request, bucket, limit, windowSecs = 60) {
+  const ip = getClientIp(request);
+  return checkRateLimit(`${bucket}:${ip}`, limit, windowSecs);
 }

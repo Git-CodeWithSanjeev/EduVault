@@ -2,6 +2,8 @@ import { VideoTheater } from '@/views/VideoCourse';
 import { findGalleryVideo, getSlimVideos, slimVideo } from '@/lib/catalog-server';
 import { getPlaylistLessons } from '@/data/videos';
 import { getVideoTextbooks } from '@/lib/ncert-video-map';
+import { JsonLd } from '@/components/JsonLd';
+import { breadcrumbJsonLd, courseJsonLd, pageMeta } from '@/lib/seo';
 
 const LEGACY_IDS = {
   'class-12-quantum-mechanics': 'class-12-physics',
@@ -17,11 +19,19 @@ function resolveCourse(id) {
 export async function generateMetadata({ params }) {
   const { id } = await params;
   const course = resolveCourse(id);
-  if (!course) return { title: 'Video Course' };
-  return {
-    title: course.title,
-    description: course.whyHighQuality || course.description || `Watch ${course.title} on EduVault.`,
-  };
+  if (!course) {
+    return pageMeta({
+      title: 'Video Course',
+      path: `/video/${id}`,
+      noIndex: true,
+    });
+  }
+  return pageMeta({
+    title: `${course.title} free`,
+    description: course.whyHighQuality || course.description || `Watch ${course.title} free on EduVault.`,
+    path: `/video/${course.id || id}`,
+    image: course.thumbnail,
+  });
 }
 
 export default async function VideoTheaterRoute({ params }) {
@@ -44,5 +54,17 @@ export default async function VideoTheaterRoute({ params }) {
     .slice(0, 3);
   const fallbackRelated = related.length > 0 ? related : videos.filter((v) => v.id !== slim.id).slice(0, 3);
 
-  return <VideoTheater course={slim} related={fallbackRelated} lessons={lessons} textbooks={getVideoTextbooks(course)} />;
+  return (
+    <>
+      <JsonLd data={courseJsonLd(course, `/video/${course.id || id}`)} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Video courses', path: '/videos' },
+          { name: course.title, path: `/video/${course.id || id}` },
+        ])}
+      />
+      <VideoTheater course={slim} related={fallbackRelated} lessons={lessons} textbooks={getVideoTextbooks(course)} />
+    </>
+  );
 }
