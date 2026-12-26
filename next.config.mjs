@@ -34,6 +34,9 @@ const nextConfig = {
       { source: '/go/:id', destination: '/outbound/:id', permanent: true },
     ];
   },
+  async rewrites() {
+    return [{ source: '/pdf/proxy', destination: '/api/pdf' }];
+  },
 };
 
 export default nextConfig;
