@@ -24,9 +24,8 @@ export default async function ReadRoute({ params, searchParams }) {
   const chapters = getChapterPdfUrls(b).map((ch) => ({
     id: ch.id,
     name: ch.name,
-    pdfUrl: ch.pdfUrl,
-    cloudUrl: ch.cloudUrl,
-    proxyUrl: ch.proxyUrl,
+    pdfUrl: ch.cloudUrl || ch.pdfUrl,
+    cloudUrl: ch.cloudUrl || ch.pdfUrl,
   }));
   const delivery = await getR2Delivery(await headers());
   return (

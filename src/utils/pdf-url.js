@@ -56,10 +56,10 @@ export function proxiedPdfUrl(value) {
   return proxyUrl(originalPdfUrl(value));
 }
 
-/** Prefer the R2 object itself when the bucket allows this site to read it directly. */
+/** Prefer the R2 object itself so normal reading does not stream PDF bytes through Vercel. */
 export function pdfDeliveryUrl(value) {
   const original = originalPdfUrl(value);
-  if (delivery.directR2 && isR2PdfUrl(original)) return original;
+  if (isR2PdfUrl(original)) return original;
   return proxyUrl(original);
 }
 

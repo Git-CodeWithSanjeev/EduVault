@@ -2,9 +2,13 @@ import https from 'https';
 import http from 'http';
 import tls from 'tls';
 import { validateUrlForSsrf as validateSsrf } from '@/lib/security';
+import { LETSENCRYPT_YE_CHAIN } from '@/lib/certs/letsencrypt-ye-chain';
 
 const pdfCache = new Map();
-const CACHE_MAX = 50;
+const missCache = new Map();
+const CACHE_MAX = 40;
+const MISS_TTL_MS = 60 * 60 * 1000;
+const MAX_BYTES = 20 * 1024 * 1024;
 
 const ALLOWED_HOST_SUFFIXES = [
   'r2.dev',
@@ -26,18 +30,30 @@ const ALLOWED_HOST_SUFFIXES = [
   'googleapis.com',
 ];
 
+const BOT_UA = /googlebot|googleother|google-inspectiontool|storebot-google|bingbot|bingpreview|slurp|duckduckbot|baiduspider|yandex(?:bot|images)|facebookexternalhit|twitterbot|linkedinbot|semrush|ahrefs|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|ccbot|amazonbot|applebot|ia_archiver/i;
+
 function trustedCas() {
+  const extras = [LETSENCRYPT_YE_CHAIN];
   try {
     if (typeof tls.getCACertificates === 'function') {
-      return [...tls.getCACertificates('default'), ...tls.getCACertificates('system')];
+      return [...tls.getCACertificates('default'), ...tls.getCACertificates('system'), ...extras];
     }
   } catch {}
-  return undefined;
+  return [...tls.rootCertificates, ...extras];
 }
 
 const trustedCa = trustedCas();
 const httpsAgent = new https.Agent({ keepAlive: true, maxSockets: 16, ...(trustedCa ? { ca: trustedCa } : {}) });
 const httpAgent = new http.Agent({ keepAlive: true, maxSockets: 8 });
+
+export class PdfProxyError extends Error {
+  constructor(message, status = 502, { retryable = false } = {}) {
+    super(message);
+    this.name = 'PdfProxyError';
+    this.status = status;
+    this.retryable = retryable;
+  }
+}
 
 export function validateUrlForSsrf(rawUrl) {
   const result = validateSsrf(rawUrl);
@@ -50,238 +66,254 @@ export function validateUrlForSsrf(rawUrl) {
   return result;
 }
 
+export function isBlockedBot(userAgent = '') {
+  return BOT_UA.test(String(userAgent || ''));
+}
+
 function assertAllowed(url) {
   const check = validateUrlForSsrf(url);
-  if (!check.valid) throw new Error(check.reason);
+  if (!check.valid) throw new PdfProxyError(check.reason, 403);
 }
 
-/** Fetch a URL with retry logic. Retries on ECONNRESET / socket errors. */
-export function fetchUrl(url, attempt = 1, redirectsLeft = 5) {
-  return new Promise((resolve, reject) => {
-    assertAllowed(url);
-    const lib = url.startsWith('https') ? https : http;
-    const parsed = new URL(url);
-
-    const options = {
-      hostname: parsed.hostname,
-      port: parsed.port || (url.startsWith('https') ? 443 : 80),
-      path: parsed.pathname + parsed.search,
-      method: 'GET',
-      timeout: 25000,
-      rejectUnauthorized: true,
-      agent: url.startsWith('https') ? httpsAgent : httpAgent,
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
-        'Accept': 'application/pdf,*/*;q=0.8',
-        'Accept-Encoding': 'identity',
-        'Referer': parsed.origin + '/',
-      },
-    };
-
-    const req = lib.request(options, (res) => {
-      // Follow redirects
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-        const redirectUrl = new URL(res.headers.location, url).toString();
-        res.resume();
-        if (redirectsLeft <= 0) {
-          reject(new Error('Too many redirects'));
-          return;
-        }
-        fetchUrl(redirectUrl, attempt, redirectsLeft - 1).then(resolve).catch(reject);
-        return;
-      }
-
-      if (res.statusCode !== 200) {
-        res.resume();
-        if (res.statusCode === 404 && url.includes('r2.dev/ncert/')) {
-          const filename = url.split('/').pop();
-          if (filename && filename.endsWith('.pdf')) {
-            const fallbackNcert = `https://ncert.nic.in/textbook/pdf/${filename}`;
-            console.log(`[Next.js PDF Proxy] R2 404 for ${filename}. Transparently falling back to NCERT: ${fallbackNcert}`);
-            return fetchUrl(fallbackNcert, attempt).then(resolve).catch(reject);
-          }
-        }
-        reject(new Error(`Upstream returned ${res.statusCode}`));
-        return;
-      }
-
-      // Check for 0-byte or corrupted stubs from R2
-      const rawContentLength = res.headers['content-length'];
-      const parsedLength = rawContentLength !== undefined ? parseInt(rawContentLength, 10) : null;
-      if (parsedLength !== null && parsedLength < 500 && url.includes('r2.dev/ncert/')) {
-        res.resume();
-        const filename = url.split('/').pop();
-        if (filename && filename.endsWith('.pdf')) {
-          const fallbackNcert = `https://ncert.nic.in/textbook/pdf/${filename}`;
-          console.warn(`[Next.js PDF Proxy] R2 returned corrupt/empty (${parsedLength}b) for ${filename}. Transparently falling back to NCERT: ${fallbackNcert}`);
-          return fetchUrl(fallbackNcert, attempt).then(resolve).catch(reject);
-        }
-      }
-
-      const chunks = [];
-      res.on('data', (c) => chunks.push(c));
-      res.on('end', () => {
-        const buffer = Buffer.concat(chunks);
-
-        // Magic bytes verification: Valid PDFs must start with %PDF
-        const isPdfMagic = buffer.length >= 4 && buffer.slice(0, 4).toString('ascii') === '%PDF';
-        if (!isPdfMagic) {
-          if (url.includes('r2.dev/ncert/')) {
-            const filename = url.split('/').pop();
-            if (filename && filename.endsWith('.pdf')) {
-              const fallbackNcert = `https://ncert.nic.in/textbook/pdf/${filename}`;
-              console.warn(`[Next.js PDF Proxy] Non-PDF header received for ${filename}. Falling back to NCERT: ${fallbackNcert}`);
-              return fetchUrl(fallbackNcert, attempt).then(resolve).catch(reject);
-            }
-          }
-          return reject(new Error('Payload received is not a valid PDF document (missing %PDF signature)'));
-        }
-
-        resolve({
-          buffer,
-          contentType: res.headers['content-type'] || 'application/pdf',
-        });
-      });
-      res.on('error', (err) => {
-        if ((err.code === 'ECONNRESET' || err.code === 'ETIMEDOUT') && attempt < 3) {
-          console.warn(`[Proxy] Retry ${attempt}/3 on ${url} — ${err.code}`);
-          fetchUrl(url, attempt + 1).then(resolve).catch(reject);
-        } else {
-          reject(err);
-        }
-      });
-    });
-
-    req.on('timeout', () => {
-      req.destroy();
-      if (attempt < 3) {
-        console.warn(`[Proxy] Timeout retry ${attempt}/3 on ${url}`);
-        fetchUrl(url, attempt + 1).then(resolve).catch(reject);
-      } else {
-        reject(new Error('Request timed out after 3 attempts'));
-      }
-    });
-
-    req.on('error', (err) => {
-      if ((err.code === 'ECONNRESET' || err.code === 'ETIMEDOUT' || err.code === 'ENOTFOUND') && attempt < 3) {
-        console.warn(`[Proxy] Socket error retry ${attempt}/3 on ${url} — ${err.code}`);
-        setTimeout(() => fetchUrl(url, attempt + 1).then(resolve).catch(reject), 500 * attempt);
-      } else {
-        reject(err);
-      }
-    });
-
-    req.end();
-  });
+function isTlsError(err) {
+  const code = err?.code || '';
+  const message = String(err?.message || '');
+  return (
+    code === 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY' ||
+    code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' ||
+    code === 'CERT_HAS_EXPIRED' ||
+    code === 'DEPTH_ZERO_SELF_SIGNED_CERT' ||
+    /unable to get local issuer certificate|certificate/i.test(message)
+  );
 }
 
-export async function getCachedOrFetchPdf(decodedUrl) {
-  if (pdfCache.has(decodedUrl)) {
-    const { buffer, contentType } = pdfCache.get(decodedUrl);
-    pdfCache.delete(decodedUrl);
-    pdfCache.set(decodedUrl, { buffer, contentType });
-    return { buffer, contentType, cached: true };
+function ncertFallbackUrl(url) {
+  if (!url.includes('r2.dev/ncert/')) return '';
+  const filename = url.split('/').pop() || '';
+  if (!filename.endsWith('.pdf')) return '';
+  return `https://ncert.nic.in/textbook/pdf/${filename}`;
+}
+
+function rememberMiss(url, error) {
+  missCache.set(url, { at: Date.now(), error });
+}
+
+function readMiss(url) {
+  const hit = missCache.get(url);
+  if (!hit) return null;
+  if (Date.now() - hit.at > MISS_TTL_MS) {
+    missCache.delete(url);
+    return null;
   }
+  return hit.error;
+}
 
-  const { buffer, contentType } = await fetchUrl(decodedUrl);
+function rememberPdf(url, value) {
   if (pdfCache.size >= CACHE_MAX) {
     const oldestKey = pdfCache.keys().next().value;
     pdfCache.delete(oldestKey);
   }
-  pdfCache.set(decodedUrl, { buffer, contentType });
-  return { buffer, contentType, cached: false };
+  pdfCache.set(url, value);
 }
 
-/**
- * Stream a PDF directly from upstream (forwarding Range headers) for fast TTFB on large files.
- * Follows redirects and transparently falls back from R2 404s to official NCERT PDFs.
- */
-export function fetchPdfStream(url, rangeHeader = null, redirectsLeft = 5) {
+function requestOnce(url, redirectsLeft = 5) {
   return new Promise((resolve, reject) => {
     assertAllowed(url);
     const lib = url.startsWith('https') ? https : http;
     const parsed = new URL(url);
-
-    const headers = {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
-      'Accept': 'application/pdf,*/*;q=0.8',
-      'Accept-Encoding': 'identity',
-      'Referer': parsed.origin + '/',
-    };
-    if (rangeHeader) {
-      headers['Range'] = rangeHeader;
-    }
-
     const req = lib.request({
       hostname: parsed.hostname,
       port: parsed.port || (url.startsWith('https') ? 443 : 80),
       path: parsed.pathname + parsed.search,
       method: 'GET',
-      timeout: 25000,
+      timeout: 20000,
       rejectUnauthorized: true,
       agent: url.startsWith('https') ? httpsAgent : httpAgent,
-      headers,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+        Accept: 'application/pdf,application/xml,text/xml,*/*;q=0.8',
+        'Accept-Encoding': 'identity',
+        Referer: parsed.origin + '/',
+      },
     }, (res) => {
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
-        const nextUrl = new URL(res.headers.location, url).toString();
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        const redirectUrl = new URL(res.headers.location, url).toString();
         res.resume();
-        fetchPdfStream(nextUrl, rangeHeader, redirectsLeft - 1).then(resolve).catch(reject);
-        return;
-      }
-
-      if (res.statusCode === 404 && url.includes('r2.dev/ncert/')) {
-        const filename = url.split('/').pop();
-        if (filename && filename.endsWith('.pdf')) {
-          res.resume();
-          const fallbackNcert = `https://ncert.nic.in/textbook/pdf/${filename}`;
-          fetchPdfStream(fallbackNcert, rangeHeader, redirectsLeft - 1).then(resolve).catch(reject);
+        if (redirectsLeft <= 0) {
+          reject(new PdfProxyError('Too many redirects', 502));
           return;
         }
-      }
-
-      if (res.statusCode !== 200 && res.statusCode !== 206) {
-        res.resume();
-        reject(new Error(`Upstream returned ${res.statusCode}`));
+        requestOnce(redirectUrl, redirectsLeft - 1).then(resolve).catch(reject);
         return;
       }
 
-      const contentType = res.headers['content-type'] || 'application/pdf';
-      if (contentType.toLowerCase().includes('text/html')) {
-        res.resume();
-        reject(new Error('Payload received is not a valid PDF document (HTML returned)'));
-        return;
-      }
-
-      const stream = new ReadableStream({
-        start(controller) {
-          res.on('data', (chunk) => controller.enqueue(new Uint8Array(chunk)));
-          res.on('end', () => controller.close());
-          res.on('error', (err) => controller.error(err));
-        },
-        cancel() {
-          res.destroy();
+      const chunks = [];
+      let received = 0;
+      res.on('data', (chunk) => {
+        received += chunk.length;
+        if (received > MAX_BYTES) {
           req.destroy();
-        },
+          reject(new PdfProxyError('PDF is too large to proxy', 413));
+          return;
+        }
+        chunks.push(chunk);
       });
-
-      resolve({
-        status: res.statusCode,
-        stream,
-        headers: {
-          'Content-Type': contentType.includes('pdf') ? contentType : 'application/pdf',
-          ...(res.headers['content-length'] ? { 'Content-Length': String(res.headers['content-length']) } : {}),
-          ...(res.headers['content-range'] ? { 'Content-Range': String(res.headers['content-range']) } : {}),
-          'Accept-Ranges': res.headers['accept-ranges'] || 'bytes',
-        },
+      res.on('end', () => {
+        resolve({
+          status: res.statusCode || 502,
+          buffer: Buffer.concat(chunks),
+          contentType: res.headers['content-type'] || 'application/octet-stream',
+        });
       });
+      res.on('error', (err) => reject(err));
     });
 
     req.on('timeout', () => {
       req.destroy();
-      reject(new Error('Upstream PDF request timed out'));
+      reject(new PdfProxyError('Upstream PDF request timed out', 504, { retryable: true }));
     });
-
     req.on('error', (err) => reject(err));
     req.end();
   });
+}
+
+async function fetchOnce(url) {
+  try {
+    return await requestOnce(url);
+  } catch (err) {
+    if (err instanceof PdfProxyError) throw err;
+    if (isTlsError(err)) {
+      throw new PdfProxyError('Upstream TLS certificate could not be verified', 502);
+    }
+    if (err.code === 'ECONNRESET' || err.code === 'ETIMEDOUT' || err.code === 'ENOTFOUND') {
+      throw new PdfProxyError(err.message || 'Upstream request failed', 502, { retryable: true });
+    }
+    throw new PdfProxyError(err.message || 'Upstream request failed', 502);
+  }
+}
+
+async function fetchWithRetry(url) {
+  try {
+    return await fetchOnce(url);
+  } catch (err) {
+    if (err?.retryable) {
+      return fetchOnce(url);
+    }
+    throw err;
+  }
+}
+
+function isPdfBuffer(buffer) {
+  return buffer.length >= 4 && buffer.slice(0, 4).toString('ascii') === '%PDF';
+}
+
+function isYoutubeFeed(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === 'youtube.com' || host.endsWith('.youtube.com');
+  } catch {
+    return false;
+  }
+}
+
+async function fetchDocument(url) {
+  const cachedMiss = readMiss(url);
+  if (cachedMiss) throw cachedMiss;
+
+  const upstream = await fetchWithRetry(url);
+  if (upstream.status === 404) {
+    const fallback = ncertFallbackUrl(url);
+    if (fallback) {
+      try {
+        const official = await fetchWithRetry(fallback);
+        if (official.status === 200 && isPdfBuffer(official.buffer)) {
+          return {
+            buffer: official.buffer,
+            contentType: 'application/pdf',
+            kind: 'pdf',
+          };
+        }
+      } catch (err) {
+        const miss = new PdfProxyError('PDF not found', 404);
+        rememberMiss(url, miss);
+        throw miss;
+      }
+    }
+    const miss = new PdfProxyError('PDF not found', 404);
+    rememberMiss(url, miss);
+    throw miss;
+  }
+
+  if (upstream.status !== 200) {
+    throw new PdfProxyError(`Upstream returned ${upstream.status}`, 502);
+  }
+
+  if (isPdfBuffer(upstream.buffer)) {
+    return {
+      buffer: upstream.buffer,
+      contentType: 'application/pdf',
+      kind: 'pdf',
+    };
+  }
+
+  if (isYoutubeFeed(url) && upstream.buffer.length > 0 && !String(upstream.contentType).includes('text/html')) {
+    return {
+      buffer: upstream.buffer,
+      contentType: upstream.contentType.includes('xml') ? upstream.contentType : 'application/xml; charset=utf-8',
+      kind: 'feed',
+    };
+  }
+
+  const fallback = ncertFallbackUrl(url);
+  if (fallback && (upstream.buffer.length < 500 || String(upstream.contentType).includes('text/html'))) {
+    try {
+      const official = await fetchWithRetry(fallback);
+      if (official.status === 200 && isPdfBuffer(official.buffer)) {
+        return {
+          buffer: official.buffer,
+          contentType: 'application/pdf',
+          kind: 'pdf',
+        };
+      }
+    } catch {
+      const miss = new PdfProxyError('PDF not found', 404);
+      rememberMiss(url, miss);
+      throw miss;
+    }
+  }
+
+  throw new PdfProxyError('Payload received is not a valid PDF document', 502);
+}
+
+export async function getCachedOrFetchPdf(decodedUrl) {
+  if (pdfCache.has(decodedUrl)) {
+    const cached = pdfCache.get(decodedUrl);
+    pdfCache.delete(decodedUrl);
+    pdfCache.set(decodedUrl, cached);
+    return { ...cached, cached: true };
+  }
+
+  const document = await fetchDocument(decodedUrl);
+  rememberPdf(decodedUrl, document);
+  return { ...document, cached: false };
+}
+
+export function parseByteRange(rangeHeader, size) {
+  if (!rangeHeader || typeof rangeHeader !== 'string') return null;
+  const match = rangeHeader.trim().match(/^bytes=(\d*)-(\d*)$/i);
+  if (!match) return null;
+  let start = match[1] === '' ? null : Number(match[1]);
+  let end = match[2] === '' ? null : Number(match[2]);
+  if (start === null && end === null) return null;
+  if (start === null) {
+    const suffix = end;
+    if (!Number.isFinite(suffix) || suffix <= 0) return null;
+    start = Math.max(size - suffix, 0);
+    end = size - 1;
+  } else {
+    if (!Number.isFinite(start) || start < 0) return null;
+    if (end === null || !Number.isFinite(end) || end >= size) end = size - 1;
+  }
+  if (start >= size || start > end) return { unsatisfiable: true };
+  return { start, end };
 }
