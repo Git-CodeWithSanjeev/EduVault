@@ -35,7 +35,7 @@ const nextConfig = {
       "img-src 'self' data: blob: https:",
       "font-src 'self' data: https://fonts.gstatic.com",
       "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com https://www.youtube.com https://*.r2.dev https://ncert.nic.in https://assets.openstax.org https://archive.org https://openlibrary.org",
-      "frame-src 'self' https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com",
+      "frame-src 'self' https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://assets.openstax.org https://*.openstax.org",
       "worker-src 'self' blob:",
       "media-src 'self' blob: https:",
       "object-src 'none'",

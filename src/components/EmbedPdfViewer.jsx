@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { pdfDeliveryUrl, proxiedPdfUrl } from '../utils/pdf-url';
+import { pdfDeliveryUrl, probePdfMeta, proxiedPdfUrl } from '../utils/pdf-url';
 
 function nativePdfSrc(url, page) {
   if (!url) return '';
@@ -20,9 +20,9 @@ function parsePdfPageCount(bytes) {
 }
 
 async function probePdfPageCount(url) {
-  const head = await fetch(url, { method: 'HEAD' });
-  const size = Number(head.headers.get('content-length') || 0);
-  if (!head.ok || !size) return 0;
+  const meta = await probePdfMeta(url);
+  const size = meta.length;
+  if (!meta.ok || !size) return 0;
   const spans = [[Math.max(0, size - 196608), size - 1]];
   if (size > 196608) spans.push([0, Math.min(size, 65536) - 1]);
   let best = 0;
@@ -162,7 +162,7 @@ export function EmbedPdfViewer({
   onErrorRef.current = onError;
   initialPageRef.current = initialPage;
 
-  // 1. Load R2 files directly when the bucket allows it; otherwise use the streaming proxy.
+  // 1. Load R2 or OpenStax files directly when the origin allows it; otherwise use the streaming proxy.
   const targetPdfUrl = cloudUrl || url;
   const directSource = targetPdfUrl ? pdfDeliveryUrl(targetPdfUrl) : null;
   const proxySource = targetPdfUrl ? proxiedPdfUrl(targetPdfUrl) : null;
@@ -182,12 +182,10 @@ export function EmbedPdfViewer({
       return undefined;
     }
 
-    fetch(activePdfSource, { method: 'HEAD' })
-      .then(async (res) => {
+    probePdfMeta(activePdfSource)
+      .then(async (meta) => {
         if (cancelled) return;
-        const length = Number(res.headers.get('content-length') || 0);
-        const ranges = String(res.headers.get('accept-ranges') || '').toLowerCase();
-        const native = Boolean(res.ok && length > LARGE_PDF_BYTES && ranges.includes('bytes'));
+        const native = Boolean(meta.ok && meta.length > LARGE_PDF_BYTES && meta.rangeSupported);
         setUseNativeViewer(native);
         if (native) {
           const startPage = Math.max(1, Number(initialPageRef.current) || 1);

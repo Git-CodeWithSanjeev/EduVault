@@ -11,7 +11,7 @@ import { fetchPdfResponse } from '../utils/pdf-url';
 import { useAuth } from '../context/AuthContext';
 import { triggerAuthPrompt } from '../utils/auth-prompt';
 
-/** Downloads a PDF from Cloudflare R2 when allowed, otherwise through the streaming proxy. */
+/** Downloads a PDF from R2 or OpenStax when allowed, otherwise through the streaming proxy. */
 export function DownloadPDFButton({ url, cloudUrl, filename, label, className = 'pdf-btn' }) {
   const [phase, setPhase] = useState('idle');
 

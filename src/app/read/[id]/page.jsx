@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { findBook, slimBook } from '@/lib/catalog-server';
 import { getR2Delivery } from '@/lib/r2-direct';
 import { getChapterPdfUrls } from '@/utils/pdf';
+import { isOpenStaxPdfUrl } from '@/utils/pdf-url';
 import { JsonLd } from '@/components/JsonLd';
 import { bookJsonLd, bookSeoDescription, bookSeoTitle, breadcrumbJsonLd, pageMeta } from '@/lib/seo';
 import { ReaderClient } from './ReaderClient';
@@ -35,6 +36,9 @@ export default async function ReadRoute({ params, searchParams }) {
   return (
     <>
       {delivery.directR2 && <link rel="preconnect" href={new URL(delivery.r2Base).origin} crossOrigin="anonymous" />}
+      {chapters.some((chapter) => isOpenStaxPdfUrl(chapter.pdfUrl)) && (
+        <link rel="preconnect" href="https://assets.openstax.org" crossOrigin="anonymous" />
+      )}
       <JsonLd data={bookJsonLd(b, `/read/${b.id}`)} />
       <JsonLd
         data={breadcrumbJsonLd([

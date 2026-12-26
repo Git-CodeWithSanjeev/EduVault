@@ -40,24 +40,81 @@ export function originalPdfUrl(value) {
   return value;
 }
 
+function hostnameOf(value) {
+  try {
+    return new URL(value).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
 export function isR2PdfUrl(value) {
   const original = originalPdfUrl(value);
   if (!original || !/^https:\/\//i.test(original)) return false;
-  try {
-    return new URL(original).hostname === delivery.r2Host;
-  } catch {
-    return false;
-  }
+  return hostnameOf(original) === delivery.r2Host;
+}
+
+/** OpenStax serves GET/Range with ACAO *, so the reader can fetch the PDF without Vercel. */
+export function isOpenStaxPdfUrl(value) {
+  const original = originalPdfUrl(value);
+  if (!original || !/^https:\/\//i.test(original)) return false;
+  const host = hostnameOf(original);
+  return host === 'openstax.org' || host.endsWith('.openstax.org');
 }
 
 export function proxiedPdfUrl(value) {
   return proxyUrl(originalPdfUrl(value));
 }
 
-/** Prefer the R2 object itself so normal reading does not stream PDF bytes through Vercel. */
+async function cancelBody(res) {
+  try {
+    await res?.body?.cancel?.();
+  } catch {}
+}
+
+/**
+ * Read PDF size without pulling the file through Vercel.
+ * OpenStax rejects CORS HEAD, so fall back to GET and abort the body.
+ */
+export async function probePdfMeta(url, init = {}) {
+  if (!url) return { ok: false, length: 0, rangeSupported: false };
+
+  // OpenStax CORS allows GET/Range but rejects HEAD preflight.
+  if (!isOpenStaxPdfUrl(url)) {
+    try {
+      const head = await fetch(url, { method: 'HEAD', ...init });
+      if (head.ok) {
+        const length = Number(head.headers.get('content-length') || 0);
+        const ranges = String(head.headers.get('accept-ranges') || '').toLowerCase();
+        if (length > 0) {
+          return { ok: true, length, rangeSupported: ranges.includes('bytes') };
+        }
+      }
+    } catch {}
+  }
+
+  const res = await fetch(url, init);
+  const length = Number(res.headers.get('content-length') || 0);
+  const ranges = String(res.headers.get('accept-ranges') || '').toLowerCase();
+  await cancelBody(res);
+
+  let rangeSupported = ranges.includes('bytes');
+  if (res.ok && !rangeSupported) {
+    try {
+      const ranged = await fetch(url, { ...init, headers: { ...(init.headers || {}), Range: 'bytes=0-0' } });
+      rangeSupported = ranged.status === 206;
+      await cancelBody(ranged);
+    } catch {}
+  }
+
+  return { ok: res.ok, length, rangeSupported };
+}
+
+/** Prefer R2 or OpenStax itself so normal reading does not stream PDF bytes through Vercel. */
 export function pdfDeliveryUrl(value) {
   const original = originalPdfUrl(value);
   if (delivery.directR2 && isR2PdfUrl(original)) return original;
+  if (isOpenStaxPdfUrl(original)) return original;
   return proxyUrl(original);
 }
 
