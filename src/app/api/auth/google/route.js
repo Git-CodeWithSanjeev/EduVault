@@ -2,53 +2,68 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase, User } from '@/lib/mongodb';
 import { signAuthToken } from '@/lib/security';
 
-function decodeGoogleJwt(jwt) {
-  try {
-    const parts = jwt.split('.');
-    if (parts.length !== 3) return null;
-    const payloadBase64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const jsonStr = Buffer.from(payloadBase64, 'base64').toString('utf8');
-    return JSON.parse(jsonStr);
-  } catch (e) {
-    return null;
-  }
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '627819986888-a9uamfrp25u162ei4dn6a25fohhoqd2u.apps.googleusercontent.com';
+
+async function profileFromAccessToken(accessToken) {
+  const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    cache: 'no-store',
+  });
+  if (!res.ok) return null;
+  const profile = await res.json();
+  if (!profile?.email) return null;
+  return {
+    email: profile.email,
+    name: profile.name || profile.given_name || profile.email.split('@')[0],
+    avatar: profile.picture || '🎓',
+    googleId: profile.sub || '',
+  };
+}
+
+async function profileFromIdToken(credential) {
+  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`, {
+    cache: 'no-store',
+  });
+  if (!res.ok) return null;
+  const payload = await res.json();
+  if (!payload?.email) return null;
+  if (payload.aud !== GOOGLE_CLIENT_ID) return null;
+  if (payload.email_verified !== 'true' && payload.email_verified !== true) return null;
+  return {
+    email: payload.email,
+    name: payload.name || payload.given_name || payload.email.split('@')[0],
+    avatar: payload.picture || '🎓',
+    googleId: payload.sub || '',
+  };
 }
 
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { credential, email: rawEmail, name: rawName, avatar: rawAvatar, googleId: rawGoogleId } = body || {};
+    const { credential, accessToken } = body || {};
 
-    let email = rawEmail;
-    let name = rawName;
-    let avatar = rawAvatar;
-    let googleId = rawGoogleId;
-
-    if (credential) {
-      const decoded = decodeGoogleJwt(credential);
-      if (decoded && decoded.email) {
-        email = decoded.email;
-        name = decoded.name || decoded.given_name || email.split('@')[0];
-        avatar = decoded.picture || avatar || '🎓';
-        googleId = decoded.sub || googleId;
-      }
+    let profile = null;
+    if (typeof accessToken === 'string' && accessToken.trim()) {
+      profile = await profileFromAccessToken(accessToken.trim());
+    } else if (typeof credential === 'string' && credential.trim()) {
+      profile = await profileFromIdToken(credential.trim());
     }
 
-    if (!email) {
-      return NextResponse.json({ error: 'Valid Google email is required' }, { status: 400 });
+    if (!profile?.email) {
+      return NextResponse.json({ error: 'Valid Google sign-in is required' }, { status: 401 });
     }
 
-    const cleanEmail = email.toLowerCase().trim();
+    const cleanEmail = profile.email.toLowerCase().trim();
     await connectToDatabase();
 
     const user = await User.findOneAndUpdate(
       { email: cleanEmail },
       {
         $set: {
-          name: name || cleanEmail.split('@')[0],
-          avatar: avatar || '🎓',
+          name: profile.name || cleanEmail.split('@')[0],
+          avatar: profile.avatar || '🎓',
           provider: 'google',
-          ...(googleId ? { googleId } : {}),
+          ...(profile.googleId ? { googleId: profile.googleId } : {}),
           lastLogin: new Date(),
         },
         $setOnInsert: {
@@ -88,6 +103,6 @@ export async function POST(request) {
     });
   } catch (err) {
     console.error('[Next.js Google Auth Error]:', err);
-    return NextResponse.json({ error: err.message || 'Google authentication failed' }, { status: 500 });
+    return NextResponse.json({ error: 'Google authentication failed' }, { status: 500 });
   }
 }

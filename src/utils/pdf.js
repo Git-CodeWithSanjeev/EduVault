@@ -3,6 +3,7 @@
  */
 
 import { NCERT_FULL_CHAPTER_NAMES, NCERT_FULL_CHAPTER_COUNTS } from '../data/ncert-catalog.js';
+import { STORED_NCERT_CODE_SET } from '../data/stored-ncert-codes.js';
 import { getEnv } from './env.js';
 import { proxyUrl } from './pdf-url.js';
 
@@ -151,73 +152,80 @@ export const NCERT_CHAPTER_NAMES = {
 };
 
 const CLOUD_R2_BASE = (getEnv('R2_PUBLIC_URL', 'https://pub-54ce43e6ab02460299838f807b567083.r2.dev')).replace(/\/+$/, '');
+const NCERT_PDF_BASE = 'https://ncert.nic.in/textbook/pdf';
 
-/** Generate the list of chapter PDF URLs mapped directly to Cloudflare R2 */
+function ncertCodeFromBook(book) {
+  const match = book?.url ? book.url.match(/\/pdf\/([a-z0-9]+)dd\.zip/i) : null;
+  return match ? match[1].toLowerCase() : (book?.code ? String(book.code).toLowerCase() : '');
+}
+
+function hostedChapterUrls(code, fileName, officialUrl = '') {
+  const stored = Boolean(code && STORED_NCERT_CODE_SET.has(code));
+  const cloudUrl = stored ? `${CLOUD_R2_BASE}/ncert/${code}/${fileName}` : '';
+  const sourceUrl = officialUrl || `${NCERT_PDF_BASE}/${fileName}`;
+  return {
+    pdfUrl: cloudUrl || sourceUrl,
+    cloudUrl,
+  };
+}
+
+/** Generate the list of chapter PDF URLs mapped directly to Cloudflare R2 when hosted. */
 export function getChapterPdfUrls(book) {
   if (!book) return [];
 
-  const R2_BASE = CLOUD_R2_BASE;
+  const code = ncertCodeFromBook(book);
 
   // 1. If book already has real structured chapters
   if (Array.isArray(book.chapters) && book.chapters.length > 0) {
     return book.chapters.map((ch) => {
       const fileName = ch.pdfUrl ? ch.pdfUrl.split('/').pop() : `${ch.id}.pdf`;
-      const cloudUrl = ch.cloudUrl || `${R2_BASE}/ncert/${book.code || ''}/${fileName}`;
+      const hosted = hostedChapterUrls(code || book.code || '', fileName, ch.pdfUrl);
+      const cloudUrl = ch.cloudUrl && STORED_NCERT_CODE_SET.has(code) ? ch.cloudUrl : hosted.cloudUrl;
       return {
         ...ch,
-        pdfUrl: chapterSourceUrl(cloudUrl, ch.pdfUrl),
+        pdfUrl: chapterSourceUrl(cloudUrl, ch.pdfUrl || hosted.pdfUrl),
         cloudUrl,
       };
     });
   }
 
-  // 2. Derive from NCERT code mapped directly to Cloudflare R2
-  if (book.source === 'NCERT' && (book.url || book.code)) {
-    const match = book.url ? book.url.match(/\/pdf\/([a-z0-9]+)dd\.zip/i) : null;
-    const code = match ? match[1].toLowerCase() : (book.code ? book.code.toLowerCase() : null);
+  // 2. Derive from NCERT code. Only stored books get invented R2 URLs.
+  if (book.source === 'NCERT' && (book.url || book.code) && code) {
+    const allCounts = { ...NCERT_FULL_CHAPTER_COUNTS, ...NCERT_CHAPTER_COUNTS };
+    const allNames = { ...NCERT_FULL_CHAPTER_NAMES, ...NCERT_CHAPTER_NAMES };
+    const count = allCounts[code] || (allNames[code]?.length) || 6;
+    const namesList = allNames[code] || [];
+    const prelim = hostedChapterUrls(code, `${code}ps.pdf`);
+    const list = [
+      {
+        id: 'ps',
+        name: '0. Prelims & Index',
+        ...prelim,
+      },
+    ];
 
-    if (code) {
-      const allCounts = { ...NCERT_FULL_CHAPTER_COUNTS, ...NCERT_CHAPTER_COUNTS };
-      const allNames = { ...NCERT_FULL_CHAPTER_NAMES, ...NCERT_CHAPTER_NAMES };
-      const count = allCounts[code] || (allNames[code]?.length) || 6;
-      const namesList = allNames[code] || [];
-      const prelimUrl = `${R2_BASE}/ncert/${code}/${code}ps.pdf`;
-      const list = [
-        {
-          id: 'ps',
-          name: '0. Prelims & Index',
-          pdfUrl: prelimUrl,
-          cloudUrl: prelimUrl,
-        },
-      ];
-
-      for (let i = 1; i <= count; i++) {
-        const numStr = String(i).padStart(2, '0');
-        const chapterTitle = namesList[i - 1] ? `${i}. ${namesList[i - 1]}` : `${i}. Chapter ${i}`;
-        const chapterUrl = `${R2_BASE}/ncert/${code}/${code}${numStr}.pdf`;
-        list.push({
-          id: numStr,
-          name: chapterTitle,
-          pdfUrl: chapterUrl,
-          cloudUrl: chapterUrl,
-        });
-      }
-
-      const answerUrl = `${R2_BASE}/ncert/${code}/${code}an.pdf`;
+    for (let i = 1; i <= count; i++) {
+      const numStr = String(i).padStart(2, '0');
+      const chapterTitle = namesList[i - 1] ? `${i}. ${namesList[i - 1]}` : `${i}. Chapter ${i}`;
       list.push({
-        id: 'an',
-        name: `${count + 1}. Answers & Solutions`,
-        pdfUrl: answerUrl,
-        cloudUrl: answerUrl,
+        id: numStr,
+        name: chapterTitle,
+        ...hostedChapterUrls(code, `${code}${numStr}.pdf`),
       });
-
-      return list;
     }
+
+    list.push({
+      id: 'an',
+      name: `${count + 1}. Answers & Solutions`,
+      ...hostedChapterUrls(code, `${code}an.pdf`),
+    });
+
+    return list;
   }
 
   const fallbackUrl = book.cloudUrl || book.pdfUrl || book.url;
   return [
-    { id: 'full', name: `${book.title} (Full PDF)`, pdfUrl: chapterSourceUrl(book.cloudUrl, fallbackUrl), cloudUrl: book.cloudUrl || fallbackUrl },
+    { id: 'full', name: `${book.title} (Full PDF)`, pdfUrl: chapterSourceUrl(book.cloudUrl, fallbackUrl), cloudUrl: book.cloudUrl || '' },
   ];
 }
 

@@ -84,12 +84,14 @@ export async function handlePdfProxy(req, res) {
     return;
   }
 
-  let decoded;
-  try {
-    decoded = decodeURIComponent(rawUrl);
-  } catch {
-    sendJson(req, res, 400, { error: 'Invalid URL encoding' }, { noStore: true });
-    return;
+  let decoded = rawUrl;
+  if (/%[0-9A-Fa-f]{2}/.test(rawUrl)) {
+    try {
+      decoded = decodeURIComponent(rawUrl);
+    } catch {
+      sendJson(req, res, 400, { error: 'Invalid URL encoding' }, { noStore: true });
+      return;
+    }
   }
 
   const validation = validateUrlForSsrf(decoded);
@@ -132,6 +134,12 @@ export async function handlePdfProxy(req, res) {
     const status = err instanceof PdfProxyError ? err.status : 502;
     const message = status === 404 ? 'PDF not found' : 'Could not fetch PDF from source';
     console.error(`[API Proxy] Failed to fetch ${decoded}:`, err.message);
-    sendJson(req, res, status, { error: message, details: err.message }, { cacheMiss: status === 404 });
+    sendJson(
+      req,
+      res,
+      status,
+      { error: message },
+      status === 404 ? { cacheMiss: true } : { noStore: true }
+    );
   }
 }

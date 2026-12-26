@@ -25,7 +25,7 @@ export default async function ReadRoute({ params, searchParams }) {
     id: ch.id,
     name: ch.name,
     pdfUrl: ch.cloudUrl || ch.pdfUrl,
-    cloudUrl: ch.cloudUrl || ch.pdfUrl,
+    cloudUrl: ch.cloudUrl || '',
   }));
   const delivery = await getR2Delivery(await headers());
   return (
