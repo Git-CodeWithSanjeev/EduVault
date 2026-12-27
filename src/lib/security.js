@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { redisRateLimit, getRedisStatus, ensureRedisReady, redisIncrWithExpire, redisGet, redisSet, redisDel } from './redis.js';
+import { redisRateLimit, getRedisStatus, ensureRedisReady, redisIncrWithExpire, redisGet, redisGetSafe, redisSet, redisDel } from './redis.js';
 
 function readRequiredEnv(name) {
   const value = process.env[name];
@@ -109,50 +109,79 @@ export function verifyAuthToken(token) {
 }
 
 /**
- * Signs an Admin Session Token
+ * Signs an Admin Session Token with unique jti for revocation.
  */
 export function signAdminToken(expiresInSeconds = 86400) {
   const secret = requireSessionSecret();
   const adminSecret = requireAdminSecret();
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT', role: 'admin' })).toString('base64url');
   const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
-  const body = Buffer.from(JSON.stringify({ role: 'admin', iat: Date.now(), exp })).toString('base64url');
+  const jti = crypto.randomUUID();
+  const body = Buffer.from(JSON.stringify({ role: 'admin', jti, iat: Date.now(), exp })).toString('base64url');
   const dataToSign = `${header}.${body}`;
   const signature = crypto.createHmac('sha256', `${secret}:${adminSecret}`).update(dataToSign).digest('base64url');
   return `${dataToSign}.${signature}`;
 }
 
 /**
- * Verifies an Admin Session Token
+ * Verifies an Admin Session Token and returns its decoded payload, or null.
  */
 export function verifyAdminToken(token) {
-  if (!token || typeof token !== 'string') return false;
-  // Strip Bearer prefix if present
+  if (!token || typeof token !== 'string') return null;
   const cleanToken = token.startsWith('Bearer ') ? token.slice(7).trim() : token.trim();
   const parts = cleanToken.split('.');
-  if (parts.length !== 3) return false;
+  if (parts.length !== 3) return null;
 
   const secret = getSessionSecret();
   const adminSecret = getAdminPassword();
-  if (!secret || secret.length < 32 || !adminSecret) return false;
+  if (!secret || secret.length < 32 || !adminSecret) return null;
 
   const [header, body, signature] = parts;
   const dataToSign = `${header}.${body}`;
   const expectedSignature = crypto.createHmac('sha256', `${secret}:${adminSecret}`).update(dataToSign).digest('base64url');
 
   if (!timingSafeMatch(signature, expectedSignature)) {
-    return false;
+    return null;
   }
 
   try {
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf-8'));
-    if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) {
-      return false;
-    }
-    return payload.role === 'admin';
+    if (payload?.role !== 'admin') return null;
+    if (typeof payload.jti !== 'string' || !payload.jti) return null;
+    if (!Number.isFinite(payload.exp) || payload.exp <= Math.floor(Date.now() / 1000)) return null;
+    return payload;
   } catch {
-    return false;
+    return null;
   }
+}
+
+const adminSessionKey = (jti) => `admin_session:${jti}`;
+
+/**
+ * Issues an Admin Session Token and records its jti in Redis.
+ * Returns null when the session cannot be stored.
+ */
+export async function createAdminSession(expiresInSeconds = 86400) {
+  const token = signAdminToken(expiresInSeconds);
+  const payload = verifyAdminToken(token);
+  if (!payload) return null;
+  const stored = await redisSet(adminSessionKey(payload.jti), '1', expiresInSeconds);
+  return stored ? token : null;
+}
+
+/**
+ * Checks whether an admin session jti is still active in Redis.
+ */
+export async function checkAdminSession(jti) {
+  const { unavailable, value } = await redisGetSafe(adminSessionKey(jti));
+  return { unavailable, active: !unavailable && Boolean(value) };
+}
+
+/**
+ * Revokes an admin session by deleting its jti from Redis.
+ */
+export async function revokeAdminSession(jti) {
+  return redisDel(adminSessionKey(jti));
 }
 
 /**

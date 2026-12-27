@@ -90,6 +90,12 @@ function assert(condition, message) {
   );
   assert(youtubeViaPdf.status === 403, `YouTube URL through PDF proxy expected 403, got ${youtubeViaPdf.status}`);
 
+  const adminMe = await request('/api/admin/me');
+  assert(adminMe.status === 401, `unauthenticated admin me expected 401, got ${adminMe.status}`);
+
+  const adminCreds = await request('/api/admin/credentials');
+  assert(adminCreds.status === 401, `unauthenticated admin credentials expected 401, got ${adminCreds.status}`);
+
   const resource = await request('/resource/ncert-fess2');
   assert(resource.status === 200, `resource page expected 200, got ${resource.status}`);
   assert(/<title>[^<]+<\/title>/.test(resource.body), 'resource page missing title');

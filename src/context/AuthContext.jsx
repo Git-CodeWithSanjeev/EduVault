@@ -202,6 +202,9 @@ export function AuthProvider({ children }) {
     return { success: true, requireOtp: true, email: cleanEmail, message: data.message };
   };
 
+  const clearAdminConsoleSession = () =>
+    fetch('/api/admin/logout', { method: 'POST', credentials: 'include', keepalive: true }).catch(() => {});
+
   /** 1.1 Verify Signup OTP & Complete Account Creation */
   const verifyOtp = async (email, otp) => {
     const cleanEmail = (email || pendingEmail || '').trim().toLowerCase();
@@ -222,9 +225,8 @@ export function AuthProvider({ children }) {
       isGoogle: false,
     };
 
-    // Purge admin console tokens to prevent cross-account privilege inheritance
-    sessionStorage.removeItem('eduvault_admin_auth');
-    sessionStorage.removeItem('eduvault_admin_token');
+    // Purge admin console sessions to prevent cross-account privilege inheritance
+    await clearAdminConsoleSession();
 
     syncUser(authUser);
     setPendingEmail('');
@@ -269,9 +271,8 @@ export function AuthProvider({ children }) {
       isGoogle: data.user.provider === 'google',
     };
 
-    // Purge admin console tokens on student login
-    sessionStorage.removeItem('eduvault_admin_auth');
-    sessionStorage.removeItem('eduvault_admin_token');
+    // Purge admin console sessions on student login
+    await clearAdminConsoleSession();
 
     syncUser(authUser);
     return { success: true, user: authUser };
@@ -304,9 +305,8 @@ export function AuthProvider({ children }) {
       provider: data.user?.provider || 'google',
     };
 
-    // Purge admin console tokens on Google auth
-    sessionStorage.removeItem('eduvault_admin_auth');
-    sessionStorage.removeItem('eduvault_admin_token');
+    // Purge admin console sessions on Google auth
+    await clearAdminConsoleSession();
 
     syncUser(authUser);
     return { success: true, user: authUser };
@@ -472,8 +472,7 @@ export function AuthProvider({ children }) {
     sessionStorage.removeItem('eduvault-redirect-after-auth');
     sessionStorage.removeItem('eduvault-login-notice');
     sessionStorage.removeItem('eduvault-pending-email');
-    sessionStorage.removeItem('eduvault_admin_auth');
-    sessionStorage.removeItem('eduvault_admin_token');
+    clearAdminConsoleSession();
     try {
       localStorage.removeItem('eduvault-saved');
       localStorage.removeItem('eduvault-video-saved');

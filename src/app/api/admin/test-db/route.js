@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { requireAdmin } from '@/lib/admin-auth';
 
 export async function POST(request) {
-  const unauthorized = requireAdmin(request);
+  const unauthorized = await requireAdmin(request);
   if (unauthorized) return unauthorized;
 
   const uri = (process.env.MONGODB_URI || '').trim();

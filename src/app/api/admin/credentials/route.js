@@ -44,7 +44,7 @@ function envValue(key) {
 }
 
 export async function GET(request) {
-  const unauthorized = requireAdmin(request);
+  const unauthorized = await requireAdmin(request);
   if (unauthorized) return unauthorized;
 
   try {
@@ -65,7 +65,7 @@ export async function GET(request) {
     let isDbConnected = false;
     try {
       const conn = await connectMongo();
-      isDbConnected = Boolean(conn?.readyState === 1);
+      isDbConnected = Boolean((conn?.connection?.readyState ?? conn?.readyState) === 1);
     } catch {
       isDbConnected = false;
     }
@@ -93,7 +93,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const unauthorized = requireAdmin(request);
+  const unauthorized = await requireAdmin(request);
   if (unauthorized) return unauthorized;
 
   return NextResponse.json(

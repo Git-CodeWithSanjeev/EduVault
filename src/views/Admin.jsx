@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import '../styles/admin.css';
 import '../styles/mobile.css';
 import { Link } from '../utils/router';
@@ -179,18 +179,38 @@ const IconKey = ({ size = 14 }) => (
   </svg>
 );
 
+// Admin API requests authenticate with the HttpOnly admin session cookie
+const adminFetch = (url, options = {}) =>
+  fetch(url, {
+    ...options,
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
+    },
+  });
+
 export function AdminPanel() {
   // Admin Authentication Gate (Safe for SSR & Client Hydration)
   const [isUnlocked, setIsUnlocked] = useState(false);
+  const sessionActiveRef = useRef(false);
+  const logoutRef = useRef(Promise.resolve());
 
   useEffect(() => {
-    try {
-      if (typeof window !== 'undefined' && sessionStorage.getItem('eduvault_admin_auth') === 'true') {
-        setIsUnlocked(true);
-      }
-    } catch {
-      // safe fallback if storage is disabled/inaccessible
-    }
+    let active = true;
+    adminFetch('/api/admin/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.authenticated) {
+          sessionActiveRef.current = true;
+          setIsUnlocked(true);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const [adminUsernameInput, setAdminUsernameInput] = useState('');
@@ -218,7 +238,7 @@ export function AdminPanel() {
     GOOGLE_CLIENT_ID: '',
     NEXT_PUBLIC_GOOGLE_CLIENT_ID: '',
     GOOGLE_CLIENT_SECRET: '',
-    VITE_YOUTUBE_API_KEY: '',
+    YOUTUBE_API_KEY: '',
   });
   const [configured, setConfigured] = useState({});
 
@@ -260,26 +280,11 @@ export function AdminPanel() {
   // Inactivity Auto-Lock Timer (10 minutes = 600 seconds)
   const [inactivityTimer, setInactivityTimer] = useState(600);
 
-  // Helper for authenticated Admin API requests
-  const getAdminHeaders = () => {
-    try {
-      const token = typeof window !== 'undefined' ? (sessionStorage.getItem('eduvault_admin_token') || '') : '';
-      return {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      };
-    } catch {
-      return { 'Content-Type': 'application/json' };
-    }
-  };
-
   const handleLockConsole = (reason = '') => {
-    try {
-      if (typeof window !== 'undefined') {
-        sessionStorage.removeItem('eduvault_admin_auth');
-        sessionStorage.removeItem('eduvault_admin_token');
-      }
-    } catch {}
+    if (sessionActiveRef.current) {
+      sessionActiveRef.current = false;
+      logoutRef.current = adminFetch('/api/admin/logout', { method: 'POST', keepalive: true }).catch(() => {});
+    }
     setIsUnlocked(false);
     setAdminPasswordInput('');
     if (reason && typeof reason === 'string') {
@@ -319,7 +324,7 @@ export function AdminPanel() {
     setLoading(true);
     setSaveError('');
     try {
-      const res = await fetch('/api/admin/credentials', { headers: getAdminHeaders() });
+      const res = await adminFetch('/api/admin/credentials');
       if (res.status === 401) {
         handleLockConsole('Admin session has expired or is unauthorized. Please log in.');
         return;
@@ -341,7 +346,7 @@ export function AdminPanel() {
         GOOGLE_CLIENT_SECRET: statusMap.GOOGLE_CLIENT_SECRET ? 'Configured' : '',
         MONGODB_USERNAME: '',
         MONGODB_PASSWORD: '',
-        VITE_YOUTUBE_API_KEY: statusMap.YOUTUBE_API_KEY ? 'Configured' : '',
+        YOUTUBE_API_KEY: statusMap.YOUTUBE_API_KEY ? 'Configured' : '',
       };
       setConfig((prev) => ({ ...prev, ...nextConfig }));
       if (data.system) setSystemStats(data.system);
@@ -361,7 +366,7 @@ export function AdminPanel() {
       let page = 1;
       let totalPages = 1;
       do {
-        const res = await fetch(`/api/admin/users?page=${page}&limit=100`, { headers: getAdminHeaders() });
+        const res = await adminFetch(`/api/admin/users?page=${page}&limit=100`);
         if (res.status === 401) {
           handleLockConsole('Admin session has expired or is unauthorized. Please log in.');
           return;
@@ -384,7 +389,7 @@ export function AdminPanel() {
   const fetchAnalytics = async () => {
     setAnalyticsLoading(true);
     try {
-      const res = await fetch('/api/admin/analytics', { headers: getAdminHeaders() });
+      const res = await adminFetch('/api/admin/analytics');
       if (res.status === 401) {
         handleLockConsole('Admin session has expired or is unauthorized. Please log in.');
         return;
@@ -415,9 +420,9 @@ export function AdminPanel() {
     setLoginLoading(true);
 
     try {
-      const res = await fetch('/api/admin/login', {
+      await logoutRef.current;
+      const res = await adminFetch('/api/admin/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: adminUsernameInput.trim(),
           password: adminPasswordInput.trim(),
@@ -429,14 +434,7 @@ export function AdminPanel() {
         throw new Error(data.error || 'Invalid Admin ID or Password');
       }
 
-      try {
-        if (typeof window !== 'undefined') {
-          if (data.token) {
-            sessionStorage.setItem('eduvault_admin_token', data.token);
-          }
-          sessionStorage.setItem('eduvault_admin_auth', 'true');
-        }
-      } catch {}
+      sessionActiveRef.current = true;
       setInactivityTimer(600);
       setIsUnlocked(true);
       fetchCredentials();
@@ -467,9 +465,8 @@ export function AdminPanel() {
     setDbTestLoading(true);
     setDbTestResult(null);
     try {
-      const res = await fetch('/api/admin/test-db', {
+      const res = await adminFetch('/api/admin/test-db', {
         method: 'POST',
-        headers: getAdminHeaders(),
         body: JSON.stringify({}),
       });
       const data = await res.json();
@@ -486,9 +483,8 @@ export function AdminPanel() {
     setSmtpTestLoading(true);
     setSmtpTestResult(null);
     try {
-      const res = await fetch('/api/admin/test-email', {
+      const res = await adminFetch('/api/admin/test-email', {
         method: 'POST',
-        headers: getAdminHeaders(),
         body: JSON.stringify({ toEmail: smtpTestEmail.trim() }),
       });
       const data = await res.json();
@@ -505,9 +501,8 @@ export function AdminPanel() {
     setRedisTestLoading(true);
     setRedisTestResult(null);
     try {
-      const res = await fetch('/api/admin/test-redis', {
+      const res = await adminFetch('/api/admin/test-redis', {
         method: 'POST',
-        headers: getAdminHeaders(),
       });
       const data = await res.json();
       setRedisTestResult(data);
@@ -521,9 +516,8 @@ export function AdminPanel() {
   // User Actions: Update Role / Verification
   const handleUpdateUser = async (userId, updates) => {
     try {
-      const res = await fetch(`/api/admin/users/${userId}`, {
+      const res = await adminFetch(`/api/admin/users/${userId}`, {
         method: 'PATCH',
-        headers: getAdminHeaders(),
         body: JSON.stringify(updates),
       });
       if (res.status === 401) {
@@ -553,9 +547,8 @@ export function AdminPanel() {
 
     setResetLoading(true);
     try {
-      const res = await fetch(`/api/admin/users/${resetModalUser.id}`, {
+      const res = await adminFetch(`/api/admin/users/${resetModalUser.id}`, {
         method: 'PATCH',
-        headers: getAdminHeaders(),
         body: JSON.stringify({ newPassword: newPasswordInput.trim() }),
       });
       if (res.status === 401) {
@@ -586,9 +579,8 @@ export function AdminPanel() {
     }
 
     try {
-      const res = await fetch(`/api/admin/users/${userId}`, {
+      const res = await adminFetch(`/api/admin/users/${userId}`, {
         method: 'DELETE',
-        headers: getAdminHeaders(),
       });
       if (res.status === 401) {
         handleLockConsole('Admin session has expired or is unauthorized. Please log in.');
@@ -1783,7 +1775,7 @@ export function AdminPanel() {
                   <div className="admin-input-wrapper">
                     <input
                       type="text"
-                      value={config.VITE_YOUTUBE_API_KEY || 'Not configured'}
+                      value={config.YOUTUBE_API_KEY || 'Not configured'}
                       readOnly
                       placeholder="Configured in host environment"
                     />

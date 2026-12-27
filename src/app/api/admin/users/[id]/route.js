@@ -14,7 +14,7 @@ function parseUserId(id) {
 }
 
 export async function PATCH(request, context) {
-  const unauthorized = requireAdmin(request);
+  const unauthorized = await requireAdmin(request);
   if (unauthorized) return unauthorized;
 
   try {
@@ -76,7 +76,7 @@ export async function PATCH(request, context) {
 }
 
 export async function DELETE(request, context) {
-  const unauthorized = requireAdmin(request);
+  const unauthorized = await requireAdmin(request);
   if (unauthorized) return unauthorized;
 
   try {

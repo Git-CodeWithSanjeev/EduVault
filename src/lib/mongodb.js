@@ -13,7 +13,8 @@ export async function connectToDatabase() {
     return cached.conn;
   }
 
-  if (!MONGODB_URI || MONGODB_URI.includes('<db_password>')) {
+  const uri = process.env.MONGODB_URI || MONGODB_URI;
+  if (!uri || uri.includes('<db_password>')) {
     console.warn('⚠️ MONGODB_URI missing or contains placeholder in .env.');
     return null;
   }
@@ -21,9 +22,13 @@ export async function connectToDatabase() {
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
+      maxPoolSize: 10,
+      minPoolSize: 0,
+      serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 45000,
     };
 
-    cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongooseInstance) => {
+    cached.promise = mongoose.connect(uri, opts).then((mongooseInstance) => {
       console.log('✅ Connected to MongoDB cluster (Database: eduvault)');
       return mongooseInstance;
     }).catch((err) => {

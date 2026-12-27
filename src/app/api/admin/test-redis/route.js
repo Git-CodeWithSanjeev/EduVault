@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/admin-auth';
 import { ensureRedisReady, redisGet, redisSet, redisDel, getRedisStatus } from '@/lib/redis';
 
 export async function POST(request) {
-  const unauthorized = requireAdmin(request);
+  const unauthorized = await requireAdmin(request);
   if (unauthorized) return unauthorized;
 
   const startTime = Date.now();

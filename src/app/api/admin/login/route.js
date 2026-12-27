@@ -1,9 +1,16 @@
 import { NextResponse } from 'next/server';
-import { timingSafeMatch, signAdminToken, isAdminAuthConfigured, getAdminUsername, getAdminPassword, enforceAuthRateLimit } from '@/lib/security';
+import { timingSafeMatch, createAdminSession, isAdminAuthConfigured, getAdminUsername, getAdminPassword, enforceAuthRateLimit } from '@/lib/security';
 import { readJsonBody } from '@/lib/read-json';
+import { attachAdminSessionCookie } from '@/lib/admin-auth';
+import { isSameOriginRequest } from '@/lib/session';
 
 export async function POST(request) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json({ success: false, error: 'Invalid request origin.' }, { status: 403 });
+    }
+
+
     const rateCheck = await enforceAuthRateLimit(request, 'admin_login', 6, 60);
     if (rateCheck.unavailable) {
       return NextResponse.json({ error: rateCheck.error }, { status: 503 });
@@ -34,12 +41,20 @@ export async function POST(request) {
       timingSafeMatch(String(username || '').trim(), expectedUser) &&
       timingSafeMatch(String(password || '').trim(), expectedPass)
     ) {
-      const token = signAdminToken();
-      return NextResponse.json({
-        success: true,
-        message: 'Admin authenticated successfully',
-        token,
-      });
+      const token = await createAdminSession();
+      if (!token) {
+        return NextResponse.json(
+          { success: false, error: 'Authentication is temporarily unavailable. Please try again shortly.' },
+          { status: 503 }
+        );
+      }
+      return attachAdminSessionCookie(
+        NextResponse.json({
+          success: true,
+          message: 'Admin authenticated successfully',
+        }),
+        token
+      );
     }
 
     return NextResponse.json(

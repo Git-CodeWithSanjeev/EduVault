@@ -5,7 +5,7 @@ import { readJsonBody } from '@/lib/read-json';
 import { sanitizeEmail } from '@/lib/security';
 
 export async function POST(request) {
-  const unauthorized = requireAdmin(request);
+  const unauthorized = await requireAdmin(request);
   if (unauthorized) return unauthorized;
 
   const parsed = await readJsonBody(request);
