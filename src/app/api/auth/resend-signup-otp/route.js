@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { redisGet, redisSet } from '@/lib/redis';
-import { connectToDatabase, User } from '@/lib/mongodb';
+import { redisGetSafe, redisSet } from '@/lib/redis';
+import { connectToDatabase, User, isUserUnverified } from '@/lib/mongodb';
 import { sendSignupOtpEmail } from '@/lib/email';
 import {
   sanitizeEmail,
@@ -11,6 +11,8 @@ import {
   clearOtpFailures,
 } from '@/lib/security';
 import { readJsonBody } from '@/lib/read-json';
+
+const GENERIC_RESEND_MESSAGE = 'If a verification code can be sent, it is on its way. Please check your inbox.';
 
 export async function POST(request) {
   try {
@@ -39,19 +41,30 @@ export async function POST(request) {
       return NextResponse.json({ error: cooldown.error }, { status: 429 });
     }
 
-    let pending = await redisGet(`signup_otp:${cleanEmail}`);
+    const pendingResult = await redisGetSafe(`signup_otp:${cleanEmail}`);
+    if (pendingResult.unavailable) {
+      return NextResponse.json({ error: 'Authentication is temporarily unavailable. Please try again shortly.' }, { status: 503 });
+    }
+    let pending = pendingResult.value;
 
     if (!pending) {
       await connectToDatabase();
       const existingUser = await User.findOne({ email: cleanEmail });
-      if (!existingUser || existingUser.isVerified !== false) {
-        return NextResponse.json({ error: 'No pending registration found. Please sign up again.' }, { status: 400 });
+      if (existingUser && isUserUnverified(existingUser)) {
+        pending = {
+          existingUserId: existingUser._id.toString(),
+          email: cleanEmail,
+          name: existingUser.name,
+        };
       }
-      pending = {
-        existingUserId: existingUser._id.toString(),
-        email: cleanEmail,
-        name: existingUser.name,
-      };
+    }
+
+    if (!pending) {
+      await recordEmailSend(cleanEmail);
+      return NextResponse.json({
+        success: true,
+        message: GENERIC_RESEND_MESSAGE,
+      });
     }
 
     const newOtp = generateSecureOtp();
@@ -65,14 +78,14 @@ export async function POST(request) {
     await clearOtpFailures('signup', cleanEmail);
 
     const mail = await sendSignupOtpEmail(cleanEmail, newOtp, pending.name);
+    await recordEmailSend(cleanEmail);
     if (!mail?.sent) {
       return NextResponse.json({ error: 'Could not send the verification email. Please try again shortly.' }, { status: 503 });
     }
-    await recordEmailSend(cleanEmail);
 
     return NextResponse.json({
       success: true,
-      message: `A new 6-digit confirmation code has been sent to ${cleanEmail}.`,
+      message: GENERIC_RESEND_MESSAGE,
     });
   } catch (err) {
     console.error('[Next.js Resend Signup OTP Error]:', err);

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { redisGet } from '@/lib/redis';
+import { redisGetSafe } from '@/lib/redis';
 import {
   sanitizeEmail,
   sanitizeInput,
@@ -40,11 +40,15 @@ export async function POST(request) {
       return NextResponse.json({ error: lock.error }, { status: 429 });
     }
 
-    const stored = await redisGet(`reset_otp:${cleanEmail}`);
+    const storedResult = await redisGetSafe(`reset_otp:${cleanEmail}`);
+    if (storedResult.unavailable) {
+      return NextResponse.json({ error: 'Authentication is temporarily unavailable. Please try again shortly.' }, { status: 503 });
+    }
+    const stored = storedResult.value;
 
     if (!stored || !stored.otp) {
       return NextResponse.json(
-        { error: 'Verification code has expired or was not requested. Please request a new code.' },
+        { error: 'Invalid or expired verification code. Please request a new code.' },
         { status: 400 }
       );
     }

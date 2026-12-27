@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { connectToDatabase, User } from '@/lib/mongodb';
+import { connectToDatabase, User, isUserUnverified } from '@/lib/mongodb';
 import { ensureRedisReady, redisSet } from '@/lib/redis';
 import { sendSignupOtpEmail } from '@/lib/email';
 import {
@@ -15,6 +15,8 @@ import {
   clearOtpFailures,
 } from '@/lib/security';
 import { readJsonBody } from '@/lib/read-json';
+
+const GENERIC_REGISTER_MESSAGE = 'If this email can be used, a verification code has been sent. Please check your inbox.';
 
 export async function POST(request) {
   try {
@@ -31,13 +33,13 @@ export async function POST(request) {
     }
     const body = parsed.body;
     if (checkHoneypot(body)) {
-      return NextResponse.json({ success: true, requireOtp: true, message: 'Verification code sent.' });
+      return NextResponse.json({ success: true, requireOtp: true, message: GENERIC_REGISTER_MESSAGE });
     }
 
     const { name, email, password } = body || {};
     const cleanName = sanitizeInput(name, 60);
     const cleanEmail = sanitizeEmail(email);
-    const cleanPassword = sanitizeInput(password, 128);
+    const cleanPassword = sanitizeInput(String(password || '').trim(), 128);
 
     if (!cleanEmail || !cleanPassword) {
       return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
@@ -61,20 +63,35 @@ export async function POST(request) {
 
     await connectToDatabase();
     const existingUser = await User.findOne({ email: cleanEmail });
-    if (existingUser) {
-      return NextResponse.json({ error: 'Unable to create this account. Please sign in or try a different email.' }, { status: 400 });
+
+    if (existingUser && !isUserUnverified(existingUser)) {
+      await recordEmailSend(cleanEmail);
+      return NextResponse.json({
+        success: true,
+        requireOtp: true,
+        email: cleanEmail,
+        message: GENERIC_REGISTER_MESSAGE,
+      });
     }
 
     const otp = generateSecureOtp();
-    const hashedPassword = await bcrypt.hash(cleanPassword, 10);
+    const hashedPassword = existingUser?.password || (await bcrypt.hash(cleanPassword, 10));
 
-    const pendingData = {
-      name: cleanName,
-      email: cleanEmail,
-      hashedPassword,
-      otp,
-      expiresAt: Date.now() + 600000,
-    };
+    const pendingData = existingUser
+      ? {
+          existingUserId: existingUser._id.toString(),
+          name: existingUser.name,
+          email: cleanEmail,
+          otp,
+          expiresAt: Date.now() + 600000,
+        }
+      : {
+          name: cleanName,
+          email: cleanEmail,
+          hashedPassword,
+          otp,
+          expiresAt: Date.now() + 600000,
+        };
 
     await ensureRedisReady();
     const stored = await redisSet(`signup_otp:${cleanEmail}`, pendingData, 600);
@@ -83,17 +100,17 @@ export async function POST(request) {
     }
     await clearOtpFailures('signup', cleanEmail);
 
-    const mail = await sendSignupOtpEmail(cleanEmail, otp, cleanName);
+    const mail = await sendSignupOtpEmail(cleanEmail, otp, pendingData.name);
+    await recordEmailSend(cleanEmail);
     if (!mail?.sent) {
       return NextResponse.json({ error: 'Could not send the verification email. Please try again shortly.' }, { status: 503 });
     }
-    await recordEmailSend(cleanEmail);
 
     return NextResponse.json({
       success: true,
       requireOtp: true,
       email: cleanEmail,
-      message: `A 6-digit confirmation code has been sent to ${cleanEmail}. Please check your inbox.`,
+      message: GENERIC_REGISTER_MESSAGE,
     });
   } catch (err) {
     console.error('[Next.js Register Error]:', err);

@@ -302,6 +302,25 @@ export function maskSecret(str) {
   return `${str.slice(0, 4)}****${str.slice(-4)}`;
 }
 
+export function maskEmail(email) {
+  const value = String(email || '').trim();
+  const at = value.indexOf('@');
+  if (at < 1) return '***';
+  return `${value[0]}***${value.slice(at)}`;
+}
+
+export function isSafeInternalPath(path) {
+  if (typeof path !== 'string') return false;
+  const value = path.trim();
+  if (!value.startsWith('/')) return false;
+  if (value.startsWith('//') || value.startsWith('/\\') || value.includes('\\')) return false;
+  return true;
+}
+
+export function isSafeBookId(bookId) {
+  return typeof bookId === 'string' && /^[a-zA-Z0-9_-]{1,120}$/.test(bookId);
+}
+
 const REDIS_AUTH_UNAVAILABLE = 'Authentication is temporarily unavailable. Please try again shortly.';
 
 async function redisAuthReady() {

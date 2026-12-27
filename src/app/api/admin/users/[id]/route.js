@@ -4,6 +4,14 @@ import { requireAdmin } from '@/lib/admin-auth';
 import { sanitizeInput, validatePasswordStrength } from '@/lib/security';
 import { connectMongo, User } from '@/lib/mongodb';
 import { readJsonBody } from '@/lib/read-json';
+import mongoose from 'mongoose';
+
+function parseUserId(id) {
+  const value = String(id || '').trim();
+  if (!mongoose.Types.ObjectId.isValid(value)) return null;
+  if (String(new mongoose.Types.ObjectId(value)) !== value) return null;
+  return value;
+}
 
 export async function PATCH(request, context) {
   const unauthorized = requireAdmin(request);
@@ -12,6 +20,10 @@ export async function PATCH(request, context) {
   try {
     const { params } = context;
     const { id } = await params;
+    const userId = parseUserId(id);
+    if (!userId) {
+      return NextResponse.json({ error: 'Invalid user id' }, { status: 400 });
+    }
     const parsed = await readJsonBody(request);
     if (!parsed.ok) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });
@@ -19,7 +31,7 @@ export async function PATCH(request, context) {
     const { role, isVerified, name, newPassword } = parsed.body || {};
 
     await connectMongo();
-    const userDoc = await User.findById(id);
+    const userDoc = await User.findById(userId);
     if (!userDoc) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
@@ -70,8 +82,15 @@ export async function DELETE(request, context) {
   try {
     const { params } = context;
     const { id } = await params;
+    const userId = parseUserId(id);
+    if (!userId) {
+      return NextResponse.json({ error: 'Invalid user id' }, { status: 400 });
+    }
     await connectMongo();
-    await User.findByIdAndDelete(id);
+    const deleted = await User.findByIdAndDelete(userId);
+    if (!deleted) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
 
     return NextResponse.json({ success: true, message: 'User deleted successfully' });
   } catch (err) {

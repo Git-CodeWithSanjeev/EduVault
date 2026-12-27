@@ -7,10 +7,18 @@ import { useRouter, usePathname, useSearchParams, useParams as useNextParams } f
 const AUTH_REDIRECT_KEY = 'eduvault-redirect-after-auth';
 const AUTH_NOTICE_KEY = 'eduvault-login-notice';
 
+export function isSafeInternalPath(path) {
+  if (typeof path !== 'string') return false;
+  const value = path.trim();
+  if (!value.startsWith('/')) return false;
+  if (value.startsWith('//') || value.startsWith('/\\') || value.includes('\\')) return false;
+  return true;
+}
+
 function persistNavState(state) {
   if (!state || typeof window === 'undefined') return;
   try {
-    if (typeof state.from === 'string' && state.from.startsWith('/')) {
+    if (isSafeInternalPath(state.from)) {
       sessionStorage.setItem(AUTH_REDIRECT_KEY, state.from);
     }
     if (typeof state.notice === 'string' && state.notice.trim()) {

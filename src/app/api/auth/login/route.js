@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { connectToDatabase, User } from '@/lib/mongodb';
+import { connectToDatabase, User, isUserUnverified } from '@/lib/mongodb';
 import { redisSet } from '@/lib/redis';
 import { sendSignupOtpEmail } from '@/lib/email';
 import {
@@ -19,6 +19,7 @@ import {
   clearOtpFailures,
 } from '@/lib/security';
 import { readJsonBody } from '@/lib/read-json';
+import { attachSessionCookie, publicUserPayload } from '@/lib/session';
 
 async function sendExistingUserVerificationOtp(user, cleanEmail) {
   try {
@@ -65,7 +66,7 @@ export async function POST(request) {
 
     const { email, password } = body || {};
     const cleanEmail = sanitizeEmail(email);
-    const cleanPassword = sanitizeInput(password, 128);
+    const cleanPassword = sanitizeInput(String(password || '').trim(), 128);
 
     if (!cleanEmail || !cleanPassword) {
       return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
@@ -104,7 +105,7 @@ export async function POST(request) {
       return NextResponse.json({ error: cleared.error }, { status: 503 });
     }
 
-    if (user.isVerified === false) {
+    if (isUserUnverified(user)) {
       await sendExistingUserVerificationOtp(user, cleanEmail);
       return NextResponse.json({ error: 'UNVERIFIED_EMAIL' }, { status: 403 });
     }
@@ -119,24 +120,13 @@ export async function POST(request) {
       tokenVersion: user.tokenVersion || 0,
     });
 
-    return NextResponse.json({
-      success: true,
-      token,
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar || '🎓',
-        bio: user.bio || '',
-        grade: user.grade || 'Student',
-        provider: user.provider || 'email',
-        isVerified: user.isVerified !== false,
-        savedBooks: user.savedBooks || [],
-        joinedDate: user.createdAt
-          ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-          : 'Recently',
-      },
-    });
+    return attachSessionCookie(
+      NextResponse.json({
+        success: true,
+        user: publicUserPayload(user),
+      }),
+      token
+    );
   } catch (err) {
     console.error('[Next.js Login Error]:', err);
     return NextResponse.json({ error: 'Login failed' }, { status: 500 });

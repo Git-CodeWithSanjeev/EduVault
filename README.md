@@ -30,3 +30,15 @@ EduVault indexes official and open-license learning resources. NCERT chapter PDF
 - Do not commit `.env`.
 - Admin secrets are read from host environment variables and cannot be changed over HTTP.
 - There is no Meilisearch, PostgreSQL, Auth.js, or background moderation pipeline in this codebase.
+
+## MongoDB password rotation
+
+A historical MongoDB URI was committed in git history. Rotate the Atlas database user password; do not rewrite git history or force-push.
+
+1. In MongoDB Atlas, open Database Access and edit the EduVault database user.
+2. Set a new password and save.
+3. Update `MONGODB_URI` in the Vercel project environment variables with the new password.
+4. Update local `.env` `MONGODB_URI` with the same new password.
+5. Redeploy production, then confirm email login and registration still connect.
+
+Until those environment values are updated, the app will fail to reach MongoDB.

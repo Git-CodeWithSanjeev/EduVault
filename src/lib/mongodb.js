@@ -54,9 +54,8 @@ const userSchema = new mongoose.Schema({
   bio: { type: String, default: '' },
   grade: { type: String, default: 'Student' },
   role: { type: String, default: 'student' },
-  isVerified: { type: Boolean, default: true },
+  isVerified: { type: Boolean, default: false },
   provider: { type: String, default: 'email' },
-  supabaseId: { type: String, default: '' },
   savedBooks: { type: [String], default: [] },
   googleId: { type: String, default: '' },
   tokenVersion: { type: Number, default: 0 },
@@ -65,3 +64,9 @@ const userSchema = new mongoose.Schema({
 });
 
 export const User = mongoose.models.User || mongoose.model('User', userSchema);
+
+export function isUserUnverified(user) {
+  if (!user || user.isVerified !== false) return false;
+  if (typeof user.$isDefault === 'function' && user.$isDefault('isVerified')) return false;
+  return true;
+}

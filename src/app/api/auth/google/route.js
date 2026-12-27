@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { connectToDatabase, User } from '@/lib/mongodb';
+import { connectToDatabase, User, isUserUnverified } from '@/lib/mongodb';
 import { signAuthToken, isAuthConfigured, enforceAuthRateLimit } from '@/lib/security';
 import { readJsonBody } from '@/lib/read-json';
+import { attachSessionCookie, publicUserPayload } from '@/lib/session';
 
 const GOOGLE_CLIENT_ID = String(
   process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
@@ -27,9 +28,14 @@ async function fetchGoogleJson(url, options = {}) {
 }
 
 async function profileFromAccessToken(accessToken) {
-  const tokenInfo = await fetchGoogleJson(
-    `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
-  );
+  const tokenInfo = await fetchGoogleJson('https://oauth2.googleapis.com/tokeninfo', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: `access_token=${encodeURIComponent(accessToken)}`,
+  });
   if (!tokenInfo.ok || !tokenInfo.payload) {
     return profileError('Google access token is invalid or expired');
   }
@@ -60,9 +66,11 @@ async function profileFromAccessToken(accessToken) {
 }
 
 async function profileFromIdToken(credential) {
-  const tokenInfo = await fetchGoogleJson(
-    `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
-  );
+  const tokenInfo = await fetchGoogleJson('https://oauth2.googleapis.com/tokeninfo', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `id_token=${encodeURIComponent(credential)}`,
+  });
   if (!tokenInfo.ok || !tokenInfo.payload) {
     return profileError('Google ID token is invalid or expired');
   }
@@ -133,7 +141,7 @@ export async function POST(request) {
       if (profile.googleId) user.googleId = profile.googleId;
       user.lastLogin = new Date();
       if (!user.password) user.provider = 'google';
-      if (user.isVerified === false) user.isVerified = true;
+      if (isUserUnverified(user)) user.isVerified = true;
       await user.save();
     } else {
       user = await User.create({
@@ -157,24 +165,13 @@ export async function POST(request) {
       tokenVersion: user.tokenVersion || 0,
     });
 
-    const joinedDate = user.createdAt
-      ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-      : 'Recent';
-
-    return NextResponse.json({
-      success: true,
-      token,
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar,
-        provider: user.provider || 'google',
-        isVerified: user.isVerified !== false,
-        savedBooks: user.savedBooks || [],
-        joinedDate,
-      },
-    });
+    return attachSessionCookie(
+      NextResponse.json({
+        success: true,
+        user: publicUserPayload(user),
+      }),
+      token
+    );
   } catch (err) {
     console.error('[Next.js Google Auth Error]:', err);
     return NextResponse.json({ error: 'Google authentication failed' }, { status: 500 });

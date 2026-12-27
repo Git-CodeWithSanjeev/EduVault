@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { getAuthSession } from '@/lib/session';
+import { getAuthSession, clearSessionCookie } from '@/lib/session';
 import { redisDel, redisDeleteByPrefix } from '@/lib/redis';
 import { enforceAuthRateLimit, sanitizeEmail, sanitizeInput } from '@/lib/security';
 import { readJsonBody } from '@/lib/read-json';
@@ -56,7 +56,9 @@ export async function POST(request) {
       await redisDeleteByPrefix(`progress:${email}:`);
     }
 
-    return NextResponse.json({ success: true, message: 'Your account has been deleted.' });
+    return clearSessionCookie(
+      NextResponse.json({ success: true, message: 'Your account has been deleted.' })
+    );
   } catch (err) {
     console.error('[Delete Account Error]:', err);
     return NextResponse.json({ error: 'Could not delete the account.' }, { status: 500 });

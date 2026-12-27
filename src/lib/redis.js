@@ -294,15 +294,38 @@ function parseStoredValue(raw) {
 }
 
 export async function redisGet(key) {
+  const result = await redisGetSafe(key);
+  return result.unavailable ? null : result.value;
+}
+
+export async function redisGetSafe(key) {
   try {
-    await ensureRedisReady();
+    const ready = await ensureRedisReady();
+    if (!ready && !getRedisStatus()?.ready) {
+      return { unavailable: true, value: null };
+    }
     const raw = await withRedisStore(
       (client) => client.get(key),
       () => restCommand(['GET', key])
     );
+    return { unavailable: false, value: parseStoredValue(raw) };
+  } catch {
+    return { unavailable: true, value: null };
+  }
+}
+
+export async function redisGetDel(key) {
+  try {
+    await ensureRedisReady();
+    const raw = await withRedisStore(
+      (client) => client.getdel(key),
+      () => restCommand(['GETDEL', key])
+    );
     return parseStoredValue(raw);
   } catch {
-    return null;
+    const current = await redisGet(key);
+    if (current != null) await redisDel(key);
+    return current;
   }
 }
 
@@ -450,6 +473,8 @@ export function getRedisStatus() {
 export default {
   getRedisClient,
   redisGet,
+  redisGetSafe,
+  redisGetDel,
   redisSet,
   redisDel,
   redisDeleteByPrefix,

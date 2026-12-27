@@ -8,7 +8,16 @@ export async function GET(request) {
 
   try {
     await connectMongo();
-    const dbUsers = await User.find({}).sort({ createdAt: -1 }).lean();
+    const { searchParams } = new URL(request.url);
+    const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(200, Math.max(1, Number.parseInt(searchParams.get('limit') || '50', 10) || 50));
+    const skip = (page - 1) * limit;
+
+    const [total, dbUsers] = await Promise.all([
+      User.countDocuments({}),
+      User.find({}).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    ]);
+
     const usersList = dbUsers.map((u) => ({
       id: u._id.toString(),
       name: u.name || 'Anonymous User',
@@ -25,6 +34,10 @@ export async function GET(request) {
     return NextResponse.json({
       success: true,
       count: usersList.length,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
       users: usersList,
     });
   } catch (err) {

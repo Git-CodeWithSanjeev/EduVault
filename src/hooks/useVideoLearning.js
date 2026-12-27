@@ -1,14 +1,14 @@
 import { useCallback } from 'react';
 import { useLocalStorage } from './useLocalStorage';
 import { useAuth } from '../context/AuthContext';
+import { authFetch } from '../utils/auth-fetch';
 
 /**
  * Custom hook for video learning progress, bookmarks, likes, saves, and history.
  * Persists data to localStorage with instant UI synchronization.
  */
 export function useVideoLearning() {
-  const { user, isLoggedIn } = useAuth();
-  const token = isLoggedIn ? user?.token : '';
+  const { isLoggedIn } = useAuth();
   const [completedMap, setCompletedMap] = useLocalStorage('eduvault-video-completed', {});
   const [likedVideos, setLikedVideos] = useLocalStorage('eduvault-video-likes', []);
   const [bookmarkedVideos, setBookmarkedVideos] = useLocalStorage('eduvault-video-bookmarks', []);
@@ -61,18 +61,18 @@ export function useVideoLearning() {
     const arr = Array.isArray(savedVideos) ? savedVideos : [];
     const next = arr.includes(videoId) ? arr.filter((id) => id !== videoId) : [...arr, videoId];
     setSavedVideos(next);
-    if (!token) return;
+    if (!isLoggedIn) return;
     let books = [];
     try {
       const stored = JSON.parse(localStorage.getItem('eduvault-saved') || '[]');
       books = Array.isArray(stored) ? stored : [];
     } catch {}
-    fetch('/api/auth/saved', {
+    authFetch('/api/auth/saved', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ savedBooks: [...books, ...next.map((id) => `video:${id}`)] }),
     }).catch(() => {});
-  }, [savedVideos, setSavedVideos, token]);
+  }, [savedVideos, setSavedVideos, isLoggedIn]);
 
   const isInLearningList = (videoId) => learningList.includes(videoId);
   const toggleLearningList = (videoId) => {

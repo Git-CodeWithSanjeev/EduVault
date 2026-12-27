@@ -1,8 +1,14 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 
 const AuthContext = createContext();
 const API_BASE = '';
 const STORAGE_KEY = 'eduvault_auth_user';
+
+function publicStoredUser(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const { token, ...rest } = raw;
+  return rest;
+}
 
 /** Helper to decode base64url Google JWT payload on client */
 export function decodeGoogleCredential(token) {
@@ -35,7 +41,7 @@ export function onAuthStateChanged(callback) {
   const handleStorageEvent = (e) => {
     if (e.key === STORAGE_KEY) {
       try {
-        callback(e.newValue ? JSON.parse(e.newValue) : null);
+        callback(e.newValue ? publicStoredUser(JSON.parse(e.newValue)) : null);
       } catch {
         callback(null);
       }
@@ -48,7 +54,7 @@ export function onAuthStateChanged(callback) {
   // Synchronous immediate invocation with current stored state
   try {
     const current = localStorage.getItem(STORAGE_KEY);
-    callback(current ? JSON.parse(current) : null);
+    callback(current ? publicStoredUser(JSON.parse(current)) : null);
   } catch {
     callback(null);
   }
@@ -62,6 +68,7 @@ export function onAuthStateChanged(callback) {
 export function AuthProvider({ children }) {
   // 1. Start empty so server and first client render match, then restore the session.
   const [user, setUser] = useState(null);
+  const sessionEpochRef = useRef(0);
 
   // 2. isAuthLoading state: true if OAuth redirect/callback is in flight or actively resolving
   const [isAuthLoading, setIsAuthLoading] = useState(false);
@@ -81,28 +88,45 @@ export function AuthProvider({ children }) {
    * and dispatches global event to immediately update navbar and all subscribers.
    */
   const syncUser = (newUserData) => {
+    const storedUser = publicStoredUser(newUserData);
     try {
-      if (newUserData) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newUserData));
+      if (storedUser) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(storedUser));
       } else {
         localStorage.removeItem(STORAGE_KEY);
       }
     } catch (e) {
       console.error('[Auth Storage Sync Error]:', e);
     }
-    setUser(newUserData);
+    sessionEpochRef.current += 1;
+    setUser(storedUser);
     setIsAuthLoading(false);
-    window.dispatchEvent(new CustomEvent('eduvault-auth-change', { detail: newUserData }));
+    window.dispatchEvent(new CustomEvent('eduvault-auth-change', { detail: storedUser }));
   };
 
   // Cross-tab and global in-app instantaneous auth synchronization listener
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setUser(JSON.parse(saved));
+      if (saved) setUser(publicStoredUser(JSON.parse(saved)));
     } catch {
       // ignore storage access errors
     }
+
+    const epoch = sessionEpochRef.current;
+    fetch('/api/auth/me', { credentials: 'include' })
+      .then(async (res) => {
+        if (epoch !== sessionEpochRef.current) return;
+        if (res.status === 401) {
+          syncUser(null);
+          return;
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+        if (epoch !== sessionEpochRef.current) return;
+        if (data?.success && data.user) syncUser(data.user);
+      })
+      .catch(() => {});
 
     const handleAuthChange = (e) => {
       setUser(e.detail ?? null);
@@ -112,7 +136,7 @@ export function AuthProvider({ children }) {
     const handleStorageEvent = (e) => {
       if (e.key === STORAGE_KEY) {
         try {
-          const fresh = e.newValue ? JSON.parse(e.newValue) : null;
+          const fresh = e.newValue ? publicStoredUser(JSON.parse(e.newValue)) : null;
           setUser(fresh);
           setIsAuthLoading(false);
         } catch {
@@ -194,7 +218,6 @@ export function AuthProvider({ children }) {
 
     const authUser = {
       ...data.user,
-      token: data.token || '',
       isVerified: data.user?.isVerified !== false,
       isGoogle: false,
     };
@@ -242,7 +265,6 @@ export function AuthProvider({ children }) {
 
     const authUser = {
       ...data.user,
-      token: data.token || '',
       isVerified: data.user?.isVerified !== false,
       isGoogle: data.user.provider === 'google',
     };
@@ -277,7 +299,6 @@ export function AuthProvider({ children }) {
 
     const authUser = {
       ...data.user,
-      token: data.token || '',
       isVerified: data.user?.isVerified !== false,
       isGoogle: (data.user?.provider || 'google') === 'google',
       provider: data.user?.provider || 'google',
@@ -293,12 +314,11 @@ export function AuthProvider({ children }) {
 
   /** Helper to safely send auth POST requests with JSON validation & multi-host retry */
   const sendAuthRequest = async (endpoint, payload) => {
-    const token = user?.token || '';
     const res = await fetch(endpoint, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(payload),
     });
@@ -380,9 +400,6 @@ export function AuthProvider({ children }) {
       currentPassword,
       newPassword,
     });
-    if (data?.token) {
-      syncUser({ ...user, token: data.token });
-    }
     return data;
   };
 
@@ -392,12 +409,11 @@ export function AuthProvider({ children }) {
       throw new Error('You must be logged in to update your profile.');
     }
 
-    const token = user?.token || '';
     const res = await fetch(`${API_BASE}/api/auth/update-profile`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({ email: user.email, name, avatar, bio, grade }),
     });
@@ -423,7 +439,6 @@ export function AuthProvider({ children }) {
       avatar: avatar || user.avatar,
       bio: typeof bio === 'string' ? bio : user.bio,
       grade: typeof grade === 'string' ? grade : user.grade,
-      token: user.token,
     };
 
     syncUser(updatedUser);
@@ -431,14 +446,14 @@ export function AuthProvider({ children }) {
   };
 
   const deleteAccount = async ({ password = '', confirmation = '' } = {}) => {
-    if (!user?.token) {
+    if (!user?.email) {
       throw new Error('You must be logged in to delete your account.');
     }
     const res = await fetch('/api/auth/delete-account', {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${user.token}`,
       },
       body: JSON.stringify({ password, confirmation }),
     });
@@ -452,6 +467,7 @@ export function AuthProvider({ children }) {
 
   /** 9. Logout */
   const logout = () => {
+    fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
     syncUser(null);
     sessionStorage.removeItem('eduvault-redirect-after-auth');
     sessionStorage.removeItem('eduvault-login-notice');
@@ -487,7 +503,7 @@ export function AuthProvider({ children }) {
         updateProfile,
         deleteAccount,
         logout,
-      }), [user, isAuthLoading, pendingEmail, user?.token]);
+      }), [user, isAuthLoading, pendingEmail]);
 
   return (
     <AuthContext.Provider value={contextValue}>

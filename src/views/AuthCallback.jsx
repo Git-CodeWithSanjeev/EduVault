@@ -3,7 +3,7 @@
 import '../styles/auth.css';
 import '../styles/mobile.css';
 import React, { useEffect, useState } from 'react';
-import { useNavigate, Link } from '../utils/router';
+import { useNavigate, Link, isSafeInternalPath } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 
 export function AuthCallback() {
@@ -22,7 +22,8 @@ export function AuthCallback() {
       try {
         // 1. If user is already authenticated, redirect immediately
         if (isLoggedIn && user) {
-          const dest = sessionStorage.getItem('eduvault-redirect-after-auth') || '/';
+          const storedDest = sessionStorage.getItem('eduvault-redirect-after-auth') || '/';
+          const dest = isSafeInternalPath(storedDest) ? storedDest : '/';
           sessionStorage.removeItem('eduvault-redirect-after-auth');
           navigate(dest, { replace: true });
           return;
@@ -54,15 +55,15 @@ export function AuthCallback() {
             accessToken,
           });
         } else {
-          // Check if session was already set in localStorage
-          const stored = localStorage.getItem('eduvault_auth_user');
-          if (!stored) {
+          const me = await fetch('/api/auth/me', { credentials: 'include' });
+          if (!me.ok) {
             navigate('/login', { replace: true, state: { notice: 'No active Google session found. Please sign in below.' } });
             return;
           }
         }
 
-        const dest = sessionStorage.getItem('eduvault-redirect-after-auth') || '/';
+        const storedDest = sessionStorage.getItem('eduvault-redirect-after-auth') || '/';
+        const dest = isSafeInternalPath(storedDest) ? storedDest : '/';
         sessionStorage.removeItem('eduvault-redirect-after-auth');
         navigate(dest, { replace: true });
       } catch (err) {

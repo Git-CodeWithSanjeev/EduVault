@@ -132,9 +132,9 @@ export function Home({ books: items = [], videos: educationalGalleryData = [], s
     } catch (_) { }
 
     // Hydrate cloud PDF progress for signed-in users
-    if (isLoggedIn && user?.token && activeBookId) {
+    if (isLoggedIn && activeBookId) {
       fetch(`/api/pdf/progress?bookId=${encodeURIComponent(activeBookId)}`, {
-        headers: { Authorization: `Bearer ${user.token}` },
+        credentials: 'include',
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {

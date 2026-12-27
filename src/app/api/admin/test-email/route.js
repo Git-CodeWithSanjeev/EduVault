@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
 import { createEmailTransporter, escapeHtml } from '@/lib/email';
 import { readJsonBody } from '@/lib/read-json';
+import { sanitizeEmail } from '@/lib/security';
 
 export async function POST(request) {
   const unauthorized = requireAdmin(request);
@@ -11,12 +12,14 @@ export async function POST(request) {
   if (!parsed.ok) {
     return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
   }
-  const { toEmail, from } = parsed.body || {};
-  const targetEmail = String(toEmail || '').trim();
+  const { toEmail } = parsed.body || {};
+  const targetEmail = sanitizeEmail(toEmail);
 
   if (!targetEmail) {
     return NextResponse.json({ success: false, error: 'Destination test email is required' }, { status: 400 });
   }
+
+  const fromAddress = process.env.EMAIL_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
 
   const startTime = Date.now();
   try {
@@ -28,7 +31,7 @@ export async function POST(request) {
     await transporter.verify();
 
     const info = await transporter.sendMail({
-      from: from || process.env.EMAIL_FROM || `"EduVault Admin" <${process.env.SMTP_USER}>`,
+      from: fromAddress || `"EduVault Admin" <${process.env.SMTP_USER}>`,
       to: targetEmail,
       subject: `EduVault Admin SMTP Diagnostic Test (${new Date().toLocaleTimeString()})`,
       text: `This is a live test email sent from your EduVault Admin Panel.\n\nTimestamp: ${new Date().toISOString()}\nStatus: Operational`,

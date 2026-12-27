@@ -39,6 +39,7 @@ export async function POST(request) {
     const canReset = Boolean(user && user.password);
 
     if (!canReset) {
+      await recordEmailSend(cleanEmail);
       return NextResponse.json({
         success: true,
         message: GENERIC_RESET_MESSAGE,

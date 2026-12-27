@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import fs from 'fs';
+import { maskEmail } from './security.js';
 
 export function escapeHtml(value) {
   return String(value || '')
@@ -19,7 +20,10 @@ function loadEnv() {
         const trimmed = line.trim();
         if (trimmed && !trimmed.startsWith('#') && trimmed.includes('=')) {
           const [key, ...vals] = trimmed.split('=');
-          process.env[key.trim()] = vals.join('=').trim();
+          const envKey = key.trim();
+          if (!process.env[envKey]) {
+            process.env[envKey] = vals.join('=').trim();
+          }
         }
       }
     } catch (e) {}
@@ -147,7 +151,7 @@ export async function sendPasswordResetEmail(toEmail, otp) {
     console.log(`[Email Sent] Recovery email delivered (ID: ${info.messageId})`);
     return { sent: true, messageId: info.messageId };
   } catch (err) {
-    console.error(`❌ [Email Error] Failed to send email to ${toEmail}:`, err.message);
+    console.error(`❌ [Email Error] Failed to send email to ${maskEmail(toEmail)}:`, err.message);
     return { sent: false, error: err.message };
   }
 }
@@ -223,7 +227,7 @@ export async function sendSignupOtpEmail(toEmail, otp, name = '') {
     console.log(`[Email Sent] Signup verification email delivered (ID: ${info.messageId})`);
     return { sent: true, messageId: info.messageId };
   } catch (err) {
-    console.error(`❌ [Email Error] Failed to send signup OTP to ${toEmail}:`, err.message);
+    console.error(`❌ [Email Error] Failed to send signup OTP to ${maskEmail(toEmail)}:`, err.message);
     return { sent: false, error: err.message };
   }
 }

@@ -31,7 +31,14 @@ export async function GET(request) {
     if (!upstream.ok) {
       return NextResponse.json({ error: 'Could not load playlist feed' }, { status: 502 });
     }
+    const contentType = String(upstream.headers.get('content-type') || '').toLowerCase();
+    if (contentType && !contentType.includes('xml')) {
+      return NextResponse.json({ error: 'Could not load playlist feed' }, { status: 502 });
+    }
     const xml = await upstream.text();
+    if (xml.length > 512 * 1024) {
+      return NextResponse.json({ error: 'Could not load playlist feed' }, { status: 502 });
+    }
     return new NextResponse(xml, {
       status: 200,
       headers: {

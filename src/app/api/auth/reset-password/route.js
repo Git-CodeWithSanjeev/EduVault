@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { connectToDatabase, User } from '@/lib/mongodb';
-import { redisGet, redisDel } from '@/lib/redis';
+import { redisGetSafe, redisGetDel } from '@/lib/redis';
 import {
   sanitizeEmail,
   sanitizeInput,
@@ -29,11 +29,12 @@ export async function POST(request) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
     const { email, otp, newPassword } = parsed.body;
-    if (!email || !otp || !newPassword) {
+    const cleanPassword = sanitizeInput(String(newPassword || '').trim(), 128);
+    if (!email || !otp || !cleanPassword) {
       return NextResponse.json({ error: 'Email, verification code, and new password are required' }, { status: 400 });
     }
 
-    const pwValidation = validatePasswordStrength(newPassword);
+    const pwValidation = validatePasswordStrength(cleanPassword);
     if (!pwValidation.valid) {
       return NextResponse.json({ error: pwValidation.error }, { status: 400 });
     }
@@ -52,7 +53,11 @@ export async function POST(request) {
       return NextResponse.json({ error: lock.error }, { status: 429 });
     }
 
-    const stored = await redisGet(`reset_otp:${cleanEmail}`);
+    const storedResult = await redisGetSafe(`reset_otp:${cleanEmail}`);
+    if (storedResult.unavailable) {
+      return NextResponse.json({ error: 'Authentication is temporarily unavailable. Please try again shortly.' }, { status: 503 });
+    }
+    const stored = storedResult.value;
 
     if (!stored || !stored.otp) {
       return NextResponse.json({ error: 'Verification session expired. Please request a new code.' }, { status: 400 });
@@ -77,12 +82,15 @@ export async function POST(request) {
       return NextResponse.json({ error: 'User account not found.' }, { status: 404 });
     }
 
-    user.password = await bcrypt.hash(newPassword, 10);
+    const consumed = await redisGetDel(`reset_otp:${cleanEmail}`);
+    if (!consumed?.otp || !timingSafeMatch(String(consumed.otp).trim(), cleanOtp)) {
+      return NextResponse.json({ error: 'Verification session expired. Please request a new code.' }, { status: 400 });
+    }
+
+    user.password = await bcrypt.hash(cleanPassword, 10);
     user.provider = 'email';
     user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
-
-    await redisDel(`reset_otp:${cleanEmail}`);
 
     return NextResponse.json({
       success: true,

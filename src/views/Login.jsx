@@ -3,7 +3,7 @@
 import '../styles/auth.css';
 import '../styles/mobile.css';
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from '../utils/router';
+import { useNavigate, Link, isSafeInternalPath } from '../utils/router';
 import { useAuth } from '../context/AuthContext';
 import { PasswordInput, AuthAlert, GoogleAuthButton, AuthDivider } from '../components/FormElements';
 import { isValidEmail } from '../utils/validation';
@@ -20,7 +20,7 @@ export function Login() {
     try {
       const storedFrom = sessionStorage.getItem('eduvault-redirect-after-auth');
       const storedNotice = sessionStorage.getItem('eduvault-login-notice');
-      if (storedFrom && storedFrom.startsWith('/')) setFrom(storedFrom);
+      if (isSafeInternalPath(storedFrom)) setFrom(storedFrom);
       if (storedNotice) setRedirectNotice(storedNotice);
     } catch {}
   }, []);

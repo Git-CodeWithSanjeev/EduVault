@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getAuthSession } from '@/lib/session';
+import { getAuthSession, publicUserPayload } from '@/lib/session';
 import { readJsonBody } from '@/lib/read-json';
+import { enforceAuthRateLimit } from '@/lib/security';
 
 const AVATAR_HOSTS = new Set(['lh3.googleusercontent.com', 'api.dicebear.com']);
 
@@ -23,6 +24,13 @@ function cleanAvatar(value) {
 
 export async function POST(request) {
   try {
+    const rate = await enforceAuthRateLimit(request, 'auth_update_profile', 30, 60);
+    if (rate.unavailable) {
+      return NextResponse.json({ success: false, error: rate.error }, { status: 503 });
+    }
+    if (!rate.allowed) {
+      return NextResponse.json({ success: false, error: `Too many profile updates. Please wait ${rate.resetIn} seconds.` }, { status: 429 });
+    }
     const session = await getAuthSession(request);
     if (!session?.email) {
       return NextResponse.json({ success: false, error: 'Sign in to update your profile.' }, { status: 401 });
@@ -56,20 +64,7 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       message: 'Profile updated successfully.',
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar,
-        bio: user.bio || '',
-        grade: user.grade || 'Student',
-        provider: user.provider || 'email',
-        isVerified: user.isVerified !== false,
-        savedBooks: user.savedBooks || [],
-        joinedDate: user.createdAt
-          ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-          : 'Recently',
-      },
+      user: publicUserPayload(user),
     });
   } catch (err) {
     console.error('[Next.js Update Profile Error]:', err);

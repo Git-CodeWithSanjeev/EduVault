@@ -42,6 +42,46 @@ async function probePdfPageCount(url) {
  */
 let embedPdfScriptPromise = null;
 
+function embedPdfScriptSources() {
+  const remoteBase = String(process.env.NEXT_PUBLIC_R2_PUBLIC_URL || '').replace(/\/+$/, '');
+  const sources = [];
+  if (remoteBase) sources.push(`${remoteBase}/vendor/embedpdf/embedpdf.js`);
+  sources.push('/vendor/embedpdf/embedpdf.js');
+  return sources;
+}
+
+function waitForEmbedPdfElement() {
+  return new Promise((resolve) => {
+    let attempts = 0;
+    const interval = setInterval(() => {
+      attempts++;
+      if (window.customElements && window.customElements.get('embedpdf-viewer')) {
+        clearInterval(interval);
+        resolve();
+      } else if (attempts > 100) {
+        clearInterval(interval);
+        resolve();
+      }
+    }, 50);
+  });
+}
+
+function loadEmbedPdfFrom(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.src = src;
+    script.setAttribute('data-embedpdf-loader', 'true');
+    if (/^https?:/i.test(src)) script.crossOrigin = 'anonymous';
+    script.onload = () => waitForEmbedPdfElement().then(resolve);
+    script.onerror = (err) => {
+      script.remove();
+      reject(err);
+    };
+    document.head.appendChild(script);
+  });
+}
+
 export function loadEmbedPdfScript() {
   if (typeof window === 'undefined') return Promise.resolve();
 
@@ -51,51 +91,27 @@ export function loadEmbedPdfScript() {
   }
 
   if (!embedPdfScriptPromise) {
-    embedPdfScriptPromise = new Promise((resolve, reject) => {
-      // Check if tag already exists in DOM
+    embedPdfScriptPromise = (async () => {
       const existing = document.querySelector('script[data-embedpdf-loader]');
       if (existing) {
-        let attempts = 0;
-        const interval = setInterval(() => {
-          attempts++;
-          if (window.customElements && window.customElements.get('embedpdf-viewer')) {
-            clearInterval(interval);
-            resolve();
-          } else if (attempts > 100) {
-            clearInterval(interval);
-            resolve(); // proceed anyway
-          }
-        }, 50);
+        await waitForEmbedPdfElement();
         return;
       }
 
-      const script = document.createElement('script');
-      script.type = 'module';
-      script.src = '/vendor/embedpdf/embedpdf.js';
-      script.setAttribute('data-embedpdf-loader', 'true');
-
-      script.onload = () => {
-        let attempts = 0;
-        const interval = setInterval(() => {
-          attempts++;
-          if (window.customElements && window.customElements.get('embedpdf-viewer')) {
-            clearInterval(interval);
-            resolve();
-          } else if (attempts > 60) {
-            clearInterval(interval);
-            resolve();
-          }
-        }, 50);
-      };
-
-      script.onerror = (err) => {
-        console.warn('[EmbedPDF] Failed to load WASM script:', err);
-        embedPdfScriptPromise = null;
-        reject(err);
-      };
-
-      document.head.appendChild(script);
-    });
+      const sources = embedPdfScriptSources();
+      let lastError = null;
+      for (const src of sources) {
+        try {
+          await loadEmbedPdfFrom(src);
+          return;
+        } catch (err) {
+          lastError = err;
+          console.warn('[EmbedPDF] Failed to load viewer script from', src);
+        }
+      }
+      embedPdfScriptPromise = null;
+      throw lastError || new Error('EmbedPDF script could not be loaded');
+    })();
   }
 
   return embedPdfScriptPromise;

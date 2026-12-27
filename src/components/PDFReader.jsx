@@ -9,6 +9,7 @@ import { hasAccessiblePdf } from '../lib/catalog';
 import { EmbedPdfViewer } from './EmbedPdfViewer';
 import { fetchPdfResponse } from '../utils/pdf-url';
 import { useAuth } from '../context/AuthContext';
+import { authFetch } from '../utils/auth-fetch';
 import { triggerAuthPrompt } from '../utils/auth-prompt';
 
 /** Downloads a PDF from R2 or OpenStax when allowed, otherwise through the streaming proxy. */
@@ -137,7 +138,7 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
     try {
       if (typeof window === 'undefined') return false;
       const saved = JSON.parse(localStorage.getItem('eduvault_auth_user') || 'null');
-      return Boolean(saved?.token);
+      return Boolean(saved?.email);
     } catch (_) {
       return false;
     }
@@ -146,16 +147,16 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
   const [progressReady, setProgressReady] = useState(() => !remoteHydrationPendingRef.current);
 
   const queueProgressSync = useCallback((payload) => {
-    if (!isLoggedIn || !user?.token || !payload?.bookId) return;
+    if (!isLoggedIn || !payload?.bookId) return;
     if (progressSyncTimer.current) clearTimeout(progressSyncTimer.current);
     progressSyncTimer.current = setTimeout(() => {
-      fetch('/api/pdf/progress', {
+      authFetch('/api/pdf/progress', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       }).catch(() => { });
     }, 700);
-  }, [isLoggedIn, user?.token]);
+  }, [isLoggedIn]);
 
   useEffect(() => () => {
     if (progressSyncTimer.current) clearTimeout(progressSyncTimer.current);
@@ -163,10 +164,10 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
 
   useEffect(() => {
     if (!b) return undefined;
-    if (!isLoggedIn || !user?.token) {
+    if (!isLoggedIn) {
       try {
         const saved = JSON.parse(localStorage.getItem('eduvault_auth_user') || 'null');
-        if (!saved?.token) {
+        if (!saved?.email) {
           remoteHydrationPendingRef.current = false;
           setProgressReady(true);
         }
@@ -183,9 +184,7 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
       remoteHydrationPendingRef.current = false;
       setProgressReady(true);
     };
-    fetch(`/api/pdf/progress?bookId=${encodeURIComponent(b.id)}`, {
-      headers: { Authorization: `Bearer ${user.token}` },
-    })
+    authFetch(`/api/pdf/progress?bookId=${encodeURIComponent(b.id)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled) return;
@@ -232,7 +231,7 @@ export function PDFReader({ book = null, chapters = [], saved = [], toggle = () 
     return () => {
       cancelled = true;
     };
-  }, [b?.id, isLoggedIn, user?.token, chapters.length, initialChapterId]);
+  }, [b?.id, isLoggedIn, chapters.length, initialChapterId]);
 
   useEffect(() => {
     const syncTheme = () => {

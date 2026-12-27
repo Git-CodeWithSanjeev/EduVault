@@ -36,7 +36,7 @@ const INFO_PAGES = {
       <>
         <h3>Information We Collect</h3>
         <p>
-          If you create an account, EduVault stores your name, email address, password hash or Google sign-in identifier, avatar, bio, grade, saved library items, and reading progress. Session tokens are stored in your browser localStorage. Search history and theme preference may also be stored locally on your device.
+          If you create an account, EduVault stores your name, email address, password hash or Google sign-in identifier, avatar, bio, grade, saved library items, and reading progress. Session tokens are stored in an HttpOnly cookie. Search history and theme preference may also be stored locally on your device.
         </p>
         <h3>Services We Use</h3>
         <p>

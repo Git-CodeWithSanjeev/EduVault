@@ -357,15 +357,22 @@ export function AdminPanel() {
   const fetchUsers = async () => {
     setUsersLoading(true);
     try {
-      const res = await fetch('/api/admin/users', { headers: getAdminHeaders() });
-      if (res.status === 401) {
-        handleLockConsole('Admin session has expired or is unauthorized. Please log in.');
-        return;
-      }
-      if (res.ok) {
+      const collected = [];
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const res = await fetch(`/api/admin/users?page=${page}&limit=100`, { headers: getAdminHeaders() });
+        if (res.status === 401) {
+          handleLockConsole('Admin session has expired or is unauthorized. Please log in.');
+          return;
+        }
+        if (!res.ok) break;
         const data = await res.json();
-        setUsersList(data.users || []);
-      }
+        collected.push(...(data.users || []));
+        totalPages = Number(data.totalPages) || 1;
+        page += 1;
+      } while (page <= totalPages);
+      setUsersList(collected);
     } catch (err) {
       console.error('[Fetch Users Error]:', err);
     } finally {

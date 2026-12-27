@@ -1,19 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocalStorage } from './useLocalStorage';
 import { useAuth } from '../context/AuthContext';
-
-function authHeaders(token) {
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
+import { authFetch } from '../utils/auth-fetch';
 
 function uniqueIds(list) {
   return Array.from(new Set(Array.isArray(list) ? list.filter((id) => typeof id === 'string' && id) : []));
 }
 
-function pushSaved(token, savedBooks) {
-  return fetch('/api/auth/saved', {
+function pushSaved(savedBooks) {
+  return authFetch('/api/auth/saved', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ savedBooks: uniqueIds(savedBooks) }),
   }).catch(() => {});
 }
@@ -22,19 +19,19 @@ export function useSaved() {
   const { user, isLoggedIn } = useAuth();
   const [s, setS] = useLocalStorage('eduvault-saved', []);
   const syncedFor = useRef(null);
-  const token = isLoggedIn ? user?.token : '';
+  const sessionKey = isLoggedIn ? user?.email || 'signed-in' : '';
 
   // Merge this device's saved items with the account once per signed-in session.
   useEffect(() => {
-    if (!token) {
+    if (!sessionKey) {
       syncedFor.current = null;
       return undefined;
     }
-    if (syncedFor.current === token) return undefined;
-    syncedFor.current = token;
+    if (syncedFor.current === sessionKey) return undefined;
+    syncedFor.current = sessionKey;
     let active = true;
 
-    fetch('/api/auth/saved', { headers: authHeaders(token) })
+    authFetch('/api/auth/saved')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data?.success) return;
@@ -56,28 +53,28 @@ export function useSaved() {
           localStorage.setItem('eduvault-video-saved', JSON.stringify(mergedVideos));
           window.dispatchEvent(new StorageEvent('storage', { key: 'eduvault-video-saved' }));
         } catch {}
-        return pushSaved(token, [...mergedBooks, ...mergedVideos.map((id) => `video:${id}`)]);
+        return pushSaved([...mergedBooks, ...mergedVideos.map((id) => `video:${id}`)]);
       })
       .catch(() => {});
 
     return () => {
       active = false;
     };
-  }, [token, setS]);
+  }, [sessionKey, setS]);
 
   const toggleSaved = useCallback((id) => {
     if (!id) return;
     const arr = uniqueIds(Array.isArray(s) ? s : []);
     const next = arr.includes(id) ? arr.filter((y) => y !== id) : [...arr, id];
     setS(next);
-    if (token) {
+    if (sessionKey) {
       let videos = [];
       try {
         videos = uniqueIds(JSON.parse(localStorage.getItem('eduvault-video-saved') || '[]'));
       } catch {}
-      pushSaved(token, [...next, ...videos.map((vid) => `video:${vid}`)]);
+      pushSaved([...next, ...videos.map((vid) => `video:${vid}`)]);
     }
-  }, [s, setS, token]);
+  }, [s, setS, sessionKey]);
 
   const res = [s, toggleSaved];
   res.saved = s;

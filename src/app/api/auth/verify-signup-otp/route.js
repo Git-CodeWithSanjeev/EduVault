@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { connectToDatabase, User } from '@/lib/mongodb';
-import { redisGet, redisDel } from '@/lib/redis';
+import { connectToDatabase, User, isUserUnverified } from '@/lib/mongodb';
+import { redisGetSafe, redisGetDel } from '@/lib/redis';
 import {
   sanitizeEmail,
   sanitizeInput,
@@ -13,6 +13,9 @@ import {
   clearOtpFailures,
 } from '@/lib/security';
 import { readJsonBody } from '@/lib/read-json';
+import { attachSessionCookie, publicUserPayload } from '@/lib/session';
+
+const GENERIC_OTP_ERROR = 'Invalid or expired verification code. Please request a new code.';
 
 export async function POST(request) {
   try {
@@ -46,10 +49,14 @@ export async function POST(request) {
       return NextResponse.json({ error: lock.error }, { status: 429 });
     }
 
-    const pending = await redisGet(`signup_otp:${cleanEmail}`);
+    const pendingResult = await redisGetSafe(`signup_otp:${cleanEmail}`);
+    if (pendingResult.unavailable) {
+      return NextResponse.json({ error: 'Authentication is temporarily unavailable. Please try again shortly.' }, { status: 503 });
+    }
+    const pending = pendingResult.value;
 
     if (!pending || (pending.expiresAt && pending.expiresAt < Date.now())) {
-      return NextResponse.json({ error: 'Verification code has expired. Please request a new code.' }, { status: 400 });
+      return NextResponse.json({ error: GENERIC_OTP_ERROR }, { status: 400 });
     }
 
     if (!timingSafeMatch(String(pending.otp).trim(), cleanOtp)) {
@@ -58,95 +65,82 @@ export async function POST(request) {
         return NextResponse.json({ error: failure.error }, { status: 503 });
       }
       return NextResponse.json(
-        { error: failure.locked ? failure.error : 'Invalid verification code. Please check your email and try again.' },
+        { error: failure.locked ? failure.error : GENERIC_OTP_ERROR },
         { status: failure.locked ? 429 : 400 }
       );
     }
 
-    await clearOtpFailures('signup', cleanEmail);
+    const consumed = await redisGetDel(`signup_otp:${cleanEmail}`);
+    if (!consumed || String(consumed.otp).trim() !== String(pending.otp).trim()) {
+      return NextResponse.json({ error: GENERIC_OTP_ERROR }, { status: 400 });
+    }
 
+    await clearOtpFailures('signup', cleanEmail);
     await connectToDatabase();
 
-    const userPayload = (account) => ({
-      id: account._id.toString(),
-      name: account.name,
-      email: account.email,
-      avatar: account.avatar || '🎓',
-      bio: account.bio || '',
-      grade: account.grade || 'Student',
-      provider: account.provider || 'email',
-      isVerified: true,
-      savedBooks: account.savedBooks || [],
-      joinedDate: account.createdAt
-        ? new Date(account.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-        : 'Recently',
-    });
-
     let existingUser = null;
-    if (pending.existingUserId) {
-      existingUser = await User.findById(pending.existingUserId);
+    if (consumed.existingUserId) {
+      existingUser = await User.findById(consumed.existingUserId);
       if (!existingUser || String(existingUser.email).toLowerCase() !== cleanEmail) {
-        return NextResponse.json({ error: 'Unable to verify this account. Please sign in again.' }, { status: 400 });
+        return NextResponse.json({ error: GENERIC_OTP_ERROR }, { status: 400 });
       }
     } else {
       existingUser = await User.findOne({ email: cleanEmail });
     }
 
+    const issueSession = (account, status = 200) => {
+      const token = signAuthToken({
+        userId: account._id.toString(),
+        email: account.email,
+        name: account.name,
+        tokenVersion: account.tokenVersion || 0,
+      });
+      return attachSessionCookie(
+        NextResponse.json(
+          {
+            success: true,
+            message: 'Account verified successfully!',
+            user: publicUserPayload(account),
+          },
+          { status }
+        ),
+        token
+      );
+    };
+
     if (existingUser) {
-      if (existingUser.isVerified !== false) {
-        return NextResponse.json({ error: 'This account is already verified. Please sign in.' }, { status: 409 });
+      if (!isUserUnverified(existingUser)) {
+        return NextResponse.json({ error: GENERIC_OTP_ERROR }, { status: 400 });
       }
       existingUser.isVerified = true;
       await existingUser.save();
-      await redisDel(`signup_otp:${cleanEmail}`);
-      const token = signAuthToken({
-        userId: existingUser._id.toString(),
-        email: existingUser.email,
-        name: existingUser.name,
-        tokenVersion: existingUser.tokenVersion || 0,
-      });
-      return NextResponse.json({
-        success: true,
-        token,
-        message: 'Account verified successfully!',
-        user: userPayload(existingUser),
-      });
+      return issueSession(existingUser);
     }
 
-    const newUser = await User.create({
-      name: pending.name || cleanEmail.split('@')[0],
-      email: cleanEmail,
-      password: pending.hashedPassword,
-      avatar: '🎓',
-      bio: '',
-      grade: 'Student',
-      provider: 'email',
-      isVerified: true,
-      savedBooks: [],
-    });
-
-    await redisDel(`signup_otp:${cleanEmail}`);
-
-    const token = signAuthToken({
-      userId: newUser._id.toString(),
-      email: newUser.email,
-      name: newUser.name,
-      tokenVersion: newUser.tokenVersion || 0,
-    });
-
-    return NextResponse.json(
-      {
-        success: true,
-        token,
-        message: 'Account verified successfully!',
-        user: userPayload(newUser),
-      },
-      { status: 201 }
-    );
+    try {
+      const newUser = await User.create({
+        name: consumed.name || cleanEmail.split('@')[0],
+        email: cleanEmail,
+        password: consumed.hashedPassword,
+        avatar: '🎓',
+        bio: '',
+        grade: 'Student',
+        provider: 'email',
+        isVerified: true,
+        savedBooks: [],
+      });
+      return issueSession(newUser, 201);
+    } catch (err) {
+      if (err?.code === 11000) {
+        const raced = await User.findOne({ email: cleanEmail });
+        if (raced && !isUserUnverified(raced)) {
+          return issueSession(raced);
+        }
+        return NextResponse.json({ error: GENERIC_OTP_ERROR }, { status: 400 });
+      }
+      throw err;
+    }
   } catch (err) {
-    if (err?.code === 11000) {
-      return NextResponse.json({ error: 'An account with this email already exists. Please sign in.' }, { status: 409 });
-    }
     console.error('[Next.js Verify Signup OTP Error]:', err);
     return NextResponse.json({ error: 'Verification failed' }, { status: 500 });
   }

@@ -9,14 +9,22 @@ export async function GET(request) {
 
   try {
     await connectMongo();
-    const allUsers = await User.find({}, 'createdAt provider isVerified savedBooks name email googleId').lean();
     const catalog = getCatalogStats();
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - 6);
 
-    const totalUsers = allUsers.length;
-    const verifiedUsers = allUsers.filter((u) => u.isVerified !== false).length;
-    const googleUsers = allUsers.filter((u) => u.provider === 'google' || u.googleId).length;
+    const [totalUsers, verifiedUsers, googleUsers, savedAgg, recentWindow, recentUsers] = await Promise.all([
+      User.countDocuments({}),
+      User.countDocuments({ isVerified: { $ne: false } }),
+      User.countDocuments({ $or: [{ provider: 'google' }, { googleId: { $nin: ['', null] } }] }),
+      User.aggregate([{ $group: { _id: null, total: { $sum: { $size: { $ifNull: ['$savedBooks', []] } } } } }]),
+      User.find({ createdAt: { $gte: start } }, 'createdAt').lean(),
+      User.find({}, 'createdAt name email provider').sort({ createdAt: -1 }).limit(5).lean(),
+    ]);
+
     const emailUsers = Math.max(0, totalUsers - googleUsers);
-    const totalSavedBooks = allUsers.reduce((acc, u) => acc + ((u.savedBooks && u.savedBooks.length) || 0), 0);
+    const totalSavedBooks = Number(savedAgg?.[0]?.total || 0);
 
     const daysArr = [];
     for (let i = 6; i >= 0; i--) {
@@ -26,17 +34,14 @@ export async function GET(request) {
       const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
       const dayMonth = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-      const signupsOnDay = allUsers.filter((u) => {
+      const signupsOnDay = recentWindow.filter((u) => {
         if (!u.createdAt) return false;
-        const uDate = new Date(u.createdAt).toISOString().split('T')[0];
-        return uDate === dateKey;
+        return new Date(u.createdAt).toISOString().split('T')[0] === dateKey;
       }).length;
 
-      const cumulativeUsers = allUsers.filter((u) => {
-        if (!u.createdAt) return false;
-        const uDate = new Date(u.createdAt).toISOString().split('T')[0];
-        return uDate <= dateKey;
-      }).length;
+      const cumulativeUsers = await User.countDocuments({
+        createdAt: { $lte: new Date(`${dateKey}T23:59:59.999Z`) },
+      });
 
       daysArr.push({
         day: dayName,
@@ -59,7 +64,7 @@ export async function GET(request) {
         totalSavedBooks,
       },
       chartData: daysArr,
-      recentUsers: allUsers.slice(-5).reverse().map((u) => ({
+      recentUsers: recentUsers.map((u) => ({
         name: u.name || 'Student',
         email: u.email,
         provider: u.provider || 'email',
