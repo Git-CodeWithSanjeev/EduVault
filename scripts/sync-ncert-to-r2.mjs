@@ -21,6 +21,7 @@ import https from 'https';
 import fs from 'fs';
 import path from 'path';
 import { NCERT_FULL_CHAPTER_COUNTS, ncertCatalogByClassAndSubject } from '../src/data/ncert-catalog.js';
+import { storedNcertChapterIds } from '../src/data/stored-ncert-codes.js';
 
 // 1. Load environment configuration
 function loadEnv() {
@@ -76,8 +77,8 @@ async function r2ObjectExists(key) {
     if (err.name === 'NotFound' || err.$metadata?.httpStatusCode === 404) {
       return false;
     }
-    // If permission or other error, assume not present
-    return false;
+    // Never treat a transient lookup failure as a missing object
+    throw err;
   }
 }
 
@@ -134,6 +135,7 @@ function isHtml404(filePath) {
     const bytesRead = fs.readSync(fd, buf, 0, 512, 0);
     fs.closeSync(fd);
     const text = buf.toString('utf8', 0, bytesRead).toLowerCase();
+    if (text.startsWith('%pdf-')) return false;
     return text.includes('404') || text.includes('not found') || text.includes('<!doctype') || text.includes('<html');
   } catch {
     return false;
@@ -177,11 +179,6 @@ function downloadFileOnce(url, destPath) {
         return reject(new Error(`curl error: ${curlErr.message}`));
       }
 
-      const sz = fs.existsSync(destPath) ? fs.statSync(destPath).size : 0;
-      if (sz > 5000) {
-        return resolve(sz);
-      }
-
       reject(new Error('Downloaded file too small or incomplete'));
     });
   });
@@ -206,7 +203,7 @@ const KNOWN_CHAPTER_COUNTS = {
   jemh1: 14, // Class 10 Math
 };
 
-/** Robust chapter download with up to 4 attempts and backoff */
+/** Robust chapter download with retries and backoff */
 async function downloadChapterWithRetry(url, destPath, maxAttempts = 4) {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
@@ -219,16 +216,34 @@ async function downloadChapterWithRetry(url, destPath, maxAttempts = 4) {
       if (attempt === maxAttempts) {
         throw err;
       }
-      const backoffMs = attempt * 1500;
+      const backoffMs = Math.min(attempt * 1500, 6000);
       await sleep(backoffMs);
     }
   }
 }
 
+function chapterRange(from, to) {
+  return Array.from({ length: to - from + 1 }, (_, i) => String(from + i).padStart(2, '0'));
+}
+
+/** NCERT books whose sections use non-contiguous chapter numbers */
+const SECTIONED_CHAPTERS = {
+  lekl1: [...chapterRange(1, 5), ...chapterRange(11, 18), ...chapterRange(21, 26), ...chapterRange(31, 32)],
+  keww1: [...chapterRange(1, 8), ...chapterRange(11, 22), ...chapterRange(31, 37)],
+  lefl1: [...chapterRange(1, 8), ...chapterRange(11, 15)],
+  kehb1: [...chapterRange(1, 8), ...chapterRange(11, 16)],
+};
+
 /** Sync one NCERT book code to Cloudflare R2 */
 async function syncBook(code, customMaxChapters) {
   const cleanCode = code.toLowerCase().trim();
-  const maxChapters = customMaxChapters || NCERT_FULL_CHAPTER_COUNTS[cleanCode] || KNOWN_CHAPTER_COUNTS[cleanCode] || 10;
+  const sectioned = SECTIONED_CHAPTERS[cleanCode];
+  const knownChapters = Math.max(
+    NCERT_FULL_CHAPTER_COUNTS[cleanCode] || 0,
+    KNOWN_CHAPTER_COUNTS[cleanCode] || 0,
+    ...storedNcertChapterIds(cleanCode).filter((id) => /^\d+$/.test(id)).map(Number),
+  );
+  const maxChapters = sectioned ? sectioned.length : customMaxChapters || knownChapters || 24;
   const storageDir = path.resolve(process.cwd(), 'storage', 'ncert', cleanCode);
   fs.mkdirSync(storageDir, { recursive: true });
 
@@ -239,11 +254,10 @@ async function syncBook(code, customMaxChapters) {
   console.log(`   Public Edge CDN:    ${R2_PUBLIC_URL}/ncert/${cleanCode}/`);
   console.log(`================================================================`);
 
-  const chapters = ['ps'];
-  for (let i = 1; i <= maxChapters; i++) {
-    chapters.push(String(i).padStart(2, '0'));
-  }
-  chapters.push('an');
+  // Probe past the recorded count so stale chapter counts do not truncate a book
+  const probeLimit = customMaxChapters || 40;
+  const numbered = sectioned || chapterRange(1, Math.max(maxChapters, probeLimit));
+  const chapters = ['ps', ...numbered, 'an'];
 
   let uploadedCount = 0;
   let skippedCount = 0;
@@ -251,6 +265,9 @@ async function syncBook(code, customMaxChapters) {
   let consecutive404 = 0;
 
   for (const ch of chapters) {
+    if (!sectioned && ch !== 'an' && ch !== 'ps' && consecutive404 >= 2) {
+      if (!knownChapters || Number(ch) > maxChapters) continue;
+    }
     const filename = `${cleanCode}${ch}.pdf`;
     const r2Key = `ncert/${cleanCode}/${filename}`;
     const destPath = path.join(storageDir, filename);
@@ -267,12 +284,12 @@ async function syncBook(code, customMaxChapters) {
     }
 
     // 2. Check if already cached on local disk
-    let hasLocal = fs.existsSync(destPath) && fs.statSync(destPath).size > 10000;
+    let hasLocal = isPdfComplete(destPath);
 
     if (!hasLocal) {
       process.stdout.write(`  📥 Downloading ${filename} from NCERT... `);
       try {
-        const size = await downloadChapterWithRetry(ncertUrl, destPath, 4);
+        const size = await downloadChapterWithRetry(ncertUrl, destPath, 12);
         console.log(`✅ (${(size / 1024 / 1024).toFixed(2)} MB)`);
         hasLocal = true;
         consecutive404 = 0;
@@ -280,9 +297,6 @@ async function syncBook(code, customMaxChapters) {
         if (err.message.includes('404')) {
           console.log(`⏭️  404 Not Found (End of chapters)`);
           consecutive404++;
-          if (consecutive404 >= 2 && ch !== 'ps' && ch !== 'an') {
-            break; // Finished book
-          }
           continue;
         } else {
           console.log(`⚠️  Download failed: ${err.message}`);
@@ -290,6 +304,7 @@ async function syncBook(code, customMaxChapters) {
         }
       }
     } else {
+      consecutive404 = 0;
       const szMB = (fs.statSync(destPath).size / 1024 / 1024).toFixed(2);
       console.log(`  💾 Found local cache: ${filename} (${szMB} MB)`);
     }

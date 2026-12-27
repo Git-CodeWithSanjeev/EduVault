@@ -3,7 +3,7 @@
  */
 
 import { NCERT_FULL_CHAPTER_NAMES, NCERT_FULL_CHAPTER_COUNTS } from '../data/ncert-catalog.js';
-import { STORED_NCERT_CODE_SET } from '../data/stored-ncert-codes.js';
+import { STORED_NCERT_CODE_SET, storedNcertChapterIds } from '../data/stored-ncert-codes.js';
 import { proxyUrl } from './pdf-url.js';
 
 export { proxyUrl };
@@ -214,6 +214,31 @@ export function getChapterPdfUrls(book) {
   if (!book) return [];
 
   const code = ncertCodeFromBook(book);
+
+  // Stored NCERT books list exactly the chapters available in R2
+  if (code && STORED_NCERT_CODE_SET.has(code)) {
+    const existing = new Map((Array.isArray(book.chapters) ? book.chapters : []).map((ch) => [ch.id, ch]));
+    const namesList = NCERT_CHAPTER_NAMES[code] || [];
+    const ids = storedNcertChapterIds(code);
+    const numbered = ids.filter((id) => id !== 'ps' && id !== 'an');
+    return ids.map((id) => {
+      const ch = existing.get(id);
+      const hosted = hostedChapterUrls(code, `${code}${id}.pdf`, ch?.pdfUrl);
+      const cloudUrl = ch?.cloudUrl || hosted.cloudUrl;
+      let name = ch?.name;
+      if (id === 'an') name = `${numbered.length + 1}. Answers & Solutions`;
+      if (!name) {
+        if (id === 'ps') {
+          name = '0. Prelims & Index';
+        } else {
+          const position = numbered.indexOf(id) + 1;
+          const title = position === Number(id) ? namesList[position - 1] : '';
+          name = `${position}. ${title || `Chapter ${position}`}`;
+        }
+      }
+      return { ...ch, id, name, pdfUrl: cloudUrl, cloudUrl };
+    });
+  }
 
   // 1. If book already has real structured chapters
   if (Array.isArray(book.chapters) && book.chapters.length > 0) {
